@@ -1,0 +1,43 @@
+---
+name: vitalsfix
+description: Make a website faster and prove it. Use when the user asks to speed up a site or page, improve the Lighthouse or PageSpeed score, fix Core Web Vitals (LCP, CLS, INP), or reduce page weight. Measures with Lighthouse, fixes the biggest problems one at a time, and keeps a fix only if the score proves it helped.
+---
+
+# vitalsfix: make the site fast, and prove every fix
+
+You measure the page, fix the biggest problem, measure again, and keep the change only if it helped. Never claim a
+speed-up you didn't measure.
+
+## 1. Measure the real thing
+- Find how the project builds and serves itself (package.json scripts, framework). **Measure a production build**
+  (`npm run build && npm run preview`, `next build && next start`, ...), never a dev server: dev servers are slow on
+  purpose and the numbers mean nothing.
+- If the user gave a deployed URL, you can measure that too, but code fixes are checked on the local production build.
+- Baseline, three runs for a stable number:
+  `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/before.json`
+
+## 2. Fix the biggest problem first
+- The audit lists problems biggest first, each with a recipe. Read the recipe before changing anything:
+  `npx vitalsfix recipe <name>`
+- Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
+- Never change what the page looks like or does. Faster, not different.
+
+## 3. Prove it
+- Rebuild, then: `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json`
+- `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`
+- If it says **slower than before** (exit code 1), undo that change and try a different approach or move on.
+- If it helped (or held steady while removing real bytes), keep it, copy after.json over before.json, and go to the
+  next problem.
+- Lighthouse varies by a few points between runs. Don't chase a 1 to 2 point change.
+
+## 4. Stop and report
+Stop when the score is 90+ or the remaining problems need decisions only the user can make (removing a third-party
+widget, changing hosting, dropping a library the product relies on). Then tell the user:
+- the score and Core Web Vitals before and after (from compare),
+- each change you kept, in one line, and anything you tried and undid,
+- what's left and what it would take.
+
+## Rules
+- Don't delete content, images, features or tracking the user didn't ask to remove. Ask first.
+- Don't run audits against sites the user doesn't own.
+- Keep `.vitalsfix/` out of git (add it to .gitignore).

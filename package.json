@@ -1,0 +1,57 @@
+{
+  "name": "vitalsfix",
+  "version": "0.1.0",
+  "description": "Make any website fast. Your AI coding agent measures it with Lighthouse, fixes what's slow, and proves every fix with a before and after score.",
+  "type": "module",
+  "bin": {
+    "vitalsfix": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "recipes",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "tsc -p tsconfig.json --watch",
+    "fixture": "node test/fixtures/serve.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "lighthouse",
+    "core-web-vitals",
+    "performance",
+    "page-speed",
+    "claude-code",
+    "cursor",
+    "codex",
+    "agent-skills",
+    "ai-agents",
+    "web-performance"
+  ],
+  "author": "Tejas Sinha",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TejasSinha12/vitalsfix.git"
+  },
+  "homepage": "https://github.com/TejasSinha12/vitalsfix#readme",
+  "bugs": {
+    "url": "https://github.com/TejasSinha12/vitalsfix/issues"
+  },
+  "dependencies": {
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

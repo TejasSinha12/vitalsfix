@@ -1,0 +1,206 @@
+import type { LighthouseResult } from "./lighthouse.js";
+
+/** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
+export interface Check {
+  recipe: string;
+  problem: string;
+}
+
+/**
+ * Lighthouse 13 check ids (mostly "insights") mapped to fix recipes in /recipes. Several checks can share a recipe
+ * when one fix solves them together (unused JS and unused CSS are both "unused-code").
+ */
+export const CHECKS: Record<string, Check> = {
+  "image-delivery-insight": { recipe: "images", problem: "Images are bigger than they need to be" },
+  "lcp-discovery-insight": { recipe: "lcp-image", problem: "The biggest element on screen starts loading too late" },
+  "render-blocking-insight": { recipe: "render-blocking", problem: "Scripts and styles block the page from showing" },
+  "unused-javascript": { recipe: "unused-code", problem: "Most of the JavaScript sent is never used" },
+  "unused-css-rules": { recipe: "unused-code", problem: "Most of the CSS sent is never used" },
+  "cls-culprits-insight": { recipe: "layout-shift", problem: "Content jumps around while the page loads" },
+  "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page jumps when they load" },
+  "cache-insight": { recipe: "caching", problem: "Files are not cached, so every visit downloads them again" },
+  "font-display-insight": { recipe: "fonts", problem: "Text stays invisible while web fonts load" },
+};
+
+/** Core Web Vitals and other headline numbers, in milliseconds except CLS. */
+export interface Metrics {
+  fcp?: number;
+  lcp?: number;
+  tbt?: number;
+  cls?: number;
+  speedIndex?: number;
+}
+
+export interface FindingItem {
+  /** A failed point of a checklist check, e.g. "LCP resources shouldn't use loading=lazy". */
+  note?: string;
+  url?: string;
+  element?: string;
+  snippet?: string;
+  wastedBytes?: number;
+  wastedMs?: number;
+}
+
+export interface Finding {
+  /** The Lighthouse check id. */
+  check: string;
+  /** The recipe that fixes it (run `vitalsfix recipe <name>`), or null when vitalsfix has no recipe yet. */
+  recipe: string | null;
+  problem: string;
+  /** Lighthouse's own one-line summary, e.g. "Est savings of 4,154 KiB". */
+  detail?: string;
+  /** Estimated savings per metric (ms; CLS is unitless). */
+  savings: Record<string, number>;
+  /** Rough impact used for ordering, in "LCP-equivalent milliseconds". */
+  impact: number;
+  items: FindingItem[];
+}
+
+export interface Report {
+  url: string;
+  measuredAt: string;
+  device: "mobile" | "desktop";
+  lighthouseVersion: string;
+  score: number;
+  metrics: Metrics;
+  findings: Finding[];
+}
+
+const METRIC_IDS: Record<keyof Metrics, string> = {
+  fcp: "first-contentful-paint",
+  lcp: "largest-contentful-paint",
+  tbt: "total-blocking-time",
+  cls: "cumulative-layout-shift",
+  speedIndex: "speed-index",
+};
+
+/** How much each metric's savings count when ordering findings (LCP weighs most in the Lighthouse score). */
+const WEIGHT: Record<string, number> = { LCP: 1, FCP: 0.4, TBT: 0.6, INP: 0.6, CLS: 4000 };
+
+export function metricsOf(lhr: LighthouseResult): Metrics {
+  const out: Metrics = {};
+  for (const [key, id] of Object.entries(METRIC_IDS) as [keyof Metrics, string][]) {
+    const value = lhr.audits[id]?.numericValue;
+    if (typeof value === "number") out[key] = key === "cls" ? round(value, 3) : Math.round(value);
+  }
+  return out;
+}
+
+function round(n: number, digits: number) {
+  const f = 10 ** digits;
+  return Math.round(n * f) / f;
+}
+
+function itemsOf(details: unknown): FindingItem[] {
+  const d = details as { items?: unknown[] } | undefined;
+  const raw = Array.isArray(d?.items) ? d!.items : [];
+  // checklist and nested-table insights wrap their rows one level down
+  const rows: Record<string, unknown>[] = [];
+  const out: FindingItem[] = [];
+  for (const entry of raw as Record<string, unknown>[]) {
+    if (entry?.type === "checklist" && entry.items && typeof entry.items === "object") {
+      for (const point of Object.values(entry.items as Record<string, { label?: string; value?: boolean }>)) {
+        if (point?.value === false && point.label) out.push({ note: point.label });
+      }
+    } else if (entry?.type === "node") {
+      const node = entry as { selector?: string; snippet?: string };
+      out.push({ element: node.selector, snippet: node.snippet });
+    } else if (entry && typeof entry === "object" && Array.isArray((entry as { items?: unknown }).items)) {
+      rows.push(...((entry as { items: Record<string, unknown>[] }).items));
+    } else if (entry && typeof entry === "object") {
+      rows.push(entry);
+    }
+  }
+  for (const row of rows) {
+    const node = row.node as { type?: string; selector?: string; snippet?: string } | undefined;
+    const item: FindingItem = {};
+    if (typeof row.url === "string") item.url = row.url;
+    if (node?.type === "node") {
+      if (node.selector) item.element = node.selector;
+      if (node.snippet) item.snippet = node.snippet;
+    }
+    if (typeof row.wastedBytes === "number") item.wastedBytes = Math.round(row.wastedBytes);
+    if (typeof row.wastedMs === "number") item.wastedMs = Math.round(row.wastedMs);
+    if (Object.keys(item).length) out.push(item);
+  }
+  return out.slice(0, 10);
+}
+
+function impactOf(savings: Record<string, number>, score: number | null): number {
+  let total = 0;
+  for (const [metric, value] of Object.entries(savings)) total += (WEIGHT[metric] ?? 0.3) * value;
+  // some insights fail with no estimated savings (e.g. a lazy-loaded LCP image): still worth fixing
+  if (total === 0 && score !== null) total = (1 - score) * 400;
+  return Math.round(total);
+}
+
+/** Turn a Lighthouse result into a vitalsfix report: score, metrics and failing checks, biggest impact first. */
+export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "mobile"): Report {
+  const findings: Finding[] = [];
+  for (const ref of lhr.categories.performance.auditRefs) {
+    if (ref.group === "metrics" || ref.group === "hidden") continue;
+    const audit = lhr.audits[ref.id];
+    if (!audit || audit.score === null || audit.score >= 0.9) continue;
+    if (audit.scoreDisplayMode === "informative" || audit.scoreDisplayMode === "notApplicable") continue;
+    const known = CHECKS[ref.id];
+    const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
+    findings.push({
+      check: ref.id,
+      recipe: known?.recipe ?? null,
+      problem: known?.problem ?? audit.title,
+      detail: audit.displayValue || undefined,
+      savings,
+      impact: impactOf(savings, audit.score),
+      items: itemsOf(audit.details),
+    });
+  }
+  findings.sort((a, b) => b.impact - a.impact || Number(b.recipe !== null) - Number(a.recipe !== null));
+  return {
+    url: lhr.finalDisplayedUrl || lhr.requestedUrl || "",
+    measuredAt: lhr.fetchTime || new Date().toISOString(),
+    device,
+    lighthouseVersion: lhr.lighthouseVersion,
+    score: Math.round((lhr.categories.performance.score ?? 0) * 100),
+    metrics: metricsOf(lhr),
+    findings,
+  };
+}
+
+export interface MetricChange {
+  metric: string;
+  before?: number;
+  after?: number;
+  /** after minus before; negative is better for every metric here */
+  change?: number;
+}
+
+export interface Comparison {
+  scoreBefore: number;
+  scoreAfter: number;
+  metrics: MetricChange[];
+  fixed: string[];
+  added: string[];
+  /** true when the score went down by more than the usual run-to-run noise */
+  regressed: boolean;
+}
+
+/** Score noise between two Lighthouse runs of an unchanged page is usually within a few points. */
+export const NOISE = 3;
+
+export function compare(before: Report, after: Report): Comparison {
+  const metrics: MetricChange[] = (Object.keys(METRIC_IDS) as (keyof Metrics)[]).map((m) => {
+    const b = before.metrics[m];
+    const a = after.metrics[m];
+    return { metric: m, before: b, after: a, change: a !== undefined && b !== undefined ? round(a - b, m === "cls" ? 3 : 0) : undefined };
+  });
+  const was = new Set(before.findings.map((f) => f.check));
+  const now = new Set(after.findings.map((f) => f.check));
+  return {
+    scoreBefore: before.score,
+    scoreAfter: after.score,
+    metrics,
+    fixed: [...was].filter((c) => !now.has(c)),
+    added: [...now].filter((c) => !was.has(c)),
+    regressed: after.score < before.score - NOISE,
+  };
+}

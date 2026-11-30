@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { compare, toReport, type Report } from "./findings.js";
+import { measureMedian } from "./lighthouse.js";
+import { printComparison, printReport } from "./report.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const RECIPES = join(ROOT, "recipes");
+
+const HELP = `vitalsfix: make any website fast, and prove it
+
+Usage
+  vitalsfix audit <url>                 Measure a page and list what makes it slow
+      --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
+      --desktop        measure as a desktop instead of a phone
+      --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json)
+      --json           print JSON instead of the summary
+  vitalsfix compare <before.json> <after.json>
+                                        Show what changed between two saved reports (exit code 1 if slower)
+  vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
+
+Examples
+  vitalsfix audit http://localhost:3000 --runs 3 --out .vitalsfix/before.json
+  vitalsfix recipe images
+  vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
+`;
+
+async function save(report: Report, out?: string) {
+  await mkdir(".vitalsfix", { recursive: true });
+  const text = JSON.stringify(report, null, 2) + "\n";
+  await writeFile(join(".vitalsfix", "last.json"), text);
+  if (out) {
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, text);
+  }
+}
+
+async function audit(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { runs: { type: "string" }, desktop: { type: "boolean" }, out: { type: "string" }, json: { type: "boolean" } },
+  });
+  const url = positionals[0];
+  if (!url) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
+  if (!/^https?:\/\//.test(url)) throw new UsageError(`"${url}" is not a web address. Start it with http:// or https://`);
+  const runs = values.runs ? Number(values.runs) : 1;
+  if (!Number.isInteger(runs) || runs < 1 || runs > 9) throw new UsageError("--runs takes a number from 1 to 9");
+  const device = values.desktop ? "desktop" : "mobile";
+  if (!values.json) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})...`);
+  const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
+  await save(report, values.out);
+  if (values.json) console.log(JSON.stringify(report, null, 2));
+  else printReport(report);
+}
+
+async function load(file: string): Promise<Report> {
+  try {
+    return JSON.parse(await readFile(file, "utf8")) as Report;
+  } catch {
+    throw new UsageError(`Could not read the report ${file}. Save one with: vitalsfix audit <url> --out ${file}`);
+  }
+}
+
+async function compareCommand(args: string[]) {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
+  if (positionals.length !== 2) throw new UsageError("Give two saved reports: vitalsfix compare before.json after.json");
+  const result = compare(await load(positionals[0]), await load(positionals[1]));
+  if (values.json) console.log(JSON.stringify(result, null, 2));
+  else printComparison(result);
+  if (result.regressed) process.exitCode = 1;
+}
+
+async function recipe(args: string[]) {
+  const names = (await readdir(RECIPES)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
+  const name = args[0];
+  if (!name) {
+    console.log("Recipes:\n" + names.map((n) => "  " + n).join("\n") + "\n\nShow one with: vitalsfix recipe <name>");
+    return;
+  }
+  if (!names.includes(name)) throw new UsageError(`No recipe called "${name}". There are: ${names.join(", ")}`);
+  console.log(await readFile(join(RECIPES, name + ".md"), "utf8"));
+}
+
+class UsageError extends Error {}
+
+async function main() {
+  const [command, ...rest] = process.argv.slice(2);
+  if (!command || command === "help" || command === "--help" || command === "-h") return console.log(HELP);
+  if (command === "--version" || command === "-v") {
+    const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
+    return console.log(pkg.version);
+  }
+  if (command === "audit") return audit(rest);
+  if (command === "compare") return compareCommand(rest);
+  if (command === "recipe") return recipe(rest);
+  throw new UsageError(`Unknown command "${command}". Run vitalsfix help to see the commands.`);
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof UsageError ? error.message : `vitalsfix failed: ${(error as Error).message}`);
+  process.exitCode = 2;
+});

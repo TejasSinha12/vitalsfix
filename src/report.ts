@@ -1,0 +1,85 @@
+import type { Comparison, Report } from "./findings.js";
+
+const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
+const paint = (code: string) => (text: string | number) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text));
+export const green = paint("32");
+export const red = paint("31");
+export const yellow = paint("33");
+export const dim = paint("2");
+export const bold = paint("1");
+
+/** Lighthouse's own colour bands: 90+ good, 50-89 needs work, below 50 poor. */
+export function scoreColor(score: number) {
+  return score >= 90 ? green : score >= 50 ? yellow : red;
+}
+
+export function formatMs(ms?: number) {
+  if (ms === undefined) return "-";
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+}
+
+export function formatBytes(bytes?: number) {
+  if (bytes === undefined) return "";
+  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+const LABELS: Record<string, string> = {
+  fcp: "First paint",
+  lcp: "Largest paint (LCP)",
+  tbt: "Blocking time",
+  cls: "Layout shift (CLS)",
+  speedIndex: "Speed index",
+};
+
+function metricText(metric: string, value?: number) {
+  if (value === undefined) return "-";
+  return metric === "cls" ? value.toFixed(3) : formatMs(value);
+}
+
+export function printReport(report: Report) {
+  const lines: string[] = [];
+  lines.push("");
+  lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${report.device})`)}`);
+  lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
+  lines.push("");
+  for (const [key, label] of Object.entries(LABELS)) {
+    lines.push(`  ${label.padEnd(20)} ${metricText(key, report.metrics[key as keyof typeof report.metrics])}`);
+  }
+  lines.push("");
+  if (!report.findings.length) {
+    lines.push(green("Nothing slow found. This page is in good shape."));
+  } else {
+    lines.push(bold(`${report.findings.length} things to fix, biggest first`));
+    report.findings.forEach((f, i) => {
+      const fix = f.recipe ? dim(`  fix: vitalsfix recipe ${f.recipe}`) : dim("  no recipe yet");
+      lines.push(`${String(i + 1).padStart(3)}. ${f.problem}${f.detail ? dim(` (${f.detail})`) : ""}`);
+      lines.push(`     ${fix}`);
+      for (const item of f.items.slice(0, 3)) {
+        const where = item.note ?? item.element ?? item.url ?? "";
+        const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : "";
+        if (where) lines.push(dim(`       - ${where}${size}`));
+      }
+    });
+  }
+  lines.push("");
+  console.log(lines.join("\n"));
+}
+
+export function printComparison(c: Comparison) {
+  const lines: string[] = [""];
+  const diff = c.scoreAfter - c.scoreBefore;
+  const arrow = diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
+  lines.push(`Score ${scoreColor(c.scoreBefore)(c.scoreBefore)} -> ${bold(scoreColor(c.scoreAfter)(c.scoreAfter))} ${arrow}`);
+  lines.push("");
+  for (const m of c.metrics) {
+    if (m.before === undefined && m.after === undefined) continue;
+    const change = m.change ?? 0;
+    const better = change < 0;
+    const text = m.change === undefined || change === 0 ? dim("same") : (better ? green : red)(m.metric === "cls" ? change.toFixed(3) : (change > 0 ? "+" : "-") + formatMs(Math.abs(change)));
+    lines.push(`  ${(LABELS[m.metric] ?? m.metric).padEnd(20)} ${metricText(m.metric, m.before).padStart(8)} -> ${metricText(m.metric, m.after).padStart(8)}  ${text}`);
+  }
+  if (c.fixed.length) lines.push("", green(`Fixed: ${c.fixed.join(", ")}`));
+  if (c.added.length) lines.push(red(`New problems: ${c.added.join(", ")}`));
+  lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
+  console.log(lines.join("\n"));
+}

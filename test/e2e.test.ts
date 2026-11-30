@@ -1,0 +1,26 @@
+import type { Server } from "node:http";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { toReport } from "../src/findings.js";
+import { measure } from "../src/lighthouse.js";
+// @ts-expect-error plain JS test helper
+import { serve } from "./fixtures/serve.mjs";
+
+// Runs real Lighthouse in headless Chrome against the slow test site. Needs Chrome; skip with VITALSFIX_SKIP_E2E=1.
+describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("end to end on the slow test site", () => {
+  let server: Server;
+  let url: string;
+  beforeAll(async () => {
+    server = await serve(0);
+    const address = server.address() as { port: number };
+    url = `http://127.0.0.1:${address.port}/`;
+  });
+  afterAll(() => new Promise<void>((done) => server.close(() => done())));
+
+  it("measures the page and finds its oversized images and blocking files", async () => {
+    const report = toReport(await measure(url));
+    expect(report.score).toBeLessThan(90);
+    const checks = report.findings.map((f) => f.check);
+    expect(checks).toContain("image-delivery-insight");
+    expect(checks).toContain("render-blocking-insight");
+  }, 120_000);
+});

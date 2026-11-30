@@ -1,0 +1,40 @@
+# Recipe: images
+
+**Fixes:** `image-delivery-insight` (images bigger than they need to be).
+**Usually the biggest win.** Images are most of the bytes on most pages.
+
+## Find them
+The audit lists each image with its selector and how many bytes are wasted. Find the `<img>` (or the component that
+renders it) in the code. Fix the biggest ones first.
+
+## Fix, in this order
+1. **Serve a modern format.** AVIF or WebP is often 50 to 80% smaller than PNG or JPEG at the same quality.
+2. **Serve the right size.** Never send a 2400 px wide image into a 400 px slot. Give `srcset` and `sizes` so phones
+   get small files.
+3. **Compress.** Quality 70 to 80 is visually the same as 100 for photos.
+4. **Lazy-load images below the fold** with `loading="lazy"`, but **never the main image at the top** (see the
+   `lcp-image` recipe).
+
+## By framework
+- **Next.js:** use `next/image` (`<Image src=... width=... height=... />`). It makes AVIF/WebP and sizes for you.
+  Add `sizes` when the image isn't full width. For remote images, add the host to `images.remotePatterns`.
+- **Astro:** use `<Image />` or `<Picture formats={["avif", "webp"]} />` from `astro:assets`.
+- **Nuxt:** use `<NuxtImg>` / `<NuxtPicture>` from `@nuxt/image`.
+- **Vite / React / Vue / plain HTML:** convert the files themselves and use `<picture>`:
+  ```html
+  <picture>
+    <source type="image/avif" srcset="hero-800.avif 800w, hero-1600.avif 1600w" sizes="100vw">
+    <source type="image/webp" srcset="hero-800.webp 800w, hero-1600.webp 1600w" sizes="100vw">
+    <img src="hero-1600.jpg" width="1600" height="1000" alt="...">
+  </picture>
+  ```
+  To convert: `npx sharp-cli -i hero.png -o hero-1600.avif -f avif resize 1600` (or `cwebp`, `avifenc`, `squoosh-cli`).
+- **WordPress:** an image optimisation plugin, or serve WebP through the CDN.
+
+## Don't
+- Don't delete or replace images the design needs. Make them smaller, not different.
+- Don't commit huge originals next to the optimised ones unless the project already keeps originals.
+- Don't change `alt` text.
+
+## Check
+Re-audit. `image-delivery-insight` should be gone or much smaller, and LCP should drop if the main image was fixed.

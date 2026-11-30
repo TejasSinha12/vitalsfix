@@ -1,0 +1,108 @@
+# vitalsfix
+
+**Make any website fast, and prove it.** Your AI coding agent measures the page with Lighthouse, fixes what's slow
+one change at a time, and keeps a fix only when the before and after scores prove it helped.
+
+Works with **Claude Code**, **Cursor** and **Codex**, or on its own from the command line.
+
+[![CI](https://github.com/TejasSinha12/vitalsfix/actions/workflows/ci.yml/badge.svg)](https://github.com/TejasSinha12/vitalsfix/actions/workflows/ci.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
+> Early days: vitalsfix is new and improves every day. Try it, and open an issue for any slow pattern it misses.
+
+## What it finds
+
+```
+$ npx github:TejasSinha12/vitalsfix audit http://localhost:4173
+
+vitalsfix http://localhost:4173/ (mobile)
+Score 52/100
+
+  First paint          4.5 s
+  Largest paint (LCP)  12.2 s
+  Blocking time        0 ms
+  Layout shift (CLS)   0.225
+  Speed index          4.5 s
+
+9 things to fix, biggest first
+  1. Images are bigger than they need to be (Est savings of 4,154 KiB)
+       fix: vitalsfix recipe images
+       - body > img.hero 3.4 MB wasted
+  2. Most of the JavaScript sent is never used (Est savings of 435 KiB)
+       fix: vitalsfix recipe unused-code
+  3. Most of the CSS sent is never used (Est savings of 254 KiB)
+       fix: vitalsfix recipe unused-code
+  4. Scripts and styles block the page from showing (Est savings of 3,900 ms)
+       fix: vitalsfix recipe render-blocking
+  ...
+```
+
+(That's the deliberately slow test site in `test/fixtures`.)
+
+## How it works
+
+1. **Measure** a production build with Lighthouse 13, three runs for a stable number.
+2. **Rank** what's slow, biggest win first, in plain words, with the exact elements and files.
+3. **Fix** one problem at a time. Each problem links to a recipe with fixes for Next.js, Astro, Nuxt, Vite, React,
+   Vue, WordPress and plain HTML.
+4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
+
+## Use it with your AI agent
+
+**Claude Code**: install the skill, then ask *"make this site faster"*.
+```bash
+git clone --depth 1 https://github.com/TejasSinha12/vitalsfix /tmp/vitalsfix
+mkdir -p ~/.claude/skills && cp -r /tmp/vitalsfix/skills/vitalsfix ~/.claude/skills/
+```
+
+**Cursor**: copy [`agents/cursor/vitalsfix.mdc`](agents/cursor/vitalsfix.mdc) into your project's `.cursor/rules/`.
+
+**Codex** (or any agent that reads `AGENTS.md`): add [`agents/AGENTS.md`](agents/AGENTS.md) to your project's
+`AGENTS.md`.
+
+## Use it yourself
+
+```bash
+npx github:TejasSinha12/vitalsfix audit <url> --runs 3 --out .vitalsfix/before.json
+npx github:TejasSinha12/vitalsfix recipe images
+# ...fix, rebuild...
+npx github:TejasSinha12/vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json
+npx github:TejasSinha12/vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
+```
+
+| Command | What it does |
+|---|---|
+| `audit <url>` | Measure a page and list what makes it slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json` |
+| `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Exits 1 if it got slower |
+| `recipe [name]` | How to fix a problem, by framework |
+
+Needs Node 20+ and Chrome.
+
+## Recipes
+
+| Recipe | Fixes |
+|---|---|
+| [`images`](recipes/images.md) | Oversized images: modern formats, right sizes, compression |
+| [`lcp-image`](recipes/lcp-image.md) | The main image loading late: no lazy-load, `fetchpriority`, preload |
+| [`render-blocking`](recipes/render-blocking.md) | Scripts and CSS that stop the page from showing |
+| [`unused-code`](recipes/unused-code.md) | JavaScript and CSS that's sent but never used |
+| [`layout-shift`](recipes/layout-shift.md) | Content jumping while the page loads |
+| [`caching`](recipes/caching.md) | Files re-downloaded on every visit |
+| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load |
+
+## Roadmap
+
+- [ ] `npx vitalsfix init` to install the skill or rules into a project in one step
+- [ ] Publish to npm (`npx vitalsfix`)
+- [ ] Recipes for third-party scripts, server response time, JavaScript execution and INP
+- [ ] Framework detection, so recipes show only the fixes for your stack
+- [ ] Before and after results on real open-source sites
+
+## Contributing
+
+New recipes and framework fixes are the most useful contribution: open an issue with the **New fix or framework**
+template, or a pull request adding to `recipes/` and `src/findings.ts`. Run `npm test` before sending it.
+
+## License
+
+[MIT](LICENSE)

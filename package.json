@@ -21,7 +21,8 @@
     "test": "vitest run",
     "dev": "tsc -p tsconfig.json --watch",
     "fixture": "node test/fixtures/serve.mjs",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm run build && npm test",
+    "prepare": "npm run build"
   },
   "keywords": [
     "lighthouse",

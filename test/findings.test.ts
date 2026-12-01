@@ -89,6 +89,36 @@ describe("checks the slow site doesn't have", () => {
   });
 });
 
+describe("main thread and DOM size", () => {
+  it("splits slow interactions into input delay, processing and presentation", () => {
+    const report = toReport(withAudit("inp-breakdown-insight", {
+      type: "list",
+      items: [{ type: "table", items: [
+        { subpart: "inputDelay", label: "Input delay", duration: 12.2 },
+        { subpart: "processingDuration", label: "Processing duration", duration: 480.6 },
+      ] }],
+    }, { INP: 300 }));
+    expect(report.findings[0].recipe).toBe("main-thread");
+    expect(report.findings[0].items.map((i) => i.note)).toEqual(["Input delay: 12 ms", "Processing duration: 481 ms"]);
+  });
+
+  it("points forced reflows at the line of code that causes them", () => {
+    const report = toReport(withAudit("forced-reflow-insight", {
+      type: "list",
+      items: [{ type: "table", items: [{ source: { type: "source-location", url: "http://127.0.0.1/app.js", line: 41, column: 3 }, reflowTime: 87.4 }] }],
+    }));
+    expect(report.findings[0].items[0]).toEqual({ url: "http://127.0.0.1/app.js:42", wastedMs: 87 });
+  });
+
+  it("reads DOM size statistics as plain notes", () => {
+    const report = toReport(withAudit("dom-size-insight", {
+      type: "table",
+      items: [{ statistic: "Total elements", value: { type: "numeric", granularity: 1, value: 4210 } }],
+    }, { INP: 100 }));
+    expect(report.findings[0]).toMatchObject({ recipe: "dom-size", items: [{ note: "Total elements: 4210" }] });
+  });
+});
+
 describe("compare", () => {
   const before = toReport(lhr);
   const fixedImages: Report = {

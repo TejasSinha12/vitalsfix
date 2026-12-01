@@ -20,6 +20,12 @@ export const CHECKS: Record<string, Check> = {
   "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page jumps when they load" },
   "cache-insight": { recipe: "caching", problem: "Files are not cached, so every visit downloads them again" },
   "font-display-insight": { recipe: "fonts", problem: "Text stays invisible while web fonts load" },
+  "bootup-time": { recipe: "main-thread", problem: "JavaScript takes too long to run" },
+  "mainthread-work-breakdown": { recipe: "main-thread", problem: "The browser is too busy to respond quickly" },
+  "forced-reflow-insight": { recipe: "main-thread", problem: "Scripts force the browser to redo the layout again and again" },
+  "inp-breakdown-insight": { recipe: "main-thread", problem: "The page reacts slowly to taps and clicks (INP)" },
+  "viewport-insight": { recipe: "main-thread", problem: "No mobile viewport tag, so taps wait before they register" },
+  "dom-size-insight": { recipe: "dom-size", problem: "The page has too many elements" },
   "document-latency-insight": { recipe: "server", problem: "The server is slow to send the page" },
   "modern-http-insight": { recipe: "server", problem: "Files are served over old HTTP/1.1" },
   "third-parties-insight": { recipe: "third-parties", problem: "Scripts from other companies slow the page down" },
@@ -145,6 +151,17 @@ function itemsOf(details: unknown): FindingItem[] {
     const node = row.node as { type?: string; selector?: string; snippet?: string } | undefined;
     const item: FindingItem = {};
     if (typeof row.url === "string") item.url = row.url;
+    // forced-reflow rows point at the function that caused it
+    const source = row.source as { type?: string; url?: string; line?: number } | undefined;
+    if (!item.url && source?.type === "source-location" && source.url) {
+      item.url = typeof source.line === "number" ? `${source.url}:${source.line + 1}` : source.url;
+    }
+    // INP rows: "Input delay" / "Processing duration" / "Presentation delay" with a duration
+    if (typeof row.label === "string" && typeof row.duration === "number") item.note = `${row.label}: ${Math.round(row.duration)} ms`;
+    // DOM-size rows: "Total elements" / "DOM depth" / "Most children" with a number
+    const stat = row.value as { type?: string; value?: number } | undefined;
+    if (typeof row.statistic === "string" && typeof stat?.value === "number") item.note = `${row.statistic}: ${stat.value}`;
+    if (typeof row.reflowTime === "number") item.wastedMs = Math.round(row.reflowTime);
     // third-parties rows name a company instead of a file
     if (typeof row.entity === "string") {
       const size = typeof row.transferSize === "number" ? `${Math.round(row.transferSize / 1024)} KB` : "";

@@ -56,6 +56,26 @@ describe("toReport on a real Lighthouse 13 result of the slow test site", () => 
   });
 });
 
+/** A small Lighthouse result with one failing check, for checks the slow test site doesn't trigger. */
+function withAudit(id: string, details: unknown, savings: Record<string, number> = {}): LighthouseResult {
+  return {
+    lighthouseVersion: "13.0.0",
+    requestedUrl: "http://127.0.0.1/",
+    categories: { performance: { score: 0.7, auditRefs: [{ id, group: "insights" }] } },
+    audits: { [id]: { id, title: id, score: 0, scoreDisplayMode: "metricSavings", metricSavings: savings, details } as LighthouseResult["audits"][string] },
+  };
+}
+
+describe("checks the slow site doesn't have", () => {
+  it("names each third party with its size and main-thread time", () => {
+    const report = toReport(withAudit("third-parties-insight", {
+      type: "table",
+      items: [{ entity: "Google Tag Manager", transferSize: 102_400, mainThreadTime: 340.4, subItems: { type: "subitems", items: [] } }],
+    }, { TBT: 300 }));
+    expect(report.findings[0]).toMatchObject({ recipe: "third-parties", items: [{ note: "Google Tag Manager (100 KB, 340 ms of main-thread work)" }] });
+  });
+});
+
 describe("compare", () => {
   const before = toReport(lhr);
   const fixedImages: Report = {

@@ -1,0 +1,41 @@
+# Recipe: third-parties
+
+**Fixes:** `third-parties-insight` (scripts from other companies: analytics, tag managers, chat widgets, ads, embeds,
+A/B testing, consent banners).
+
+## Find them
+The audit lists each company with how much it downloads and how long its code keeps the main thread busy. Search the
+code for the script URLs, or for a tag manager that loads them.
+
+**Ask the user before removing any of them.** Tracking, ads and chat are business decisions. What you can do without
+asking is make them load later and lighter, without changing what they do.
+
+## Fix, in this order
+1. **Load after the page is usable.** Most third-party scripts don't need to run before the first paint:
+   `<script src="https://..." async>` or `defer`, or inject them after the `load` event or when the browser is idle.
+2. **Load on interaction** for heavy widgets the visitor may never use: show a lightweight button or image first, and
+   load the chat widget, video player or map only when it's clicked or scrolled into view ("facade").
+   - YouTube: `lite-youtube-embed`. Vimeo: `lite-vimeo-embed`. Maps: a static map image that links to the real map.
+3. **Remove duplicates.** The same analytics loaded twice (once directly, once through the tag manager) is common.
+   Check the tag manager for tags that are paused or no longer used, and tell the user what you found.
+4. **Preconnect** to the one or two third-party domains needed early (see `request-chains`).
+5. **Move work off the main thread** with Partytown (`@builder.io/partytown`) for analytics and tag managers. Test that
+   events still arrive, since some tags don't work inside a worker.
+
+## By framework
+- **Next.js:** `next/script` with `strategy="lazyOnload"` (idle) or `"afterInteractive"`; `@next/third-parties` has
+  ready-made Google Analytics, Tag Manager, YouTube and Maps components that load late.
+- **Nuxt:** `@nuxt/scripts` (`useScriptGoogleAnalytics`, `useScriptYouTubePlayer` with facades).
+- **Astro:** `@astrojs/partytown`, or `<script is:inline>` that injects the tag on `requestIdleCallback`.
+- **WordPress:** delay scripts until interaction with a performance plugin; check how many plugins each add their
+  own tracking.
+- **Plain HTML / Vite:** move the snippet to the end of `<body>` with `async`, or load it inside
+  `requestIdleCallback(() => { ... })`.
+
+## Don't
+- Don't delete tracking, ads or consent code without the user's OK.
+- Don't break consent: if a consent banner gates a script, keep that order.
+
+## Check
+Re-audit. Blocking time (TBT) and the third-party main-thread time should drop. Then check the widget or analytics
+still works (open the page, use the widget, look for the analytics request in the network tab).

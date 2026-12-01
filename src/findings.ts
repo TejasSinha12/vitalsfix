@@ -20,6 +20,7 @@ export const CHECKS: Record<string, Check> = {
   "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page jumps when they load" },
   "cache-insight": { recipe: "caching", problem: "Files are not cached, so every visit downloads them again" },
   "font-display-insight": { recipe: "fonts", problem: "Text stays invisible while web fonts load" },
+  "third-parties-insight": { recipe: "third-parties", problem: "Scripts from other companies slow the page down" },
   "network-dependency-tree-insight": { recipe: "request-chains", problem: "Files wait on other files before they start loading" },
 };
 
@@ -141,6 +142,12 @@ function itemsOf(details: unknown): FindingItem[] {
     const node = row.node as { type?: string; selector?: string; snippet?: string } | undefined;
     const item: FindingItem = {};
     if (typeof row.url === "string") item.url = row.url;
+    // third-parties rows name a company instead of a file
+    if (typeof row.entity === "string") {
+      const size = typeof row.transferSize === "number" ? `${Math.round(row.transferSize / 1024)} KB` : "";
+      const time = typeof row.mainThreadTime === "number" ? `${Math.round(row.mainThreadTime)} ms of main-thread work` : "";
+      item.note = row.entity + ([size, time].filter(Boolean).length ? ` (${[size, time].filter(Boolean).join(", ")})` : "");
+    }
     if (node?.type === "node") {
       if (node.selector) item.element = node.selector;
       if (node.snippet) item.snippet = node.snippet;

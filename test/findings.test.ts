@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHECKS, compare, toReport, type Report } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
@@ -42,6 +42,12 @@ describe("toReport on a real Lighthouse 13 result of the slow test site", () => 
     expect(lcp.items.map((i) => i.note)).toContain("LCP resources shouldn’t use loading=lazy");
   });
 
+  it("lists the longest chain of requests, without the page itself", () => {
+    const chain = report.findings.find((f) => f.check === "network-dependency-tree-insight")!;
+    expect(chain.recipe).toBe("request-chains");
+    expect(chain.items).toEqual([{ url: "http://127.0.0.1:4173/vendor.js" }]);
+  });
+
   it("leaves out metrics and Lighthouse's hidden checks", () => {
     const checks = report.findings.map((f) => f.check);
     expect(checks).not.toContain("largest-contentful-paint");
@@ -71,5 +77,25 @@ describe("compare", () => {
   it("calls a drop beyond run-to-run noise a regression, but not a small wobble", () => {
     expect(compare(before, { ...before, score: before.score - 2 }).regressed).toBe(false);
     expect(compare(before, { ...before, score: before.score - 8 }).regressed).toBe(true);
+  });
+});
+
+describe("recipes", () => {
+  const files = readdirSync(new URL("../recipes/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+
+  it("has a recipe file for every check that points to one", () => {
+    for (const [check, { recipe }] of Object.entries(CHECKS)) expect(files, `${check} -> ${recipe}`).toContain(recipe);
+  });
+
+  it("has no recipe that no check points to", () => {
+    const used = new Set(Object.values(CHECKS).map((c) => c.recipe));
+    for (const file of files) expect(used, file).toContain(file);
+  });
+
+  it("names the checks each recipe fixes", () => {
+    for (const [check, { recipe }] of Object.entries(CHECKS)) {
+      const text = readFileSync(new URL(`../recipes/${recipe}.md`, import.meta.url), "utf8");
+      expect(text, `${recipe}.md should mention ${check}`).toContain("`" + check + "`");
+    }
   });
 });

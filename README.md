@@ -89,6 +89,7 @@ Needs Node 20+ and Chrome.
 | [`layout-shift`](recipes/layout-shift.md) | Content jumping while the page loads |
 | [`caching`](recipes/caching.md) | Files re-downloaded on every visit |
 | [`fonts`](recipes/fonts.md) | Invisible text while web fonts load |
+| [`request-chains`](recipes/request-chains.md) | Files that wait on other files: `@import`, loader scripts, late fonts, preconnect |
 
 ## Roadmap
 

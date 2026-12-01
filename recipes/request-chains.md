@@ -1,0 +1,40 @@
+# Recipe: request-chains
+
+**Fixes:** `network-dependency-tree-insight` (files that can't start downloading until another file has arrived).
+
+## Find them
+The audit lists the longest chain: the page loads file A, A asks for B, B asks for C... Each step is a full round
+trip to the server before the next one can even start. On a phone on 4G that's often 150 ms or more per step.
+Common chains:
+- a stylesheet that `@import`s another stylesheet, or a font from a CSS file loaded by another CSS file;
+- a script that loads another script, which loads the real app;
+- the main image or font only mentioned in CSS or JavaScript, so the browser finds it late;
+- requests to a new domain (CDN, font host, API) that first need a DNS lookup and a TLS handshake.
+
+## Fix
+1. **Flatten the chain.** Replace CSS `@import` with separate `<link rel="stylesheet">` tags in the HTML (or let the
+   bundler inline it). Load the real script directly instead of through a loader script.
+2. **Preload what's found late** and is needed at the top of the page (one or two files, not everything):
+   `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`
+   `<link rel="preload" href="/hero.avif" as="image" fetchpriority="high">`
+3. **Preconnect to other domains** the page needs early, at most 3 or 4:
+   `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`
+   The audit lists "Preconnect candidates" when Lighthouse finds good ones.
+4. **Self-host** small third-party files (fonts, a library from a CDN) so they come from your own domain with no
+   extra connection.
+
+## By framework
+- **Next.js:** `next/font` removes the font chain; `<Image priority />` preloads the main image. Avoid loading
+  scripts from inside other client components' effects when they could be in the page.
+- **Astro / Vite / SvelteKit:** CSS imported in components is bundled into `<link>` tags, so chains usually come from
+  hand-written `@import url(...)` in global CSS or from fonts. Use Fontsource instead of a Google Fonts `@import`.
+- **Nuxt:** `@nuxt/fonts` self-hosts fonts; use `useHead({ link: [{ rel: "preload", ... }] })` for one-off preloads.
+- **Plain HTML / WordPress:** look for `@import` in the theme's CSS and for `<script>` tags that inject more scripts.
+
+## Don't
+- Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.
+- Don't preconnect to domains the page doesn't use in the first seconds.
+
+## Check
+Re-audit. The longest chain should be shorter, and FCP or LCP should drop if the chain was in the way of the first
+paint or the main image.

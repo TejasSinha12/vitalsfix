@@ -20,6 +20,7 @@ export const CHECKS: Record<string, Check> = {
   "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page jumps when they load" },
   "cache-insight": { recipe: "caching", problem: "Files are not cached, so every visit downloads them again" },
   "font-display-insight": { recipe: "fonts", problem: "Text stays invisible while web fonts load" },
+  "network-dependency-tree-insight": { recipe: "request-chains", problem: "Files wait on other files before they start loading" },
 };
 
 /** Core Web Vitals and other headline numbers, in milliseconds except CLS. */
@@ -91,6 +92,28 @@ function round(n: number, digits: number) {
   return Math.round(n * f) / f;
 }
 
+interface ChainNode {
+  url?: string;
+  isLongest?: boolean;
+  children?: Record<string, ChainNode>;
+}
+
+/** The longest chain of requests in a network-tree, as the URLs that wait on each other (the page itself left out). */
+function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
+  const out: FindingItem[] = [];
+  let level: Record<string, ChainNode> | undefined = chains;
+  let depth = 0;
+  while (level) {
+    const nodes: ChainNode[] = Object.values(level);
+    const next: ChainNode | undefined = nodes.find((n) => n.isLongest) ?? nodes[0];
+    if (!next) break;
+    if (depth > 0 && next.url) out.push({ url: next.url });
+    level = next.children && Object.keys(next.children).length ? next.children : undefined;
+    depth++;
+  }
+  return out;
+}
+
 function itemsOf(details: unknown): FindingItem[] {
   const d = details as { items?: unknown[] } | undefined;
   const raw = Array.isArray(d?.items) ? d!.items : [];
@@ -102,6 +125,9 @@ function itemsOf(details: unknown): FindingItem[] {
       for (const point of Object.values(entry.items as Record<string, { label?: string; value?: boolean }>)) {
         if (point?.value === false && point.label) out.push({ note: point.label });
       }
+    } else if (entry?.type === "list-section") {
+      const value = entry.value as { type?: string; chains?: Record<string, ChainNode> } | undefined;
+      if (value?.type === "network-tree" && value.chains) out.push(...longestChain(value.chains));
     } else if (entry?.type === "node") {
       const node = entry as { selector?: string; snippet?: string };
       out.push({ element: node.selector, snippet: node.snippet });

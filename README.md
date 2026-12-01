@@ -91,6 +91,7 @@ Needs Node 20+ and Chrome.
 | [`fonts`](recipes/fonts.md) | Invisible text while web fonts load |
 | [`main-thread`](recipes/main-thread.md) | Long JavaScript tasks, slow taps and clicks (INP), forced reflows |
 | [`dom-size`](recipes/dom-size.md) | Too many elements: long lists, hidden menus, `content-visibility` |
+| [`modern-javascript`](recipes/modern-javascript.md) | Old-browser polyfills, duplicated libraries, unminified files |
 | [`server`](recipes/server.md) | Slow HTML response, redirects, no compression, HTTP/1.1 |
 | [`third-parties`](recipes/third-parties.md) | Analytics, tag managers, chat and embeds: load later, facades, Partytown |
 | [`request-chains`](recipes/request-chains.md) | Files that wait on other files: `@import`, loader scripts, late fonts, preconnect |

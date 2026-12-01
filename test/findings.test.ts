@@ -119,6 +119,16 @@ describe("main thread and DOM size", () => {
   });
 });
 
+describe("bundle problems", () => {
+  it("names the library that is bundled twice and how many bytes it wastes", () => {
+    const report = toReport(withAudit("duplicated-javascript-insight", {
+      type: "table",
+      items: [{ source: "node_modules/lodash", wastedBytes: 71_234.6, subItems: { type: "subitems", items: [] } }],
+    }, { FCP: 150, LCP: 150 }));
+    expect(report.findings[0]).toMatchObject({ recipe: "modern-javascript", items: [{ note: "node_modules/lodash", wastedBytes: 71_235 }] });
+  });
+});
+
 describe("compare", () => {
   const before = toReport(lhr);
   const fixedImages: Report = {

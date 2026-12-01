@@ -1,0 +1,46 @@
+# Recipe: modern-javascript
+
+**Fixes:** `legacy-javascript-insight` (polyfills and old-browser code sent to modern browsers),
+`duplicated-javascript-insight` (the same library in the bundle more than once), `unminified-javascript` and
+`unminified-css`.
+
+These are build settings, not page code: one change in the build config usually fixes them for every page.
+
+## Legacy JavaScript
+The audit lists the files and the signals it found (`Array.prototype.includes` polyfill, `@babel/plugin-transform-
+classes`, ...). Every browser in use today supports modern JavaScript, so this code is pure extra weight.
+1. **Set a modern browser target.** Add to package.json: `"browserslist": ["defaults and fully supports es6-module"]`,
+   or `build.target: "es2020"` in Vite.
+2. **Stop polyfilling everything:** remove `import "core-js"` / `import "@babel/polyfill"` at the entry, or set
+   `useBuiltIns: "usage"` in `@babel/preset-env` so only what's needed is added.
+3. **If old browsers really matter** to the user, ship two builds (`@vitejs/plugin-legacy` does this) so modern
+   browsers still get the small one. Ask the user before dropping support.
+
+## Duplicated JavaScript
+The audit names the module that appears twice, e.g. `node_modules/lodash`. Usually two packages depend on different
+versions, or the same code is in two bundles.
+1. `npm ls <package>` to see who pulls in each copy. Update the packages so they agree on one version, or add an
+   `overrides` (npm) / `resolutions` (yarn) / `pnpm.overrides` entry to force one version, then run the tests.
+2. Replace whole-library imports with per-function imports (`lodash-es`, `date-fns`) so the bundler can share and
+   drop what isn't used.
+3. If two entry points each bundle the same library, let the bundler split it into a shared chunk (default in Vite,
+   webpack's `splitChunks`).
+
+## Unminified files
+Production builds minify by default. Unminified files usually mean the audit is running against a dev server (measure
+`build` + `preview` instead), or a file is copied as-is from `public/` / `static/` (minify it, or import it so the
+bundler handles it).
+
+## By framework
+- **Next.js:** modern browsers are the default target; remove custom Babel config (`.babelrc`) if nothing needs it, so
+  SWC is used. Check `browserslist` in package.json isn't set to old browsers.
+- **Vite / Astro / SvelteKit / Nuxt:** `build.target` (Vite's default is already modern). `@vitejs/plugin-legacy`
+  adds the legacy build; remove it if the user doesn't need old browsers.
+- **webpack / Create React App:** set `browserslist` production targets, and `useBuiltIns: "usage"` for core-js.
+
+## Don't
+- Don't drop support for browsers the user's visitors use. If unsure, ask, or keep a legacy build.
+- Don't force one version of a package with `overrides` without running the tests.
+
+## Check
+Re-audit. The bundle should be smaller and these checks gone. Then run the project's tests and click through the page.

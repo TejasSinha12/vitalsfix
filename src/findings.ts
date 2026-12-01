@@ -26,6 +26,10 @@ export const CHECKS: Record<string, Check> = {
   "inp-breakdown-insight": { recipe: "main-thread", problem: "The page reacts slowly to taps and clicks (INP)" },
   "viewport-insight": { recipe: "main-thread", problem: "No mobile viewport tag, so taps wait before they register" },
   "dom-size-insight": { recipe: "dom-size", problem: "The page has too many elements" },
+  "legacy-javascript-insight": { recipe: "modern-javascript", problem: "Modern browsers are sent old-browser JavaScript they don't need" },
+  "duplicated-javascript-insight": { recipe: "modern-javascript", problem: "The same library is bundled more than once" },
+  "unminified-javascript": { recipe: "modern-javascript", problem: "JavaScript is not minified" },
+  "unminified-css": { recipe: "modern-javascript", problem: "CSS is not minified" },
   "document-latency-insight": { recipe: "server", problem: "The server is slow to send the page" },
   "modern-http-insight": { recipe: "server", problem: "Files are served over old HTTP/1.1" },
   "third-parties-insight": { recipe: "third-parties", problem: "Scripts from other companies slow the page down" },
@@ -156,6 +160,8 @@ function itemsOf(details: unknown): FindingItem[] {
     if (!item.url && source?.type === "source-location" && source.url) {
       item.url = typeof source.line === "number" ? `${source.url}:${source.line + 1}` : source.url;
     }
+    // duplicated-javascript rows name the module that appears twice, e.g. "node_modules/lodash"
+    if (typeof row.source === "string") item.note = row.source;
     // INP rows: "Input delay" / "Processing duration" / "Presentation delay" with a duration
     if (typeof row.label === "string" && typeof row.duration === "number") item.note = `${row.label}: ${Math.round(row.duration)} ms`;
     // DOM-size rows: "Total elements" / "DOM depth" / "Most children" with a number

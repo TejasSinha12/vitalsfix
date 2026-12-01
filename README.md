@@ -43,22 +43,26 @@ Score 52/100
 
 1. **Measure** a production build with Lighthouse 13, three runs for a stable number.
 2. **Rank** what's slow, biggest win first, in plain words, with the exact elements and files.
-3. **Fix** one problem at a time. Each problem links to a recipe with fixes for Next.js, Astro, Nuxt, Vite, React,
-   Vue, WordPress and plain HTML.
+3. **Fix** one problem at a time. Each problem links to a recipe. vitalsfix detects your framework (Next.js, Nuxt,
+   Astro, SvelteKit, Vite with React or Vue, WordPress, plain HTML) and shows only the fixes for it.
 4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
 
 ## Use it with your AI agent
 
-**Claude Code**: install the skill, then ask *"make this site faster"*.
+In your project folder:
 ```bash
-git clone --depth 1 https://github.com/TejasSinha12/vitalsfix /tmp/vitalsfix
-mkdir -p ~/.claude/skills && cp -r /tmp/vitalsfix/skills/vitalsfix ~/.claude/skills/
+npx github:TejasSinha12/vitalsfix init
 ```
+Then start your production build and ask your agent *"make this site faster"*.
 
-**Cursor**: copy [`agents/cursor/vitalsfix.mdc`](agents/cursor/vitalsfix.mdc) into your project's `.cursor/rules/`.
+`init` installs the Claude Code skill in `.claude/skills/`, and also the Cursor rule (`.cursor/rules/`) and an
+`AGENTS.md` section for Codex when your project already uses them. Pick them yourself with `--claude`, `--cursor`,
+`--codex`, or install the Claude Code skill for all your projects with `--global`. Running it again updates the files
+and never adds anything twice.
 
-**Codex** (or any agent that reads `AGENTS.md`): add [`agents/AGENTS.md`](agents/AGENTS.md) to your project's
-`AGENTS.md`.
+To do it by hand instead: copy [`skills/vitalsfix`](skills/vitalsfix) into `.claude/skills/`,
+[`agents/cursor/vitalsfix.mdc`](agents/cursor/vitalsfix.mdc) into `.cursor/rules/`, or add
+[`agents/AGENTS.md`](agents/AGENTS.md) to your `AGENTS.md`.
 
 ## Use it yourself
 
@@ -72,9 +76,10 @@ npx github:TejasSinha12/vitalsfix compare .vitalsfix/before.json .vitalsfix/afte
 
 | Command | What it does |
 |---|---|
+| `init` | Set up Claude Code, Cursor or Codex in this project |
 | `audit <url>` | Measure a page and list what makes it slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json` |
 | `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Exits 1 if it got slower |
-| `recipe [name]` | How to fix a problem, by framework |
+| `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
 
 Needs Node 20+ and Chrome.
 
@@ -98,10 +103,12 @@ Needs Node 20+ and Chrome.
 
 ## Roadmap
 
-- [ ] `npx vitalsfix init` to install the skill or rules into a project in one step
+- [x] `vitalsfix init` to install the skill or rules into a project in one step
 - [ ] Publish to npm (`npx vitalsfix`)
-- [ ] Recipes for third-party scripts, server response time, JavaScript execution and INP
-- [ ] Framework detection, so recipes show only the fixes for your stack
+- [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
+- [x] Framework detection, so recipes show only the fixes for your stack
+- [ ] More frameworks: Remix / React Router, Gatsby, Eleventy
+- [ ] `--budget` for CI: fail the build when the score drops
 - [ ] Before and after results on real open-source sites
 
 ## Contributing

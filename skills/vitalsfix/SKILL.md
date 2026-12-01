@@ -19,6 +19,8 @@ speed-up you didn't measure.
 ## 2. Fix the biggest problem first
 - The audit lists problems biggest first, each with a recipe. Read the recipe before changing anything:
   `npx vitalsfix recipe <name>`
+  Run it from the project folder: it detects the framework and shows only its fixes. If it guesses wrong, add
+  `--framework <next|nuxt|astro|sveltekit|vite|wordpress|html>`, or `--all` to see every framework.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.
 
@@ -32,7 +34,7 @@ speed-up you didn't measure.
 
 ## 4. Stop and report
 Stop when the score is 90+ or the remaining problems need decisions only the user can make (removing a third-party
-widget, changing hosting, dropping a library the product relies on). Then tell the user:
+widget, changing hosting, dropping a library the product relies on, dropping support for old browsers). Then tell the user:
 - the score and Core Web Vitals before and after (from compare),
 - each change you kept, in one line, and anything you tried and undid,
 - what's left and what it would take.

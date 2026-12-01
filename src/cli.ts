@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { compare, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, type Framework } from "./framework.js";
+import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
 import { printComparison, printReport } from "./report.js";
@@ -15,6 +17,10 @@ const RECIPES = join(ROOT, "recipes");
 const HELP = `vitalsfix: make any website fast, and prove it
 
 Usage
+  vitalsfix init                        Set up your AI agent in this project (Claude Code, plus Cursor or Codex
+                                        when the project uses them)
+      --claude --cursor --codex   choose which agents to set up
+      --global         install the Claude Code skill for all your projects (~/.claude/skills)
   vitalsfix audit <url>                 Measure a page and list what makes it slow
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone
@@ -29,6 +35,7 @@ Usage
       --all            show the fixes for every framework
 
 Examples
+  vitalsfix init
   vitalsfix audit http://localhost:3000 --runs 3 --out .vitalsfix/before.json
   vitalsfix recipe images
   vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
@@ -114,6 +121,24 @@ async function recipe(args: string[]) {
   console.log(framework ? recipeFor(text, framework, name) : text);
 }
 
+async function initCommand(args: string[]) {
+  const { values } = parseArgs({
+    args,
+    options: { claude: { type: "boolean" }, cursor: { type: "boolean" }, codex: { type: "boolean" }, global: { type: "boolean" } },
+  });
+  const project = process.cwd();
+  const chosen = values.claude || values.cursor || values.codex;
+  const targets = chosen ? { claude: values.claude, cursor: values.cursor, codex: values.codex } : defaultTargets(project);
+  if (values.global) {
+    if (values.cursor || values.codex) throw new UsageError("--global is for the Claude Code skill only. Cursor rules and AGENTS.md belong to a project.");
+    Object.assign(targets, { claude: true, cursor: false, codex: false });
+  }
+  const steps = await init(project, ROOT, { ...targets, globalSkills: values.global ? join(homedir(), ".claude", "skills") : undefined });
+  for (const step of steps) console.log(`  ${step.result.padEnd(9)} ${step.file}  (${step.what})`);
+  console.log(`\nDone. Start your production build, then ask your agent: "make this site faster".`);
+  if (!chosen && !values.global) console.log("Using Cursor or Codex too? Run: npx vitalsfix init --cursor --codex");
+}
+
 class UsageError extends Error {}
 
 async function main() {
@@ -123,6 +148,7 @@ async function main() {
     const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
     return console.log(pkg.version);
   }
+  if (command === "init") return initCommand(rest);
   if (command === "audit") return audit(rest);
   if (command === "compare") return compareCommand(rest);
   if (command === "recipe") return recipe(rest);

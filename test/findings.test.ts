@@ -67,6 +67,19 @@ function withAudit(id: string, details: unknown, savings: Record<string, number>
 }
 
 describe("checks the slow site doesn't have", () => {
+  it("says which part of the page request is slow", () => {
+    const report = toReport(withAudit("document-latency-insight", {
+      type: "checklist",
+      items: {
+        noRedirects: { label: "Avoids redirects", value: true },
+        serverResponseIsFast: { label: "Server responds quickly (observed 1240 ms)", value: false },
+        usesCompression: { label: "Applies text compression", value: false },
+      },
+    }, { FCP: 1100, LCP: 1100 }));
+    expect(report.findings[0].recipe).toBe("server");
+    expect(report.findings[0].items.map((i) => i.note)).toEqual(["Server responds quickly (observed 1240 ms)", "Applies text compression"]);
+  });
+
   it("names each third party with its size and main-thread time", () => {
     const report = toReport(withAudit("third-parties-insight", {
       type: "table",

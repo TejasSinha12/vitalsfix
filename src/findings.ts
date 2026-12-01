@@ -20,6 +20,8 @@ export const CHECKS: Record<string, Check> = {
   "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page jumps when they load" },
   "cache-insight": { recipe: "caching", problem: "Files are not cached, so every visit downloads them again" },
   "font-display-insight": { recipe: "fonts", problem: "Text stays invisible while web fonts load" },
+  "document-latency-insight": { recipe: "server", problem: "The server is slow to send the page" },
+  "modern-http-insight": { recipe: "server", problem: "Files are served over old HTTP/1.1" },
   "third-parties-insight": { recipe: "third-parties", problem: "Scripts from other companies slow the page down" },
   "network-dependency-tree-insight": { recipe: "request-chains", problem: "Files wait on other files before they start loading" },
 };
@@ -116,8 +118,9 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
 }
 
 function itemsOf(details: unknown): FindingItem[] {
-  const d = details as { items?: unknown[] } | undefined;
-  const raw = Array.isArray(d?.items) ? d!.items : [];
+  const d = details as { type?: string; items?: unknown[] } | undefined;
+  // a checklist can be the whole details (document-latency) or one entry of a list (lcp-discovery)
+  const raw = d?.type === "checklist" ? [d] : Array.isArray(d?.items) ? d!.items : [];
   // checklist and nested-table insights wrap their rows one level down
   const rows: Record<string, unknown>[] = [];
   const out: FindingItem[] = [];

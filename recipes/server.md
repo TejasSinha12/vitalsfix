@@ -1,0 +1,49 @@
+# Recipe: server
+
+**Fixes:** `document-latency-insight` (the HTML itself arrives late: slow server, redirects, or no compression) and
+`modern-http-insight` (files served over HTTP/1.1 instead of HTTP/2 or HTTP/3).
+
+Nothing on the page can start until the HTML arrives, so a slow server delays every other number.
+
+## Find it
+The audit shows which part failed: redirects, server response time (aim for under 600 ms, ideally under 200 ms),
+or text compression. **Measure a production build:** dev servers are always slow and uncompressed, so this finding
+on a dev server means nothing.
+
+## Fix redirects
+- Link to the final URL. Common chains: `http://` -> `https://`, `example.com` -> `www.example.com`, missing or extra
+  trailing slash, `/` -> `/en/`. Each hop is a full round trip.
+- Put the canonical URL in links, sitemaps and the place the audit started from.
+
+## Fix a slow server response
+1. **Serve static HTML when the page is the same for everyone.** Pre-render it at build time, or cache the rendered
+   HTML at the CDN (`Cache-Control: public, s-maxage=60, stale-while-revalidate=600`).
+2. **Find the slow work** in the request handler: database queries run one after another (run them in parallel,
+   add an index), calls to other APIs on every request (cache them), heavy work that could happen at build time.
+3. **Stream the HTML** so the `<head>` and top of the page leave the server before slow data is ready
+   (React `Suspense` with streaming, Astro/SvelteKit streaming).
+
+## Fix compression
+- Turn on Brotli or gzip for HTML, CSS, JS, JSON and SVG. Most hosts do this already; it's usually missing on a
+  hand-rolled Node/Express server (`compression` middleware) or nginx without `gzip on;`.
+
+## Fix HTTP/1.1
+- HTTP/2 lets many files share one connection. Most CDNs and hosts (Vercel, Netlify, Cloudflare, nginx with
+  `listen 443 ssl http2;`) already use it. When a local test server is HTTP/1.1, this finding is about the local
+  server, not production: say so instead of changing code.
+
+## By framework
+- **Next.js:** make pages static where possible (no `cookies()`/`headers()`/uncached `fetch` in pages that don't need
+  them); use `export const revalidate = 60` for pages that change sometimes; `loading.tsx` for streaming.
+- **Nuxt:** `routeRules` with `prerender: true` or `swr: 60`.
+- **Astro:** static output by default; for server pages, cache with `Astro.response.headers.set("Cache-Control", ...)`.
+- **SvelteKit:** `export const prerender = true`; `setHeaders({ "cache-control": ... })` in load functions.
+- **WordPress:** a page cache plugin, PHP 8+, and an object cache (Redis) for slow database queries.
+
+## Don't
+- Don't cache pages that show user-specific data (cart, account) at the CDN.
+- Don't chase this finding on a dev server.
+
+## Check
+Re-audit. The failed points of `document-latency-insight` should pass, and FCP and LCP should drop by about the time
+saved on the server.

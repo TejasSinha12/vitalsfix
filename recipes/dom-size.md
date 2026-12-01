@@ -27,6 +27,8 @@ browser: `document.querySelectorAll("*").length` in the console. Usual causes:
 ## By framework
 - **React / Next.js:** fragments instead of `<div>` wrappers; virtualise lists over ~100 items.
 - **Vue / Nuxt:** `v-if` instead of `v-show` for big panels that are rarely opened.
+- **Astro / SvelteKit / Vite / plain HTML:** `content-visibility: auto` on long sections, and render menus or
+  modals only when opened (`{#if open}` in Svelte).
 - **WordPress:** page builders nest deeply; a lighter theme or the block editor makes far fewer elements.
 
 ## Don't

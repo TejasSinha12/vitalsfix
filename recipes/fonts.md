@@ -14,7 +14,11 @@
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
   fallbacks.
 - **Nuxt:** `@nuxt/fonts`. **Astro:** the `fonts` option / Fontsource packages.
-- **Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with
+- **SvelteKit / Vite:** self-host with Fontsource (`npm i @fontsource-variable/inter`, import it in the entry or root
+  layout) and preload the main file.
+- **WordPress:** self-host fonts (the Font Library in WordPress 6.5+ downloads Google Fonts to your site) instead of
+  linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
+- **Plain HTML / Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with
   Fontsource.
 
 ## Check

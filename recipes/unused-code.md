@@ -22,6 +22,19 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
 - `npx purgecss` can find unused selectors, but **check the results by hand**: classes added by JavaScript look
   unused to it.
 
+## By framework
+- **Next.js:** `next/dynamic` for heavy client components; `experimental.optimizePackageImports` in next.config for
+  big icon and UI packages; check with `@next/bundle-analyzer`. Code in Server Components sends no JavaScript at all.
+- **Nuxt:** prefix components with `Lazy` (`<LazyChart />`) to load them on demand; check with `npx nuxi analyze`.
+- **Astro:** pages ship no JavaScript unless a component has a `client:` directive. Remove directives from components
+  that don't need to be interactive. Unused CSS usually comes from global stylesheets imported in a layout.
+- **SvelteKit:** code is split per route already; load heavy libraries with `import()` inside `onMount`.
+- **Vite / React / Vue:** `React.lazy` + `Suspense` or `defineAsyncComponent`; check with `npx vite-bundle-visualizer`.
+- **WordPress:** plugins often load their scripts and styles on every page. Dequeue them on pages that don't use them
+  (`wp_dequeue_script` / `wp_dequeue_style` in the theme's functions.php, with a page condition).
+- **Plain HTML:** load page-specific scripts only on the page that uses them, and drop libraries the page no longer
+  calls (old jQuery plugins, sliders).
+
 ## Don't
 - Don't delete code you haven't confirmed is unused on every page and in every state (logged in, mobile menu open,
   error states).

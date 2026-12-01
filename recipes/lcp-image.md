@@ -22,7 +22,12 @@ The audit names the LCP element and lists which of these failed:
 - **Next.js:** add `priority` (or `preload` in Next 16+) to that `<Image>`. It sets the preload and high priority.
 - **Astro:** `<Image ... loading="eager" fetchpriority="high" />`.
 - **Nuxt:** `<NuxtImg ... preload fetchpriority="high" loading="eager" />`.
-- **Client-rendered React/Vue (SPA):** the image only exists after JavaScript runs, so add the preload `<link>` to
+- **SvelteKit:** `<enhanced:img src="./hero.jpg" fetchpriority="high" alt="..." />` (no `loading="lazy"`).
+- **WordPress:** WordPress 6.3+ adds `fetchpriority="high"` to the first big content image itself; check the theme or
+  a slider plugin isn't lazy-loading the hero, and exclude it in any lazy-load plugin.
+- **Plain HTML:** `<img fetchpriority="high">` without `loading="lazy"`; if the hero is a CSS background, preload it
+  with `<link rel="preload" as="image" href="...">`.
+- **Vite / client-rendered React or Vue (SPA):** the image only exists after JavaScript runs, so add the preload `<link>` to
   `index.html`, or move the hero into the static HTML.
 
 ## Don't

@@ -38,6 +38,11 @@ bundler handles it).
   adds the legacy build; remove it if the user doesn't need old browsers.
 - **webpack / Create React App:** set `browserslist` production targets, and `useBuiltIns: "usage"` for core-js.
 
+- **WordPress:** themes and plugins come prebuilt, so you can't change their build. Look for plugins that load their
+  own copy of a library WordPress already has (a second jQuery), and for the same library loaded by two plugins.
+- **Plain HTML:** use the `.min.js` / `.min.css` builds of libraries, and their modern (ES module) builds where they
+  have one.
+
 ## Don't
 - Don't drop support for browsers the user's visitors use. If unsure, ask, or keep a legacy build.
 - Don't force one version of a package with `overrides` without running the tests.

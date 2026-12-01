@@ -11,6 +11,20 @@ Cache-Control: public, max-age=31536000, immutable
 Files without a hash (images in `/public`, `/favicon.ico`) get a shorter time, e.g. `max-age=86400`. HTML pages
 usually stay short or `no-cache`, so updates show right away.
 
+## By framework
+- **Next.js:** `next start` already caches `/_next/static/` for a year. Files in `public/` are not hashed: set
+  `headers()` in next.config for folders you version by hand.
+- **Nuxt:** hashed files are in `/_nuxt/` and Nitro caches them; use `routeRules` (`headers: { "cache-control": ... }`)
+  for other paths.
+- **Astro:** hashed files are in `/_astro/`: add a one-year header for `/_astro/*` on the host.
+- **SvelteKit:** hashed files are in `/_app/immutable/`, which adapter-node already caches for a year; on other hosts
+  add a header for that path.
+- **Vite:** hashed files are in `/assets/`: add a one-year header for `/assets/*`.
+- **WordPress:** a caching plugin or `.htaccess` rules for `wp-content/uploads`, theme and plugin files; files with a
+  `?ver=` query change URL on update, so they can be cached long.
+- **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it
+  (`styles.v2.css`) and cache for a year.
+
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers
   in `vercel.json` (`headers`), `netlify.toml` / `_headers`, or Cloudflare `_headers`.

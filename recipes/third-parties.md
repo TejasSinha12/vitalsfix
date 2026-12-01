@@ -27,6 +27,8 @@ asking is make them load later and lighter, without changing what they do.
   ready-made Google Analytics, Tag Manager, YouTube and Maps components that load late.
 - **Nuxt:** `@nuxt/scripts` (`useScriptGoogleAnalytics`, `useScriptYouTubePlayer` with facades).
 - **Astro:** `@astrojs/partytown`, or `<script is:inline>` that injects the tag on `requestIdleCallback`.
+- **SvelteKit:** add third-party tags in `onMount` of the root layout (after the page is interactive) instead of in
+  `src/app.html`, or use Partytown.
 - **WordPress:** delay scripts until interaction with a performance plugin; check how many plugins each add their
   own tracking.
 - **Plain HTML / Vite:** move the snippet to the end of `<body>` with `async`, or load it inside

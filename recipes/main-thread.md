@@ -40,6 +40,11 @@ real visitors.
   immediately, or no `client:` directive at all for static parts.
 - **Svelte / SvelteKit:** dynamic `import()` in `onMount` for heavy widgets.
 
+- **Vite / plain HTML:** dynamic `import()` for heavy modules; look for the biggest scripts with
+  `npx vite-bundle-visualizer`, or the Performance panel in Chrome DevTools.
+- **WordPress:** each plugin can add its own scripts; sliders, page builders and jQuery plugins are the usual cost.
+  Load them only on pages that use them.
+
 ## Don't
 - Don't remove features to save time. Load them later instead.
 - Don't wrap everything in `setTimeout`: work the user is waiting for should still happen right away.

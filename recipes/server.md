@@ -38,6 +38,8 @@ on a dev server means nothing.
 - **Nuxt:** `routeRules` with `prerender: true` or `swr: 60`.
 - **Astro:** static output by default; for server pages, cache with `Astro.response.headers.set("Cache-Control", ...)`.
 - **SvelteKit:** `export const prerender = true`; `setHeaders({ "cache-control": ... })` in load functions.
+- **Vite / plain HTML:** the site is static files, so a slow response comes from the host or server config: use a
+  static host or CDN, and turn on compression (`compression` middleware in Express, `gzip on;` in nginx).
 - **WordPress:** a page cache plugin, PHP 8+, and an object cache (Redis) for slow database queries.
 
 ## Don't

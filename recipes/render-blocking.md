@@ -18,9 +18,10 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - Load fonts' CSS with `preconnect` to the font host, or self-host the fonts.
 
 ## By framework
-- **Next.js / Nuxt / Astro / Vite builds** already defer their own bundles. What blocks is usually something added by
-  hand in `<head>` or a `_document`/`app.html`/layout: third-party `<script>` tags and CSS links. In Next.js use
-  `next/script` with `strategy="afterInteractive"` or `"lazyOnload"`.
+- **Next.js:** its own bundles are already deferred. What blocks is usually a `<script>` or `<link>` added by hand in
+  the root layout or `_document`: use `next/script` with `strategy="afterInteractive"` or `"lazyOnload"`.
+- **Nuxt / Astro / SvelteKit / Vite:** their own bundles are already deferred. Look for tags added by hand in
+  `app.head` (nuxt.config), a layout's `<head>` (Astro), `src/app.html` (SvelteKit) or `index.html` (Vite).
 - **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head.
 
 ## Don't

@@ -19,6 +19,7 @@ renders it) in the code. Fix the biggest ones first.
 - **Next.js:** use `next/image` (`<Image src=... width=... height=... />`). It makes AVIF/WebP and sizes for you.
   Add `sizes` when the image isn't full width. For remote images, add the host to `images.remotePatterns`.
 - **Astro:** use `<Image />` or `<Picture formats={["avif", "webp"]} />` from `astro:assets`.
+- **SvelteKit:** use `<enhanced:img>` from `@sveltejs/enhanced-img`, which makes AVIF/WebP and sizes at build time.
 - **Nuxt:** use `<NuxtImg>` / `<NuxtPicture>` from `@nuxt/image`.
 - **Vite / React / Vue / plain HTML:** convert the files themselves and use `<picture>`:
   ```html

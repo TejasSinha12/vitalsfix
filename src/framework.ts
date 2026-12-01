@@ -1,0 +1,61 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export interface Framework {
+  /** Short id used on the command line, e.g. "next". */
+  id: string;
+  /** How recipes name it, e.g. "Next.js". */
+  name: string;
+  /** Labels in a recipe's "By framework" list that apply to this project, e.g. ["Next.js", "React"]. */
+  labels: string[];
+}
+
+/** Frameworks vitalsfix knows, in the order they are checked: meta-frameworks before the tools they're built on. */
+export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels: string[] }[] = [
+  { id: "next", name: "Next.js", packages: ["next"], labels: ["Next.js"] },
+  { id: "nuxt", name: "Nuxt", packages: ["nuxt"], labels: ["Nuxt"] },
+  { id: "astro", name: "Astro", packages: ["astro"], labels: ["Astro"] },
+  { id: "sveltekit", name: "SvelteKit", packages: ["@sveltejs/kit"], labels: ["SvelteKit", "Svelte"] },
+  { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
+];
+
+const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
+
+function readJson(file: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** Every label a framework id stands for, for --framework given by hand. */
+export function frameworkById(id: string): Framework | null {
+  const known = FRAMEWORKS.find((f) => f.id === id);
+  if (known) return { id: known.id, name: known.name, labels: known.labels };
+  if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
+  if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
+  return null;
+}
+
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "wordpress", "html"];
+
+/**
+ * Work out which framework the project in `dir` uses, from package.json dependencies, or WordPress / plain HTML
+ * files. Returns null when there is nothing to go on.
+ */
+export function detectFramework(dir: string): Framework | null {
+  const pkg = readJson(join(dir, "package.json"));
+  if (pkg) {
+    const deps = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) } as Record<string, string>;
+    const found = FRAMEWORKS.find((f) => f.packages.some((p) => p in deps));
+    const ui = Object.entries(UI_LIBRARIES).filter(([p]) => p in deps).map(([, label]) => label);
+    if (found) return { id: found.id, name: found.name, labels: [...new Set([...found.labels, ...ui])] };
+  }
+  if (existsSync(join(dir, "wp-config.php")) || existsSync(join(dir, "wp-content")) ||
+    (existsSync(join(dir, "style.css")) && existsSync(join(dir, "functions.php")))) {
+    return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
+  }
+  if (existsSync(join(dir, "index.html"))) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
+  return null;
+}

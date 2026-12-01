@@ -39,7 +39,8 @@ function metricText(metric: string, value?: number) {
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
-  lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${report.device})`)}`);
+  const about = [report.device, report.framework ? `${report.framework} project` : ""].filter(Boolean).join(", ");
+  lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
   lines.push("");
   for (const [key, label] of Object.entries(LABELS)) {

@@ -1,0 +1,55 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { detectFramework, frameworkById } from "../src/framework.js";
+
+const dirs: string[] = [];
+function project(files: Record<string, string>) {
+  const dir = mkdtempSync(join(tmpdir(), "vitalsfix-"));
+  dirs.push(dir);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(dir, name, ".."), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return dir;
+}
+const pkg = (deps: Record<string, string>, dev: Record<string, string> = {}) => JSON.stringify({ dependencies: deps, devDependencies: dev });
+afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+describe("detectFramework", () => {
+  it("finds Next.js and the React it uses", () => {
+    expect(detectFramework(project({ "package.json": pkg({ next: "15", react: "19" }) }))).toEqual({
+      id: "next", name: "Next.js", labels: ["Next.js", "React"],
+    });
+  });
+
+  it("prefers the meta-framework over Vite, which it is built on", () => {
+    expect(detectFramework(project({ "package.json": pkg({ nuxt: "4", vue: "3" }, { vite: "7" }) }))!.id).toBe("nuxt");
+    expect(detectFramework(project({ "package.json": pkg({}, { "@sveltejs/kit": "2", svelte: "5", vite: "7" }) }))!.id).toBe("sveltekit");
+    expect(detectFramework(project({ "package.json": pkg({ astro: "5" }) }))!.id).toBe("astro");
+  });
+
+  it("finds a Vite app and its UI library from devDependencies", () => {
+    expect(detectFramework(project({ "package.json": pkg({ vue: "3" }, { vite: "7" }) }))).toMatchObject({ id: "vite", labels: ["Vite", "Vue"] });
+  });
+
+  it("finds WordPress sites and themes", () => {
+    expect(detectFramework(project({ "wp-config.php": "<?php" }))!.id).toBe("wordpress");
+    expect(detectFramework(project({ "style.css": "/* Theme Name: x */", "functions.php": "<?php" }))!.id).toBe("wordpress");
+  });
+
+  it("falls back to plain HTML, then to nothing", () => {
+    expect(detectFramework(project({ "index.html": "<!doctype html>" }))!.id).toBe("html");
+    expect(detectFramework(project({ "package.json": pkg({ express: "5" }) }))).toBeNull();
+    expect(detectFramework(project({ "package.json": "{ broken" }))).toBeNull();
+  });
+});
+
+describe("frameworkById", () => {
+  it("knows every framework the recipes cover, and nothing else", () => {
+    expect(frameworkById("astro")!.name).toBe("Astro");
+    expect(frameworkById("wordpress")!.labels).toEqual(["WordPress"]);
+    expect(frameworkById("rails")).toBeNull();
+  });
+});

@@ -74,6 +74,8 @@ export interface Report {
   url: string;
   measuredAt: string;
   device: "mobile" | "desktop";
+  /** The project's framework when vitalsfix could tell, e.g. "Next.js", so recipes can show its fixes. */
+  framework?: string;
   lighthouseVersion: string;
   score: number;
   metrics: Metrics;

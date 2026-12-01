@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { compare, toReport, type Report } from "./findings.js";
+import { detectFramework, FRAMEWORK_IDS, frameworkById, type Framework } from "./framework.js";
 import { measureMedian } from "./lighthouse.js";
 import { printComparison, printReport } from "./report.js";
 
@@ -18,6 +19,8 @@ Usage
       --desktop        measure as a desktop instead of a phone
       --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json)
       --json           print JSON instead of the summary
+      --framework <id> the project's framework, if not detected from this folder
+                       (${FRAMEWORK_IDS.join(", ")})
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower)
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
@@ -42,7 +45,13 @@ async function audit(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { runs: { type: "string" }, desktop: { type: "boolean" }, out: { type: "string" }, json: { type: "boolean" } },
+    options: {
+      runs: { type: "string" },
+      desktop: { type: "boolean" },
+      out: { type: "string" },
+      json: { type: "boolean" },
+      framework: { type: "string" },
+    },
   });
   const url = positionals[0];
   if (!url) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
@@ -51,10 +60,20 @@ async function audit(args: string[]) {
   if (!Number.isInteger(runs) || runs < 1 || runs > 9) throw new UsageError("--runs takes a number from 1 to 9");
   const device = values.desktop ? "desktop" : "mobile";
   if (!values.json) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})...`);
+  const framework = pickFramework(values.framework);
   const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
+  if (framework) report.framework = framework.name;
   await save(report, values.out);
   if (values.json) console.log(JSON.stringify(report, null, 2));
   else printReport(report);
+}
+
+/** The framework named with --framework, or the one detected in the current folder. */
+function pickFramework(id?: string): Framework | null {
+  if (!id) return detectFramework(process.cwd());
+  const framework = frameworkById(id);
+  if (!framework) throw new UsageError(`Unknown framework "${id}". Use one of: ${FRAMEWORK_IDS.join(", ")}`);
+  return framework;
 }
 
 async function load(file: string): Promise<Report> {

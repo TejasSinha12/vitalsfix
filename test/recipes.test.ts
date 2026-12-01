@@ -1,0 +1,47 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { FRAMEWORK_IDS, frameworkById } from "../src/framework.js";
+import { recipeFor } from "../src/recipes.js";
+
+const read = (name: string) => readFileSync(new URL(`../recipes/${name}.md`, import.meta.url), "utf8");
+
+describe("recipeFor", () => {
+  it("keeps only the project's framework in the By framework section", () => {
+    const text = recipeFor(read("images"), frameworkById("next")!, "images");
+    expect(text).toContain("## For Next.js");
+    expect(text).toContain("next/image");
+    expect(text).not.toContain("astro:assets");
+    expect(text).not.toContain("NuxtImg");
+    expect(text).toContain("vitalsfix recipe images --all");
+    // the rest of the recipe is untouched
+    expect(text).toContain("## Fix, in this order");
+    expect(text).toContain("## Don't");
+  });
+
+  it("matches a framework listed together with others", () => {
+    const html = recipeFor(read("images"), frameworkById("html")!, "images");
+    expect(html).toContain("<picture>");
+    expect(html).toContain("sharp-cli");
+    expect(html).not.toContain("next/image");
+  });
+
+  it("matches a Vite app by its UI library", () => {
+    const text = recipeFor(read("main-thread"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "main-thread");
+    expect(text).toContain("React.lazy");
+    expect(text).not.toContain("client:visible");
+  });
+
+  it("returns the whole recipe when nothing matches", () => {
+    const original = read("fonts");
+    expect(recipeFor(original, { id: "rails", name: "Rails", labels: ["Rails"] }, "fonts")).toBe(original);
+    expect(recipeFor("# No framework section\n", frameworkById("next")!, "x")).toBe("# No framework section\n");
+  });
+
+  it("has fixes for every framework in every recipe", () => {
+    const names = readdirSync(new URL("../recipes/", import.meta.url)).map((f) => f.replace(/\.md$/, ""));
+    for (const id of FRAMEWORK_IDS) {
+      const missing = names.filter((n) => recipeFor(read(n), frameworkById(id)!, n) === read(n));
+      expect(missing, `recipes with no fix for ${id}`).toEqual([]);
+    }
+  });
+});

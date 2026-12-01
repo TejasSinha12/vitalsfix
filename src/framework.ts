@@ -50,7 +50,8 @@ export function detectFramework(dir: string): Framework | null {
     const deps = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) } as Record<string, string>;
     const found = FRAMEWORKS.find((f) => f.packages.some((p) => p in deps));
     const ui = Object.entries(UI_LIBRARIES).filter(([p]) => p in deps).map(([, label]) => label);
-    if (found) return { id: found.id, name: found.name, labels: [...new Set([...found.labels, ...ui])] };
+    // a plain Vite app is described by its UI library in recipes ("Vite / React / Vue"); meta-frameworks by name
+    if (found) return { id: found.id, name: found.name, labels: found.id === "vite" ? [...found.labels, ...ui] : found.labels };
   }
   if (existsSync(join(dir, "wp-config.php")) || existsSync(join(dir, "wp-content")) ||
     (existsSync(join(dir, "style.css")) && existsSync(join(dir, "functions.php")))) {

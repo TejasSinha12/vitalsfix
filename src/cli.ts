@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { compare, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, type Framework } from "./framework.js";
 import { measureMedian } from "./lighthouse.js";
+import { recipeFor } from "./recipes.js";
 import { printComparison, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -24,6 +25,8 @@ Usage
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower)
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
+      --framework <id> show the fixes for this framework (detected from this folder when left out)
+      --all            show the fixes for every framework
 
 Examples
   vitalsfix audit http://localhost:3000 --runs 3 --out .vitalsfix/before.json
@@ -94,14 +97,21 @@ async function compareCommand(args: string[]) {
 }
 
 async function recipe(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { framework: { type: "string" }, all: { type: "boolean" } },
+  });
   const names = (await readdir(RECIPES)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
-  const name = args[0];
+  const name = positionals[0];
   if (!name) {
     console.log("Recipes:\n" + names.map((n) => "  " + n).join("\n") + "\n\nShow one with: vitalsfix recipe <name>");
     return;
   }
   if (!names.includes(name)) throw new UsageError(`No recipe called "${name}". There are: ${names.join(", ")}`);
-  console.log(await readFile(join(RECIPES, name + ".md"), "utf8"));
+  const text = await readFile(join(RECIPES, name + ".md"), "utf8");
+  const framework = values.all ? null : pickFramework(values.framework);
+  console.log(framework ? recipeFor(text, framework, name) : text);
 }
 
 class UsageError extends Error {}

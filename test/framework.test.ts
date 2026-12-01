@@ -18,9 +18,9 @@ const pkg = (deps: Record<string, string>, dev: Record<string, string> = {}) => 
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 describe("detectFramework", () => {
-  it("finds Next.js and the React it uses", () => {
+  it("finds Next.js", () => {
     expect(detectFramework(project({ "package.json": pkg({ next: "15", react: "19" }) }))).toEqual({
-      id: "next", name: "Next.js", labels: ["Next.js", "React"],
+      id: "next", name: "Next.js", labels: ["Next.js"],
     });
   });
 

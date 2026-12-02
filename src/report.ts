@@ -53,6 +53,17 @@ function metricText(metric: string, value?: number) {
   return metric === "cls" ? value.toFixed(3) : formatMs(value);
 }
 
+/**
+ * Changes too small to mean anything: a few milliseconds or bytes between runs of the same page. Shown as "same" so
+ * a red "+1 ms" doesn't look like a regression.
+ */
+export function isNoise(metric: string, change: number, before?: number) {
+  const size = Math.abs(change);
+  if (metric === "cls") return size < 0.001;
+  if (metric === "weight") return size < 1024;
+  return size < 20 || (before !== undefined && size < before * 0.01);
+}
+
 function changeText(metric: string, change: number) {
   if (metric === "cls") return change.toFixed(3);
   return (change > 0 ? "+" : "-") + (metric === "weight" ? formatBytes(Math.abs(change)) : formatMs(Math.abs(change)));
@@ -108,7 +119,7 @@ export function printComparison(c: Comparison) {
     if (m.before === undefined && m.after === undefined) continue;
     const change = m.change ?? 0;
     const better = change < 0;
-    const text = m.change === undefined || change === 0 ? dim("same") : (better ? green : red)(changeText(m.metric, change));
+    const text = m.change === undefined || isNoise(m.metric, change, m.before) ? dim("same") : (better ? green : red)(changeText(m.metric, change));
     lines.push(`  ${(LABELS[m.metric] ?? m.metric).padEnd(20)} ${metricText(m.metric, m.before).padStart(8)} -> ${metricText(m.metric, m.after).padStart(8)}  ${text}`);
   }
   if (c.fixed.length) lines.push("", green(`Fixed: ${c.fixed.join(", ")}`));

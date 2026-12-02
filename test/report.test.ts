@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { printComparison, printReport } from "../src/report.js";
+import { isNoise, printComparison, printReport } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -51,5 +51,22 @@ describe("printComparison", () => {
     const text = printed(before, (b) => printComparison(compare(b, after)));
     expect(text).toMatch(/Page weight\s+600 KB ->\s+460 KB\s+.*-140 KB/);
     expect(text).toContain("No regression.");
+  });
+});
+
+describe("isNoise", () => {
+  it("treats a few ms, a few bytes or a tiny CLS change as the same", () => {
+    expect(isNoise("lcp", 1, 1100)).toBe(true);
+    expect(isNoise("lcp", -19, 400)).toBe(true);
+    expect(isNoise("lcp", 50, 12_000)).toBe(true);
+    expect(isNoise("weight", 300)).toBe(true);
+    expect(isNoise("cls", 0.0004)).toBe(true);
+  });
+
+  it("keeps real changes", () => {
+    expect(isNoise("lcp", 120, 1100)).toBe(false);
+    expect(isNoise("tbt", 30, 0)).toBe(false);
+    expect(isNoise("weight", -120 * 1024)).toBe(false);
+    expect(isNoise("cls", 0.02)).toBe(false);
   });
 });

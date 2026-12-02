@@ -32,6 +32,13 @@ const LABELS: Record<string, string> = {
   speedIndex: "Speed index",
 };
 
+/** Google's "good" LCP limit for Core Web Vitals. */
+export const GOOD_LCP = 2500;
+
+export function lcpIsSlow(report: Report) {
+  return report.metrics.lcp === undefined || report.metrics.lcp > GOOD_LCP;
+}
+
 const PHASE_NAMES: Record<string, string> = {
   server: "server",
   waiting: "waiting to start",
@@ -60,7 +67,9 @@ export function printReport(report: Report) {
     lines.push("");
     if (lcp.element) lines.push(`  LCP element          ${lcp.element}`);
     lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
-    lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${lcp.recipe}`));
+    // only point at a fix when LCP is slow: a fast page still has a longest phase, but nothing to fix there
+    if (lcpIsSlow(report)) lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${lcp.recipe}`));
+    else lines.push(dim(`                       LCP is already good (under ${formatMs(GOOD_LCP)})`));
   }
   lines.push("");
   if (!report.findings.length) {

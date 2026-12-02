@@ -132,7 +132,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] Framework detection, so recipes show only the fixes for your stack
 - [ ] More frameworks: Remix / React Router, Gatsby, Eleventy
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [ ] Before and after results on real open-source sites
+- [ ] Before and after results on real open-source sites (first one: [AstroPaper](examples/astro-paper.md))
 
 ## Contributing
 

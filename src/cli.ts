@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { compare, toReport, type Report } from "./findings.js";
-import { detectFramework, FRAMEWORK_IDS, frameworkById, type Framework } from "./framework.js";
+import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
@@ -151,6 +151,12 @@ async function initCommand(args: string[]) {
   }
   const steps = await init(project, ROOT, { ...targets, globalSkills: values.global ? join(homedir(), ".claude", "skills") : undefined });
   for (const step of steps) console.log(`  ${step.result.padEnd(9)} ${step.file}  (${step.what})`);
+  const framework = detectFramework(project);
+  const serve = framework && productionServe(framework);
+  console.log("");
+  if (framework) console.log(`Framework: ${framework.name}. Recipes will show its fixes.`);
+  else console.log("No framework found in this folder. Add --framework <id> to audit and recipe if you use one.");
+  if (serve) console.log(`Measure the production build, not the dev server:\n  ${serve.command}\n  npx vitalsfix audit ${serve.url}`);
   console.log(`\nDone. Start your production build, then ask your agent: "make this site faster".`);
   if (!chosen && !values.global) console.log("Using Cursor or Codex too? Run: npx vitalsfix init --cursor --codex");
 }

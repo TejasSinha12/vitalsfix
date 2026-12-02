@@ -60,3 +60,21 @@ export function detectFramework(dir: string): Framework | null {
   if (existsSync(join(dir, "index.html"))) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
+
+/** How to build and serve each framework for measuring, and where it listens by default. */
+const PRODUCTION: Record<string, { command: string; url: string }> = {
+  next: { command: "npm run build && npx next start", url: "http://localhost:3000" },
+  nuxt: { command: "npm run build && node .output/server/index.mjs", url: "http://localhost:3000" },
+  astro: { command: "npm run build && npx astro preview", url: "http://localhost:4321" },
+  sveltekit: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
+  vite: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
+  html: { command: "npx serve .", url: "http://localhost:3000" },
+};
+
+/**
+ * The command that builds and serves a production version of the project, and the page to measure. Dev servers are
+ * slow on purpose, so measuring one gives meaningless numbers. Null for WordPress, which runs on its own server.
+ */
+export function productionServe(framework: Framework): { command: string; url: string } | null {
+  return PRODUCTION[framework.id] ?? null;
+}

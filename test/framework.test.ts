@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { detectFramework, frameworkById } from "../src/framework.js";
+import { detectFramework, frameworkById, productionServe } from "../src/framework.js";
 
 const dirs: string[] = [];
 function project(files: Record<string, string>) {
@@ -51,5 +51,22 @@ describe("frameworkById", () => {
     expect(frameworkById("astro")!.name).toBe("Astro");
     expect(frameworkById("wordpress")!.labels).toEqual(["WordPress"]);
     expect(frameworkById("rails")).toBeNull();
+  });
+});
+
+describe("productionServe", () => {
+  it("gives a production build and server for each JavaScript framework", () => {
+    for (const id of ["next", "nuxt", "astro", "sveltekit", "vite"]) {
+      const serve = productionServe(frameworkById(id)!);
+      expect(serve?.command, id).toMatch(/^npm run build && /);
+      expect(serve?.command, id).not.toMatch(/\bdev\b/);
+      expect(serve?.url, id).toMatch(/^http:\/\/localhost:\d+$/);
+    }
+    expect(productionServe(frameworkById("astro")!)?.url).toBe("http://localhost:4321");
+  });
+
+  it("serves plain HTML as files and leaves WordPress to its own server", () => {
+    expect(productionServe(frameworkById("html")!)?.command).toBe("npx serve .");
+    expect(productionServe(frameworkById("wordpress")!)).toBeNull();
   });
 });

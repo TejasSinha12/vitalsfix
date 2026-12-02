@@ -21,5 +21,14 @@
 - **Plain HTML / Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with
   Fontsource.
 
+## Don't
+- Don't drop a font format the build itself uses. Social preview images made with Satori / `@vercel/og` (Open Graph
+  image routes) read TTF or WOFF files and can't read WOFF2. If the project has such routes, keep a TTF for them and
+  look at a generated image before and after: on [AstroPaper](../examples/astro-paper.md), switching to WOFF2 made the
+  preview titles lose their bold weight.
+- Don't swap a static font for a variable one (or the other way round) without checking every weight still looks the
+  same.
+
 ## Check
-Re-audit. `font-display-insight` should be gone, and CLS shouldn't go up.
+Re-audit. `font-display-insight` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
+any generated images and check the text looks the same.

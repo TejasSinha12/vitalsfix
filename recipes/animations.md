@@ -11,6 +11,10 @@ The audit names each animated element and why it can't run on the compositor, e.
 "Unsupported CSS Property: height" or "Custom CSS properties cannot be animated on the compositor: --x".
 Search the CSS for the `@keyframes` or `transition` that animates that property on that element.
 
+If the only reason is **`visibility`** (often from `transition-all` or a fade-in/out that also sets `visibility`),
+it's cheap: `visibility` flips once instead of changing every frame. Fix it only if it's a one-word change, such as
+listing `opacity` instead of `all` in the transition; otherwise move on to bigger problems.
+
 ## Fix
 1. **Move with `transform`, not position.** `left`/`top`/`margin` → `transform: translate(...)`.
 2. **Grow with `transform: scale()`, not size.** `width`/`height` → `scale`. For open/close panels, animate

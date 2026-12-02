@@ -77,11 +77,32 @@ npx github:TejasSinha12/vitalsfix compare .vitalsfix/before.json .vitalsfix/afte
 | Command | What it does |
 |---|---|
 | `init` | Set up Claude Code, Cursor or Codex in this project |
-| `audit <url>` | Measure a page and list what makes it slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json` |
+| `audit <url>` | Measure a page and list what makes it slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--budget` |
 | `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Exits 1 if it got slower |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
 
 Needs Node 20+ and Chrome.
+
+## Keep it fast in CI
+
+`--budget` makes the audit exit with code 1 when the page is over budget, so a pull request that makes the site
+slower fails its check. Give a minimum score (`--budget 90`) or limits for the score and Core Web Vitals:
+
+```bash
+npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s,cls=0.1,tbt=200
+```
+
+In GitHub Actions (the runner already has Chrome), build, start the production server, then audit:
+
+```yaml
+      - run: npm ci && npm run build
+      - run: npm run preview -- --port 4321 &
+      - run: npx wait-on http://localhost:4321
+      - run: npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s
+```
+
+Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed index) in milliseconds or with `s`, and
+`cls`. Lighthouse varies by a few points between runs, so use `--runs 3` and leave a little room.
 
 ## Recipes
 
@@ -110,7 +131,7 @@ Needs Node 20+ and Chrome.
 - [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
 - [x] Framework detection, so recipes show only the fixes for your stack
 - [ ] More frameworks: Remix / React Router, Gatsby, Eleventy
-- [ ] `--budget` for CI: fail the build when the score drops
+- [x] `--budget` for CI: fail the build when the page is over budget
 - [ ] Before and after results on real open-source sites
 
 ## Contributing

@@ -4,12 +4,13 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { compare, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
-import { printComparison, printReport } from "./report.js";
+import { printBudget, printComparison, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RECIPES = join(ROOT, "recipes");
@@ -28,6 +29,8 @@ Usage
       --json           print JSON instead of the summary
       --framework <id> the project's framework, if not detected from this folder
                        (${FRAMEWORK_IDS.join(", ")})
+      --budget <limits> exit with code 1 when the page is over budget, for CI: a minimum score ("90") or
+                       limits like "score=90,lcp=2500,cls=0.1,tbt=200" (times in ms, or "2.5s")
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower)
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
@@ -37,6 +40,7 @@ Usage
 Examples
   vitalsfix init
   vitalsfix audit http://localhost:3000 --runs 3 --out .vitalsfix/before.json
+  vitalsfix audit http://localhost:3000 --runs 3 --budget score=90,lcp=2.5s
   vitalsfix recipe images
   vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 `;
@@ -61,6 +65,7 @@ async function audit(args: string[]) {
       out: { type: "string" },
       json: { type: "boolean" },
       framework: { type: "string" },
+      budget: { type: "string" },
     },
   });
   const url = positionals[0];
@@ -68,14 +73,25 @@ async function audit(args: string[]) {
   if (!/^https?:\/\//.test(url)) throw new UsageError(`"${url}" is not a web address. Start it with http:// or https://`);
   const runs = values.runs ? Number(values.runs) : 1;
   if (!Number.isInteger(runs) || runs < 1 || runs > 9) throw new UsageError("--runs takes a number from 1 to 9");
+  let budget: Budget | undefined;
+  try {
+    budget = values.budget === undefined ? undefined : parseBudget(values.budget);
+  } catch (error) {
+    throw new UsageError((error as Error).message);
+  }
   const device = values.desktop ? "desktop" : "mobile";
   if (!values.json) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})...`);
   const framework = pickFramework(values.framework);
   const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
   if (framework) report.framework = framework.name;
   await save(report, values.out);
-  if (values.json) console.log(JSON.stringify(report, null, 2));
+  const misses = budget ? checkBudget(report, budget) : [];
+  if (values.json) console.log(JSON.stringify(budget ? { ...report, budget: { ...budget, passed: !misses.length, misses } } : report, null, 2));
   else printReport(report);
+  if (budget) {
+    if (!values.json) printBudget(misses);
+    if (misses.length) process.exitCode = 1;
+  }
 }
 
 /** The framework named with --framework, or the one detected in the current folder. */

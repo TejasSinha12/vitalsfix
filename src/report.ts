@@ -1,3 +1,4 @@
+import type { BudgetMiss } from "./budget.js";
 import type { Comparison, Report } from "./findings.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -98,4 +99,15 @@ export function printComparison(c: Comparison) {
   if (c.added.length) lines.push(red(`New problems: ${c.added.join(", ")}`));
   lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
   console.log(lines.join("\n"));
+}
+
+export function printBudget(misses: BudgetMiss[]) {
+  if (!misses.length) return console.log(green("Within budget.") + "\n");
+  const lines = [red(bold("Over budget:"))];
+  for (const m of misses) {
+    const label = m.what === "score" ? "Score" : LABELS[m.what] ?? m.what;
+    const text = m.what === "score" ? `${m.actual}, needs at least ${m.limit}` : `${metricText(m.what, m.actual)}, limit ${metricText(m.what, m.limit)}`;
+    lines.push(red(`  ${label.padEnd(20)} ${text}`));
+  }
+  console.log(lines.join("\n") + "\n");
 }

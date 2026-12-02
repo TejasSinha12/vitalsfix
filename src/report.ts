@@ -31,6 +31,13 @@ const LABELS: Record<string, string> = {
   speedIndex: "Speed index",
 };
 
+const PHASE_NAMES: Record<string, string> = {
+  server: "server",
+  waiting: "waiting to start",
+  downloading: "downloading",
+  drawing: "drawing",
+};
+
 function metricText(metric: string, value?: number) {
   if (value === undefined) return "-";
   return metric === "cls" ? value.toFixed(3) : formatMs(value);
@@ -45,6 +52,14 @@ export function printReport(report: Report) {
   lines.push("");
   for (const [key, label] of Object.entries(LABELS)) {
     lines.push(`  ${label.padEnd(20)} ${metricText(key, report.metrics[key as keyof typeof report.metrics])}`);
+  }
+  if (report.lcp) {
+    const lcp = report.lcp;
+    const top = lcp.phases.find((p) => p.phase === lcp.biggest)!;
+    lines.push("");
+    if (lcp.element) lines.push(`  LCP element          ${lcp.element}`);
+    lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
+    lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${lcp.recipe}`));
   }
   lines.push("");
   if (!report.findings.length) {

@@ -73,6 +73,26 @@ export interface Finding {
   items: FindingItem[];
 }
 
+/** One part of the time until the largest element appears, e.g. waiting for the server or drawing the element. */
+export interface LcpPhase {
+  phase: "server" | "waiting" | "downloading" | "drawing";
+  /** Lighthouse's name for it, e.g. "Element render delay". */
+  label: string;
+  ms: number;
+  /** Share of the whole LCP time, 0 to 100. */
+  share: number;
+}
+
+/** Where the LCP time goes, so the fix can target the phase that takes longest. */
+export interface LcpBreakdown {
+  element?: string;
+  snippet?: string;
+  phases: LcpPhase[];
+  /** The longest phase, and the recipe that shortens it. */
+  biggest: LcpPhase["phase"];
+  recipe: string;
+}
+
 export interface Report {
   url: string;
   measuredAt: string;
@@ -82,6 +102,8 @@ export interface Report {
   lighthouseVersion: string;
   score: number;
   metrics: Metrics;
+  /** Where the LCP time goes (left out when Lighthouse found no LCP element). */
+  lcp?: LcpBreakdown;
   findings: Finding[];
 }
 
@@ -191,6 +213,40 @@ function itemsOf(details: unknown): FindingItem[] {
   return out.slice(0, 10);
 }
 
+const LCP_PHASES: Record<string, { phase: LcpPhase["phase"]; recipe: string }> = {
+  timeToFirstByte: { phase: "server", recipe: "server" },
+  resourceLoadDelay: { phase: "waiting", recipe: "lcp-image" },
+  resourceLoadDuration: { phase: "downloading", recipe: "images" },
+  elementRenderDelay: { phase: "drawing", recipe: "render-blocking" },
+};
+
+/**
+ * Read lcp-breakdown-insight. Lighthouse marks it informative, so it never shows as a finding, but which phase is
+ * longest says which fix to try: a slow server, an image found late, an image too big to download, or something
+ * (CSS, JavaScript, fonts) holding back drawing it. The times are as observed in the trace, so only the shares are
+ * compared, not added up against the LCP metric.
+ */
+export function lcpBreakdownOf(lhr: LighthouseResult): LcpBreakdown | undefined {
+  const list = lhr.audits["lcp-breakdown-insight"]?.details?.items as Record<string, unknown>[] | undefined;
+  if (!Array.isArray(list)) return undefined;
+  const table = list.find((e) => e?.type === "table") as { items?: { subpart?: string; label?: string; duration?: number }[] } | undefined;
+  const node = list.find((e) => e?.type === "node") as { selector?: string; snippet?: string } | undefined;
+  const rows = (table?.items ?? []).filter((r) => r.subpart && LCP_PHASES[r.subpart] && typeof r.duration === "number");
+  const total = rows.reduce((sum, r) => sum + r.duration!, 0);
+  if (!rows.length || total <= 0) return undefined;
+  const phases: LcpPhase[] = rows.map((r) => ({
+    phase: LCP_PHASES[r.subpart!].phase,
+    label: r.label ?? r.subpart!,
+    ms: Math.round(r.duration!),
+    share: Math.round((r.duration! / total) * 100),
+  }));
+  const longest = rows.reduce((a, b) => (b.duration! > a.duration! ? b : a));
+  const out: LcpBreakdown = { phases, biggest: LCP_PHASES[longest.subpart!].phase, recipe: LCP_PHASES[longest.subpart!].recipe };
+  if (node?.selector) out.element = node.selector;
+  if (node?.snippet) out.snippet = node.snippet;
+  return out;
+}
+
 function impactOf(savings: Record<string, number>, score: number | null): number {
   let total = 0;
   for (const [metric, value] of Object.entries(savings)) total += (WEIGHT[metric] ?? 0.3) * value;
@@ -227,6 +283,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     lighthouseVersion: lhr.lighthouseVersion,
     score: Math.round((lhr.categories.performance.score ?? 0) * 100),
     metrics: metricsOf(lhr),
+    ...(lcpBreakdownOf(lhr) ? { lcp: lcpBreakdownOf(lhr) } : {}),
     findings,
   };
 }

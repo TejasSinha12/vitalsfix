@@ -49,6 +49,14 @@ describe("toReport on a real Lighthouse 13 result of the slow test site", () => 
     expect(weight.items[0].bytes).toBeGreaterThan(3_000_000);
   });
 
+  it("says where the LCP time goes and which recipe shortens the longest part", () => {
+    expect(report.lcp).toMatchObject({ element: "body > img.hero", biggest: "drawing", recipe: "render-blocking" });
+    expect(report.lcp!.phases.map((p) => p.phase)).toEqual(["server", "waiting", "downloading", "drawing"]);
+    const shares = report.lcp!.phases.map((p) => p.share);
+    expect(shares.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(99);
+    expect(shares[3]).toBeGreaterThan(80);
+  });
+
   it("lists the longest chain of requests, without the page itself", () => {
     const chain = report.findings.find((f) => f.check === "network-dependency-tree-insight")!;
     expect(chain.recipe).toBe("request-chains");
@@ -74,6 +82,20 @@ function withAudit(id: string, details: unknown, savings: Record<string, number>
 }
 
 describe("checks the slow site doesn't have", () => {
+  it("leaves out the LCP breakdown when there is no LCP element", () => {
+    expect(toReport(withAudit("cache-insight", { type: "table", items: [] })).lcp).toBeUndefined();
+  });
+
+  it("points a slow server at the server recipe", () => {
+    const result = withAudit("cache-insight", { type: "table", items: [] });
+    result.audits["lcp-breakdown-insight"] = { id: "lcp-breakdown-insight", title: "LCP breakdown", score: null, scoreDisplayMode: "informative",
+      details: { type: "list", items: [{ type: "table", items: [
+        { subpart: "timeToFirstByte", label: "Time to first byte", duration: 900 },
+        { subpart: "elementRenderDelay", label: "Element render delay", duration: 100 },
+      ] }] } };
+    expect(toReport(result).lcp).toMatchObject({ biggest: "server", recipe: "server", phases: [{ share: 90 }, { share: 10 }] });
+  });
+
   it("says which part of the page request is slow", () => {
     const report = toReport(withAudit("document-latency-insight", {
       type: "checklist",

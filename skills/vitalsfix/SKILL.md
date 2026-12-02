@@ -21,6 +21,8 @@ speed-up you didn't measure.
   `npx vitalsfix recipe <name>`
   Run it from the project folder: it detects the framework and shows only its fixes. If it guesses wrong, add
   `--framework <next|nuxt|astro|sveltekit|vite|wordpress|html>`, or `--all` to see every framework.
+- If LCP is the problem, the audit also says where the LCP time goes (server, waiting to start, downloading,
+  drawing) and which recipe shortens the longest part. Start there.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.
 

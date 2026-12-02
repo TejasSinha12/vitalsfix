@@ -20,11 +20,12 @@ const NAMES: Record<string, keyof Metrics> = {
   cls: "cls",
   si: "speedIndex",
   speedindex: "speedIndex",
+  weight: "weight",
 };
 
 /**
- * Read a budget like "90" (minimum score) or "score=90,lcp=2500,cls=0.1,tbt=200". Times are in milliseconds, and
- * may be written with a unit: "lcp=2.5s" or "tbt=200ms".
+ * Read a budget like "90" (minimum score) or "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb". Times are in
+ * milliseconds and may be written with a unit ("lcp=2.5s", "tbt=200ms"); weight is in bytes or "kb" / "mb".
  */
 export function parseBudget(text: string): Budget {
   const budget: Budget = { metrics: {} };
@@ -38,7 +39,7 @@ export function parseBudget(text: string): Budget {
     } else if (NAMES[key]) {
       budget.metrics[NAMES[key]] = value;
     } else {
-      throw new Error(`Unknown budget "${rawKey}". Use score, lcp, fcp, tbt, cls or si, e.g. --budget score=90,lcp=2500`);
+      throw new Error(`Unknown budget "${rawKey}". Use score, lcp, fcp, tbt, cls, si or weight, e.g. --budget score=90,lcp=2500`);
     }
   }
   if (budget.score === undefined && !Object.keys(budget.metrics).length) throw new Error("The budget is empty. Try --budget 90");
@@ -46,10 +47,11 @@ export function parseBudget(text: string): Budget {
 }
 
 function parseValue(raw: string, key: string): number {
-  const match = /^(\d+(?:\.\d+)?)\s*(ms|s)?$/i.exec(raw);
-  if (!match) throw new Error(`"${raw}" is not a number in the budget for ${key}`);
-  const n = Number(match[1]);
-  return match[2]?.toLowerCase() === "s" ? n * 1000 : n;
+  const units: Record<string, number> = key === "weight" ? { "": 1, b: 1, kb: 1024, mb: 1024 * 1024 } : { "": 1, ms: 1, s: 1000 };
+  const match = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/i.exec(raw);
+  const unit = match?.[2].toLowerCase() ?? "";
+  if (!match || !(unit in units)) throw new Error(`"${raw}" is not a number in the budget for ${key}`);
+  return Math.round(Number(match[1]) * units[unit] * 1000) / 1000;
 }
 
 /** Everything in the report that is over budget; an empty list means the page is within budget. */

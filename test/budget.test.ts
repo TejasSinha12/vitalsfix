@@ -16,6 +16,12 @@ describe("parseBudget", () => {
     });
   });
 
+  it("reads page weight in bytes, KB or MB", () => {
+    expect(parseBudget("weight=1.5mb").metrics.weight).toBe(1572864);
+    expect(parseBudget("weight=800kb").metrics.weight).toBe(819200);
+    expect(() => parseBudget("lcp=2mb")).toThrow(/not a number/);
+  });
+
   it("explains bad budgets", () => {
     expect(() => parseBudget("inp=200")).toThrow(/Unknown budget "inp"/);
     expect(() => parseBudget("lcp=fast")).toThrow(/not a number/);

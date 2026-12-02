@@ -44,13 +44,15 @@ export const CHECKS: Record<string, Check> = {
  */
 const SHOW_WHEN_LISTED = new Set(["non-composited-animations"]);
 
-/** Core Web Vitals and other headline numbers, in milliseconds except CLS. */
+/** Core Web Vitals and other headline numbers, in milliseconds except CLS (unitless) and weight (bytes). */
 export interface Metrics {
   fcp?: number;
   lcp?: number;
   tbt?: number;
   cls?: number;
   speedIndex?: number;
+  /** Everything the page downloads, in bytes (transfer size). Shows real savings even when the score is already 100. */
+  weight?: number;
 }
 
 export interface FindingItem {
@@ -120,6 +122,7 @@ const METRIC_IDS: Record<keyof Metrics, string> = {
   tbt: "total-blocking-time",
   cls: "cumulative-layout-shift",
   speedIndex: "speed-index",
+  weight: "total-byte-weight",
 };
 
 /** How much each metric's savings count when ordering findings (LCP weighs most in the Lighthouse score). */

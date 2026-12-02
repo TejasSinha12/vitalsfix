@@ -101,8 +101,8 @@ In GitHub Actions (the runner already has Chrome), build, start the production s
       - run: npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s
 ```
 
-Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed index) in milliseconds or with `s`, and
-`cls`. Lighthouse varies by a few points between runs, so use `--runs 3` and leave a little room.
+Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed index) in milliseconds or with `s`,
+`cls`, and `weight` (everything the page downloads) in bytes or with `kb` / `mb`. Lighthouse varies by a few points between runs, so use `--runs 3` and leave a little room.
 
 ## Recipes
 

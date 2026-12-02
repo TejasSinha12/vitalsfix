@@ -13,6 +13,8 @@ describe("toReport on a real Lighthouse 13 result of the slow test site", () => 
     expect(report.metrics.lcp).toBeGreaterThan(10_000);
     expect(report.metrics.cls).toBeCloseTo(0.225, 2);
     expect(report.device).toBe("mobile");
+    // total transfer size: the 5,214 KiB Lighthouse shows
+    expect(Math.round(report.metrics.weight! / 1024)).toBe(5214);
   });
 
   it("finds every mistake the test site was built with", () => {

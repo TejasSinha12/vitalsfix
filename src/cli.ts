@@ -30,7 +30,7 @@ Usage
       --framework <id> the project's framework, if not detected from this folder
                        (${FRAMEWORK_IDS.join(", ")})
       --budget <limits> exit with code 1 when the page is over budget, for CI: a minimum score ("90") or
-                       limits like "score=90,lcp=2500,cls=0.1,tbt=200" (times in ms, or "2.5s")
+                       limits like "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb" (times in ms, or "2.5s")
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower)
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)

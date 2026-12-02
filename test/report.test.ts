@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Report } from "../src/findings.js";
-import { printReport } from "../src/report.js";
+import { compare, type Report } from "../src/findings.js";
+import { printComparison, printReport } from "../src/report.js";
 
-function printed(report: Report): string {
+function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
-  printReport(report);
+  print(report);
   return log.mock.calls.map((c) => c.join(" ")).join("\n");
 }
 
@@ -41,5 +41,15 @@ describe("printReport", () => {
   it("says thing, not things, for one finding", () => {
     const finding = { check: "cache-insight", recipe: "caching", problem: "Files are not cached", savings: {}, impact: 1, items: [] };
     expect(printed({ ...base, findings: [finding] })).toContain("1 thing to fix");
+  });
+});
+
+describe("printComparison", () => {
+  it("shows page weight saved, even when the score stays at 100", () => {
+    const before = { ...base, metrics: { lcp: 753, weight: 600 * 1024 } };
+    const after = { ...base, metrics: { lcp: 753, weight: 460 * 1024 } };
+    const text = printed(before, (b) => printComparison(compare(b, after)));
+    expect(text).toMatch(/Page weight\s+600 KB ->\s+460 KB\s+.*-140 KB/);
+    expect(text).toContain("No regression.");
   });
 });

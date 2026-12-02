@@ -30,6 +30,7 @@ const LABELS: Record<string, string> = {
   tbt: "Blocking time",
   cls: "Layout shift (CLS)",
   speedIndex: "Speed index",
+  weight: "Page weight",
 };
 
 /** Google's "good" LCP limit for Core Web Vitals. */
@@ -48,7 +49,13 @@ const PHASE_NAMES: Record<string, string> = {
 
 function metricText(metric: string, value?: number) {
   if (value === undefined) return "-";
+  if (metric === "weight") return formatBytes(value);
   return metric === "cls" ? value.toFixed(3) : formatMs(value);
+}
+
+function changeText(metric: string, change: number) {
+  if (metric === "cls") return change.toFixed(3);
+  return (change > 0 ? "+" : "-") + (metric === "weight" ? formatBytes(Math.abs(change)) : formatMs(Math.abs(change)));
 }
 
 export function printReport(report: Report) {
@@ -101,7 +108,7 @@ export function printComparison(c: Comparison) {
     if (m.before === undefined && m.after === undefined) continue;
     const change = m.change ?? 0;
     const better = change < 0;
-    const text = m.change === undefined || change === 0 ? dim("same") : (better ? green : red)(m.metric === "cls" ? change.toFixed(3) : (change > 0 ? "+" : "-") + formatMs(Math.abs(change)));
+    const text = m.change === undefined || change === 0 ? dim("same") : (better ? green : red)(changeText(m.metric, change));
     lines.push(`  ${(LABELS[m.metric] ?? m.metric).padEnd(20)} ${metricText(m.metric, m.before).padStart(8)} -> ${metricText(m.metric, m.after).padStart(8)}  ${text}`);
   }
   if (c.fixed.length) lines.push("", green(`Fixed: ${c.fixed.join(", ")}`));

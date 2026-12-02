@@ -34,6 +34,7 @@ export const CHECKS: Record<string, Check> = {
   "modern-http-insight": { recipe: "server", problem: "Files are served over old HTTP/1.1" },
   "third-parties-insight": { recipe: "third-parties", problem: "Scripts from other companies slow the page down" },
   "network-dependency-tree-insight": { recipe: "request-chains", problem: "Files wait on other files before they start loading" },
+  "total-byte-weight": { recipe: "page-weight", problem: "The page downloads too much in total" },
 };
 
 /** Core Web Vitals and other headline numbers, in milliseconds except CLS. */
@@ -53,6 +54,8 @@ export interface FindingItem {
   snippet?: string;
   wastedBytes?: number;
   wastedMs?: number;
+  /** The file's own size, for checks that list the biggest files (total-byte-weight). */
+  bytes?: number;
 }
 
 export interface Finding {
@@ -180,6 +183,7 @@ function itemsOf(details: unknown): FindingItem[] {
       if (node.selector) item.element = node.selector;
       if (node.snippet) item.snippet = node.snippet;
     }
+    if (typeof row.totalBytes === "number") item.bytes = Math.round(row.totalBytes);
     if (typeof row.wastedBytes === "number") item.wastedBytes = Math.round(row.wastedBytes);
     if (typeof row.wastedMs === "number") item.wastedMs = Math.round(row.wastedMs);
     if (Object.keys(item).length) out.push(item);

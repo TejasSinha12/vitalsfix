@@ -42,6 +42,13 @@ describe("toReport on a real Lighthouse 13 result of the slow test site", () => 
     expect(lcp.items.map((i) => i.note)).toContain("LCP resources shouldn’t use loading=lazy");
   });
 
+  it("lists the biggest files with their size when the page is too heavy", () => {
+    const weight = report.findings.find((f) => f.check === "total-byte-weight")!;
+    expect(weight.recipe).toBe("page-weight");
+    expect(weight.items[0].url).toContain("hero.png");
+    expect(weight.items[0].bytes).toBeGreaterThan(3_000_000);
+  });
+
   it("lists the longest chain of requests, without the page itself", () => {
     const chain = report.findings.find((f) => f.check === "network-dependency-tree-insight")!;
     expect(chain.recipe).toBe("request-chains");

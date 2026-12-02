@@ -57,7 +57,7 @@ export function printReport(report: Report) {
       lines.push(`     ${fix}`);
       for (const item of f.items.slice(0, 3)) {
         const where = item.note ?? item.element ?? item.url ?? "";
-        const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : "";
+        const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : item.bytes ? ` ${formatBytes(item.bytes)}` : "";
         if (where) lines.push(dim(`       - ${where}${size}`));
       }
     });

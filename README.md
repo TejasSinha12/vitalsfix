@@ -100,6 +100,7 @@ Needs Node 20+ and Chrome.
 | [`server`](recipes/server.md) | Slow HTML response, redirects, no compression, HTTP/1.1 |
 | [`third-parties`](recipes/third-parties.md) | Analytics, tag managers, chat and embeds: load later, facades, Partytown |
 | [`request-chains`](recipes/request-chains.md) | Files that wait on other files: `@import`, loader scripts, late fonts, preconnect |
+| [`animations`](recipes/animations.md) | Janky animations: use `transform` and `opacity` instead of size and position |
 | [`page-weight`](recipes/page-weight.md) | A page that downloads too much in total: what to cut first |
 
 ## Roadmap

@@ -86,6 +86,35 @@ describe("checks the slow site doesn't have", () => {
     expect(toReport(withAudit("cache-insight", { type: "table", items: [] })).lcp).toBeUndefined();
   });
 
+  it("says why an animation can't run on the compositor", () => {
+    const result = withAudit("non-composited-animations", {
+      type: "table",
+      items: [{
+        node: { type: "node", selector: "div.banner", snippet: '<div class="banner">' },
+        subItems: { type: "subitems", items: [
+          { failureReason: "Unsupported CSS Property: height", animation: "grow" },
+          { failureReason: "Unsupported CSS Property: height", animation: "grow" },
+          { failureReason: "Filter-related property may move pixels" },
+        ] },
+      }],
+    }, { CLS: 0 });
+    // Lighthouse 13 scores this check 1 and "informative" even when it lists animations
+    result.audits["non-composited-animations"].score = 1;
+    result.audits["non-composited-animations"].scoreDisplayMode = "informative";
+    const report = toReport(result);
+    expect(report.findings[0]).toMatchObject({ recipe: "animations", items: [{
+      element: "div.banner",
+      note: "grow: Unsupported CSS Property: height; Filter-related property may move pixels",
+    }] });
+  });
+
+  it("doesn't show an informative animations check with nothing listed", () => {
+    const result = withAudit("non-composited-animations", { type: "table", items: [] });
+    result.audits["non-composited-animations"].score = 1;
+    result.audits["non-composited-animations"].scoreDisplayMode = "informative";
+    expect(toReport(result).findings).toEqual([]);
+  });
+
   it("points a slow server at the server recipe", () => {
     const result = withAudit("cache-insight", { type: "table", items: [] });
     result.audits["lcp-breakdown-insight"] = { id: "lcp-breakdown-insight", title: "LCP breakdown", score: null, scoreDisplayMode: "informative",

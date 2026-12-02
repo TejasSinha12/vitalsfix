@@ -34,8 +34,15 @@ export const CHECKS: Record<string, Check> = {
   "modern-http-insight": { recipe: "server", problem: "Files are served over old HTTP/1.1" },
   "third-parties-insight": { recipe: "third-parties", problem: "Scripts from other companies slow the page down" },
   "network-dependency-tree-insight": { recipe: "request-chains", problem: "Files wait on other files before they start loading" },
+  "non-composited-animations": { recipe: "animations", problem: "Animations make the browser redraw the page on every frame" },
   "total-byte-weight": { recipe: "page-weight", problem: "The page downloads too much in total" },
 };
+
+/**
+ * Checks Lighthouse marks "informative" (score 1) even when they find something, because it can't estimate the
+ * savings. Each element they list is still a real problem with a known fix, so vitalsfix shows them.
+ */
+const SHOW_WHEN_LISTED = new Set(["non-composited-animations"]);
 
 /** Core Web Vitals and other headline numbers, in milliseconds except CLS. */
 export interface Metrics {
@@ -201,6 +208,12 @@ function itemsOf(details: unknown): FindingItem[] {
       const time = typeof row.mainThreadTime === "number" ? `${Math.round(row.mainThreadTime)} ms of main-thread work` : "";
       item.note = row.entity + ([size, time].filter(Boolean).length ? ` (${[size, time].filter(Boolean).join(", ")})` : "");
     }
+    // non-composited-animations rows list why each animation can't run on the compositor
+    const sub = row.subItems as { items?: { failureReason?: string; animation?: string }[] } | undefined;
+    const reasons = (sub?.items ?? []).filter((r) => typeof r.failureReason === "string");
+    if (reasons.length) {
+      item.note = [...new Set(reasons.map((r) => (r.animation ? `${r.animation}: ` : "") + r.failureReason))].join("; ");
+    }
     if (node?.type === "node") {
       if (node.selector) item.element = node.selector;
       if (node.snippet) item.snippet = node.snippet;
@@ -261,8 +274,12 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
   for (const ref of lhr.categories.performance.auditRefs) {
     if (ref.group === "metrics" || ref.group === "hidden") continue;
     const audit = lhr.audits[ref.id];
-    if (!audit || audit.score === null || audit.score >= 0.9) continue;
-    if (audit.scoreDisplayMode === "informative" || audit.scoreDisplayMode === "notApplicable") continue;
+    if (!audit) continue;
+    const listed = SHOW_WHEN_LISTED.has(ref.id) && Array.isArray(audit.details?.items) && audit.details.items.length > 0;
+    if (!listed) {
+      if (audit.score === null || audit.score >= 0.9) continue;
+      if (audit.scoreDisplayMode === "informative" || audit.scoreDisplayMode === "notApplicable") continue;
+    }
     const known = CHECKS[ref.id];
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
     findings.push({
@@ -271,7 +288,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: known?.problem ?? audit.title,
       detail: audit.displayValue || undefined,
       savings,
-      impact: impactOf(savings, audit.score),
+      impact: listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score),
       items: itemsOf(audit.details),
     });
   }

@@ -65,13 +65,13 @@ export function printReport(report: Report) {
   if (!report.findings.length) {
     lines.push(green("Nothing slow found. This page is in good shape."));
   } else {
-    lines.push(bold(`${report.findings.length} things to fix, biggest first`));
+    lines.push(bold(`${report.findings.length} ${report.findings.length === 1 ? "thing" : "things"} to fix, biggest first`));
     report.findings.forEach((f, i) => {
       const fix = f.recipe ? dim(`  fix: vitalsfix recipe ${f.recipe}`) : dim("  no recipe yet");
       lines.push(`${String(i + 1).padStart(3)}. ${f.problem}${f.detail ? dim(` (${f.detail})`) : ""}`);
       lines.push(`     ${fix}`);
       for (const item of f.items.slice(0, 3)) {
-        const where = item.note ?? item.element ?? item.url ?? "";
+        const where = item.note && item.element ? `${item.element}: ${item.note}` : item.note ?? item.element ?? item.url ?? "";
         const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : item.bytes ? ` ${formatBytes(item.bytes)}` : "";
         if (where) lines.push(dim(`       - ${where}${size}`));
       }

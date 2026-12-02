@@ -1,0 +1,46 @@
+# Recipe: animations
+
+**Fixes:** `non-composited-animations` (animations that make the browser redo layout and painting on every frame).
+The browser can run some animations on the graphics card ("compositor") without touching the rest of the page:
+`transform` and `opacity`. Animating anything else (`width`, `height`, `top`, `left`, `margin`, `box-shadow`,
+`background-color`, CSS variables) makes it recalculate and repaint the page up to 60 times a second. That is janky
+on phones, slows down taps (INP) and can add layout shift (CLS).
+
+## Find it
+The audit names each animated element and why it can't run on the compositor, e.g.
+"Unsupported CSS Property: height" or "Custom CSS properties cannot be animated on the compositor: --x".
+Search the CSS for the `@keyframes` or `transition` that animates that property on that element.
+
+## Fix
+1. **Move with `transform`, not position.** `left`/`top`/`margin` → `transform: translate(...)`.
+2. **Grow with `transform: scale()`, not size.** `width`/`height` → `scale`. For open/close panels, animate
+   `transform` (or `clip-path`) on an inner element instead of the height of the box.
+3. **Fade with `opacity`.** For a changing `box-shadow` or `background-color`, put the final look on a
+   pseudo-element (`::after`) and animate its `opacity`.
+4. **Don't animate CSS variables** (`--x`) directly: animate `transform` and use the variable only as the end value,
+   or register it with `@property` when it must animate (it still won't be composited, so keep it small).
+5. **Spinners and skeleton shimmer**: use `transform: rotate()` / `translateX()` on a pseudo-element, not
+   `background-position`.
+6. Respect `@media (prefers-reduced-motion: reduce)`: turn decorative animations off there.
+
+## By framework
+- **Next.js:** fix the CSS module, Tailwind class or styled component. Tailwind: `transition-transform`,
+  `transition-opacity` and `animate-spin` are compositor-friendly; avoid `transition-all` on elements whose size or
+  colors change.
+- **Nuxt:** in `<Transition>`, use `transform`/`opacity` in the `-enter-from` / `-leave-to` classes, not `height`.
+- **Astro:** fix the `<style>` in the component; with view transitions, keep custom `::view-transition` animations to
+  `transform` and `opacity`.
+- **SvelteKit:** Svelte's `fly`, `scale` and `fade` transitions use `transform`/`opacity`; `slide` animates height, so
+  avoid it on big elements or long lists.
+- **Vite / React / Vue:** with Framer Motion / Motion, animate `x`, `y`, `scale`, `opacity` (compositor) instead of
+  `width`, `height`, `top`, `left`; Vue `<Transition>` classes as for Nuxt.
+- **WordPress:** the animation usually comes from the theme or a slider / page-builder plugin: change its effect to
+  fade or slide (transform), or turn off "entrance animations" in the builder.
+- **Plain HTML:** change the `@keyframes` / `transition` in your CSS as above.
+
+## Don't
+- Don't add `will-change` to many elements: each one uses memory. Only add it to one element that is about to animate.
+- Don't remove animations the design needs. Make them use `transform`/`opacity` so they look the same.
+
+## Check
+Re-audit. `non-composited-animations` should be gone; check TBT and CLS didn't get worse.

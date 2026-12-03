@@ -27,8 +27,12 @@ The audit names the LCP element and lists which of these failed:
   a slider plugin isn't lazy-loading the hero, and exclude it in any lazy-load plugin.
 - **Plain HTML:** `<img fetchpriority="high">` without `loading="lazy"`; if the hero is a CSS background, preload it
   with `<link rel="preload" as="image" href="...">`.
-- **Vite / client-rendered React or Vue (SPA):** the image only exists after JavaScript runs, so add the preload `<link>` to
-  `index.html`, or move the hero into the static HTML.
+- **Vite / Create React App / client-rendered React or Vue (SPA):** the image is only drawn after JavaScript renders
+  it, so first make that JavaScript smaller (split routes with `React.lazy`, see `vitalsfix recipe unused-code`). A
+  preload `<link>` in `index.html` can make things worse: the image then competes with the JavaScript bundle for
+  bandwidth. On a real Create React App site it lowered the score from 85 to 79-81 (LCP 2.9 s -> 3.2 s), and the
+  "drawing" part of the LCP time went to 90%. Only keep a preload if a 3-run compare shows it helps; the lasting fix
+  is putting the hero in the static HTML (prerendering).
 
 ## Don't
 - Don't put `fetchpriority="high"` on many images: only the one LCP element.

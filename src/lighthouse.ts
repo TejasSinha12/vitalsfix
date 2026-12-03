@@ -28,9 +28,31 @@ export interface RunOptions {
   desktop?: boolean;
 }
 
+const CHROME_FLAGS = ["--headless=new", "--no-first-run", "--disable-extensions"];
+
+/**
+ * Start headless Chrome, trying a second time if the first start fails. On a busy machine or CI runner Chrome can
+ * take longer than chrome-launcher's default 25 s to report its debugging port ("waiting for dynamic debugging port
+ * in chrome-err.log"), so wait up to 60 s and then try once more with a fresh Chrome.
+ */
+export async function launchChrome(
+  launch: (opts: chromeLauncher.Options) => Promise<chromeLauncher.LaunchedChrome> = chromeLauncher.launch,
+  attempts = 2,
+): Promise<chromeLauncher.LaunchedChrome> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await launch({ chromeFlags: CHROME_FLAGS, maxConnectionRetries: 120 });
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(`Chrome did not start (tried ${attempts} times): ${(lastError as Error)?.message ?? lastError}`);
+}
+
 /** Measure one page with Lighthouse in headless Chrome. Only the performance category is run. */
 export async function measure(url: string, options: RunOptions = {}): Promise<LighthouseResult> {
-  const chrome = await chromeLauncher.launch({ chromeFlags: ["--headless=new", "--no-first-run", "--disable-extensions"] });
+  const chrome = await launchChrome();
   try {
     const result = await lighthouse(
       url,

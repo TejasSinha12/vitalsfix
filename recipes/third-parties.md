@@ -31,7 +31,7 @@ asking is make them load later and lighter, without changing what they do.
   `src/app.html`, or use Partytown.
 - **WordPress:** delay scripts until interaction with a performance plugin; check how many plugins each add their
   own tracking.
-- **Plain HTML / Vite:** move the snippet to the end of `<body>` with `async`, or load it inside
+- **Plain HTML / Vite / Create React App:** move the snippet (`index.html`, or `public/index.html` in CRA) to the end of `<body>` with `async`, or load it inside
   `requestIdleCallback(() => { ... })`.
 
 ## Don't

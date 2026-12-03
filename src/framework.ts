@@ -17,6 +17,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "astro", name: "Astro", packages: ["astro"], labels: ["Astro"] },
   { id: "sveltekit", name: "SvelteKit", packages: ["@sveltejs/kit"], labels: ["SvelteKit", "Svelte"] },
   { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
+  // a client-rendered React app like a Vite one, so the React fixes apply; builds to build/, not dist/
+  { id: "cra", name: "Create React App", packages: ["react-scripts"], labels: ["Create React App", "React"] },
 ];
 
 const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
@@ -68,6 +70,7 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   astro: { command: "npm run build && npx astro preview", url: "http://localhost:4321" },
   sveltekit: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
   vite: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
+  cra: { command: "npm run build && npx serve -s build", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 

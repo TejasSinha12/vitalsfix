@@ -20,6 +20,8 @@ usually stay short or `no-cache`, so updates show right away.
 - **SvelteKit:** hashed files are in `/_app/immutable/`, which adapter-node already caches for a year; on other hosts
   add a header for that path.
 - **Vite:** hashed files are in `/assets/`: add a one-year header for `/assets/*`.
+- **Create React App:** hashed files are in `/static/` (`static/js`, `static/css`, `static/media`): add a one-year
+  header for `/static/*` and keep `index.html` on `no-cache`.
 - **WordPress:** a caching plugin or `.htaccess` rules for `wp-content/uploads`, theme and plugin files; files with a
   `?ver=` query change URL on update, so they can be cached long.
 - **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it

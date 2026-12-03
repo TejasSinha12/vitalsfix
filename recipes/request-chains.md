@@ -26,7 +26,7 @@ Common chains:
 ## By framework
 - **Next.js:** `next/font` removes the font chain; `<Image priority />` preloads the main image. Avoid loading
   scripts from inside other client components' effects when they could be in the page.
-- **Astro / Vite / SvelteKit:** CSS imported in components is bundled into `<link>` tags, so chains usually come from
+- **Astro / Vite / SvelteKit / Create React App:** CSS imported in components is bundled into `<link>` tags, so chains usually come from
   hand-written `@import url(...)` in global CSS or from fonts. Use Fontsource instead of a Google Fonts `@import`.
 - **Nuxt:** `@nuxt/fonts` self-hosts fonts; use `useHead({ link: [{ rel: "preload", ... }] })` for one-off preloads.
 - **Plain HTML / WordPress:** look for `@import` in the theme's CSS and for `<script>` tags that inject more scripts.

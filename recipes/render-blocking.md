@@ -22,6 +22,9 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   the root layout or `_document`: use `next/script` with `strategy="afterInteractive"` or `"lazyOnload"`.
 - **Nuxt / Astro / SvelteKit / Vite:** their own bundles are already deferred. Look for tags added by hand in
   `app.head` (nuxt.config), a layout's `<head>` (Astro), `src/app.html` (SvelteKit) or `index.html` (Vite).
+- **Create React App:** the bundle is already deferred. Look in `public/index.html` for tags added by hand, and in
+  `src/*.css` for `@import url(https://fonts.googleapis.com/...)`, which blocks the page until Google answers:
+  self-host the font instead (see `vitalsfix recipe fonts`).
 - **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head.
 
 ## Don't

@@ -34,6 +34,13 @@ describe("detectFramework", () => {
     expect(detectFramework(project({ "package.json": pkg({ vue: "3" }, { vite: "7" }) }))).toMatchObject({ id: "vite", labels: ["Vite", "Vue"] });
   });
 
+  it("finds a Create React App project and gives it the React fixes", () => {
+    const framework = detectFramework(project({ "package.json": pkg({ react: "^17.0.2", "react-scripts": "5.0.0" }) }));
+    expect(framework?.id).toBe("cra");
+    expect(framework?.name).toBe("Create React App");
+    expect(framework?.labels).toContain("React");
+  });
+
   it("finds WordPress sites and themes", () => {
     expect(detectFramework(project({ "wp-config.php": "<?php" }))!.id).toBe("wordpress");
     expect(detectFramework(project({ "style.css": "/* Theme Name: x */", "functions.php": "<?php" }))!.id).toBe("wordpress");
@@ -56,13 +63,15 @@ describe("frameworkById", () => {
 
 describe("productionServe", () => {
   it("gives a production build and server for each JavaScript framework", () => {
-    for (const id of ["next", "nuxt", "astro", "sveltekit", "vite"]) {
+    for (const id of ["next", "nuxt", "astro", "sveltekit", "vite", "cra"]) {
       const serve = productionServe(frameworkById(id)!);
       expect(serve?.command, id).toMatch(/^npm run build && /);
       expect(serve?.command, id).not.toMatch(/\bdev\b/);
       expect(serve?.url, id).toMatch(/^http:\/\/localhost:\d+$/);
     }
     expect(productionServe(frameworkById("astro")!)?.url).toBe("http://localhost:4321");
+    // CRA builds to build/, and its app routes need the single-page fallback
+    expect(productionServe(frameworkById("cra")!)?.command).toContain("serve -s build");
   });
 
   it("serves plain HTML as files and leaves WordPress to its own server", () => {

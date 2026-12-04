@@ -10,6 +10,8 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 - **JavaScript**: go to `vitalsfix recipe unused-code` and `vitalsfix recipe modern-javascript`.
 - **Fonts**: more than 2 to 4 font files, or full fonts with every language: `vitalsfix recipe fonts`.
 - **Third-party files** (other domains): `vitalsfix recipe third-parties`.
+- **3D models** (`.gltf` with its `.bin` and texture files, `.glb`, `.hdr`): see step 4. A model exported from
+  Blender or Sketchfab is often 5 to 20 MB, mostly full-size textures and uncompressed geometry.
 
 ## Fix, in this order
 1. **Don't load what isn't seen.** Images below the first screen get `loading="lazy"` (never the main/LCP image).
@@ -18,9 +20,18 @@ The audit lists the biggest files first, with their size. Sort them into groups 
    usually the biggest saving.
 3. **Swap autoplay GIFs for video.** A GIF is often 5 to 10 times bigger than the same clip as MP4/WebM:
    `<video autoplay muted loop playsinline>`.
-4. **Cut fonts**: WOFF2 only, subset to the languages you use, drop weights you don't use (or use one variable font).
-5. **Split JavaScript** so each page loads only its own code, and remove libraries you don't need.
-6. **Turn on compression** (Brotli or gzip) for HTML, CSS, JS, JSON and SVG: `vitalsfix recipe server`.
+4. **Compress 3D models.** One command packs a `.gltf` and its files into a single `.glb`, compresses the geometry
+   and shrinks the textures:
+   `npx @gltf-transform/cli optimize scene.gltf scene.glb --compress meshopt --texture-compress webp --texture-size 1024`.
+   Then load `scene.glb` instead of `scene.gltf`. Meshopt needs its decoder in the loader: three.js
+   `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`; `useGLTF` from `@react-three/drei` sets it by default. On a real
+   three.js portfolio this took a desk scene from 15.7 MB to 1.4 MB and a planet from 3.0 MB to 485 KB; the page went
+   from 17.2 MB to 2.6 MB and Blocking time from 406 to 228 ms, and the models looked the same. Use
+   `--compress draco` only if the loader already has a Draco decoder (drei's loads it from Google's CDN).
+5. **Cut fonts**: WOFF2 only, subset to the languages you use, drop weights you don't use (or use one variable font).
+6. **Split JavaScript** so each page loads only its own code, and remove libraries you don't need. Load a 3D canvas
+   with a lazy `import()` so three.js doesn't hold up the text on the first screen.
+7. **Turn on compression** (Brotli or gzip) for HTML, CSS, JS, JSON and SVG: `vitalsfix recipe server`.
 
 ## By framework
 - **Next.js:** `next/image` resizes and serves AVIF/WebP; `next/font` subsets and self-hosts fonts. Check
@@ -39,6 +50,8 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.
 - Don't remove images, videos or features to get under the limit. Ask first; make them smaller instead.
+- Don't go below `--texture-size 1024` for a model that fills the screen without looking at it first: textures get
+  blurry. Compare the model before and after in a browser.
 
 ## Check
 Re-audit. The total size in `total-byte-weight` should drop; LCP usually drops with it on a phone.

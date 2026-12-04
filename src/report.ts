@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import type { Comparison, Report } from "./findings.js";
+import type { Comparison, FindingItem, Report } from "./findings.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (text: string | number) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text));
@@ -105,14 +105,32 @@ export function printReport(report: Report) {
       lines.push(`${String(i + 1).padStart(3)}. ${f.problem}${f.detail ? dim(` (${f.detail})`) : ""}`);
       lines.push(`     ${fix}`);
       for (const item of f.items.slice(0, 3)) {
-        const where = item.note && item.element ? `${item.element}: ${item.note}` : item.note ?? item.element ?? item.url ?? "";
-        const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : item.bytes ? ` ${formatBytes(item.bytes)}` : "";
+        const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : item.bytes ? ` ${formatBytes(item.bytes)}` : item.ms ? ` ${formatMs(item.ms)}` : "";
+        const where = itemText(item);
         if (where) lines.push(dim(`       - ${where}${size}`));
       }
     });
   }
   lines.push("");
   console.log(lines.join("\n"));
+}
+
+/** The last part of a file's address, e.g. "hero.4f2a.png": enough to find it in the project. */
+function fileName(url: string) {
+  try {
+    const path = new URL(url).pathname;
+    return path.split("/").filter(Boolean).pop() ?? url;
+  } catch {
+    return url;
+  }
+}
+
+/** How to point at a finding's item: the element, with its file when several elements look alike. */
+export function itemText(item: FindingItem) {
+  if (item.note && item.element) return `${item.element}: ${item.note}`;
+  if (item.note) return item.note;
+  if (item.element && item.url) return `${item.element} (${fileName(item.url)})`;
+  return item.element ?? item.url ?? "";
 }
 
 export function printComparison(c: Comparison) {

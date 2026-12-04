@@ -84,6 +84,30 @@ function withAudit(id: string, details: unknown, savings: Record<string, number>
 }
 
 describe("checks the slow site doesn't have", () => {
+  it("says how long each script keeps the main thread busy, leaving out time tied to no file", () => {
+    // rows shaped like Lighthouse 13 bootup-time rows, with the "Unattributable" row it adds
+    const result = withAudit("bootup-time", {
+      type: "table",
+      items: [
+        { url: "http://127.0.0.1:4173/assets/index-92083d0b.js", total: 2417.6, scripting: 2101.2, scriptParseCompile: 41.3 },
+        { url: "Unattributable", total: 655.1, scripting: 12.4, scriptParseCompile: 0 },
+        { url: "http://127.0.0.1:4173/", total: 210.9, scripting: 3.2, scriptParseCompile: 0.4 },
+      ],
+    });
+    expect(toReport(result).findings[0].items).toEqual([
+      { url: "http://127.0.0.1:4173/assets/index-92083d0b.js", ms: 2418 },
+      { url: "http://127.0.0.1:4173/", ms: 211 },
+    ]);
+  });
+
+  it("names the kinds of main-thread work with their time", () => {
+    const result = withAudit("mainthread-work-breakdown", {
+      type: "table",
+      items: [{ group: "scriptEvaluation", groupLabel: "Script Evaluation", duration: 2210.4 }, { group: "other", groupLabel: "Other", duration: 640 }],
+    });
+    expect(toReport(result).findings[0].items).toEqual([{ note: "Script Evaluation", ms: 2210 }, { note: "Other", ms: 640 }]);
+  });
+
   it("leaves out the LCP breakdown when there is no LCP element", () => {
     expect(toReport(withAudit("cache-insight", { type: "table", items: [] })).lcp).toBeUndefined();
   });

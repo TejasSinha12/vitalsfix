@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { isNoise, printComparison, printReport } from "../src/report.js";
+import { isNoise, itemText, printComparison, printReport } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -68,5 +68,23 @@ describe("isNoise", () => {
     expect(isNoise("tbt", 30, 0)).toBe(false);
     expect(isNoise("weight", -120 * 1024)).toBe(false);
     expect(isNoise("cls", 0.02)).toBe(false);
+  });
+});
+
+describe("itemText", () => {
+  it("adds the file name when an element has one, so look-alike images can be told apart", () => {
+    const item = { element: "div > div.bg-tertiary > img.w-full", url: "http://127.0.0.1:4173/assets/tripguide-892dd3b1.png", wastedBytes: 3_373_437 };
+    expect(itemText(item)).toBe("div > div.bg-tertiary > img.w-full (tripguide-892dd3b1.png)");
+  });
+
+  it("keeps notes and plain addresses as they are", () => {
+    expect(itemText({ element: "span.loader", note: "spin: Unsupported CSS Property: box-shadow" })).toBe("span.loader: spin: Unsupported CSS Property: box-shadow");
+    expect(itemText({ note: "Script Evaluation", ms: 2210 })).toBe("Script Evaluation");
+    expect(itemText({ url: "http://127.0.0.1:4173/" })).toBe("http://127.0.0.1:4173/");
+  });
+
+  it("prints main-thread time next to the file", () => {
+    const text = printed({ ...base, findings: [{ check: "bootup-time", recipe: "main-thread", problem: "JavaScript takes too long to run", savings: {}, impact: 1, items: [{ url: "http://127.0.0.1:4173/assets/index.js", ms: 2418 }] }] });
+    expect(text).toContain("http://127.0.0.1:4173/assets/index.js 2.4 s");
   });
 });

@@ -68,6 +68,8 @@ export interface FindingItem {
   wastedMs?: number;
   /** The file's own size, for checks that list the biggest files (total-byte-weight). */
   bytes?: number;
+  /** Main-thread time a file or kind of work takes (bootup-time, mainthread-work-breakdown), in ms. */
+  ms?: number;
 }
 
 export interface Finding {
@@ -199,6 +201,8 @@ function itemsOf(details: unknown): FindingItem[] {
     }
   }
   for (const row of rows) {
+    // time Lighthouse can't tie to any file: nothing to act on
+    if (row.url === "Unattributable") continue;
     const node = row.node as { type?: string; selector?: string; snippet?: string } | undefined;
     const item: FindingItem = {};
     if (typeof row.url === "string") item.url = row.url;
@@ -214,6 +218,13 @@ function itemsOf(details: unknown): FindingItem[] {
     // DOM-size rows: "Total elements" / "DOM depth" / "Most children" with a number
     const stat = row.value as { type?: string; value?: number } | undefined;
     if (typeof row.statistic === "string" && typeof stat?.value === "number") item.note = `${row.statistic}: ${stat.value}`;
+    // bootup-time rows: how long each script keeps the main thread busy
+    if (typeof row.url === "string" && typeof row.total === "number") item.ms = Math.round(row.total);
+    // mainthread-work-breakdown rows: a kind of work ("Script Evaluation") instead of a file
+    if (typeof row.groupLabel === "string" && typeof row.duration === "number") {
+      item.note = row.groupLabel;
+      item.ms = Math.round(row.duration);
+    }
     if (typeof row.reflowTime === "number") item.wastedMs = Math.round(row.reflowTime);
     // third-parties rows name a company instead of a file
     if (typeof row.entity === "string") {

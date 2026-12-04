@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { isNoise, itemText, printComparison, printReport } from "../src/report.js";
+import { isNoise, itemLines, itemText, printComparison, printReport } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -86,5 +86,21 @@ describe("itemText", () => {
   it("prints main-thread time next to the file", () => {
     const text = printed({ ...base, findings: [{ check: "bootup-time", recipe: "main-thread", problem: "JavaScript takes too long to run", savings: {}, impact: 1, items: [{ url: "http://127.0.0.1:4173/assets/index.js", ms: 2418 }] }] });
     expect(text).toContain("http://127.0.0.1:4173/assets/index.js 2.4 s");
+  });
+});
+
+describe("itemLines", () => {
+  it("shows items that read the same once, with a count", () => {
+    const loader = { element: "div > span.canvas-loader", note: "mulShdSpin: Unsupported CSS Property: box-shadow" };
+    const other = { element: "div.banner", note: "grow: Unsupported CSS Property: height" };
+    expect(itemLines([loader, { ...loader }, other])).toEqual([
+      "div > span.canvas-loader: mulShdSpin: Unsupported CSS Property: box-shadow (x2)",
+      "div.banner: grow: Unsupported CSS Property: height",
+    ]);
+  });
+
+  it("keeps items apart when their sizes differ, and skips items with nothing to show", () => {
+    const a = { url: "http://x/a.js", wastedBytes: 2048 };
+    expect(itemLines([a, { ...a, wastedBytes: 4096 }, {}])).toEqual(["http://x/a.js 2 KB wasted", "http://x/a.js 4 KB wasted"]);
   });
 });

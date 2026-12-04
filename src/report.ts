@@ -104,15 +104,26 @@ export function printReport(report: Report) {
       const fix = f.recipe ? dim(`  fix: vitalsfix recipe ${f.recipe}`) : dim("  no recipe yet");
       lines.push(`${String(i + 1).padStart(3)}. ${f.problem}${f.detail ? dim(` (${f.detail})`) : ""}`);
       lines.push(`     ${fix}`);
-      for (const item of f.items.slice(0, 3)) {
-        const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : item.bytes ? ` ${formatBytes(item.bytes)}` : item.ms ? ` ${formatMs(item.ms)}` : "";
-        const where = itemText(item);
-        if (where) lines.push(dim(`       - ${where}${size}`));
-      }
+      for (const line of itemLines(f.items).slice(0, 3)) lines.push(dim(`       - ${line}`));
     });
   }
   lines.push("");
   console.log(lines.join("\n"));
+}
+
+/**
+ * One line per item, with its size or time. Items that read the same (two loaders with the same selector, each with
+ * the same animation) are shown once with a count, so the top 3 lines are 3 different things.
+ */
+export function itemLines(items: FindingItem[]): string[] {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const where = itemText(item);
+    if (!where) continue;
+    const size = item.wastedBytes ? ` ${formatBytes(item.wastedBytes)} wasted` : item.wastedMs ? ` ${formatMs(item.wastedMs)} lost` : item.bytes ? ` ${formatBytes(item.bytes)}` : item.ms ? ` ${formatMs(item.ms)}` : "";
+    counts.set(where + size, (counts.get(where + size) ?? 0) + 1);
+  }
+  return [...counts].map(([line, n]) => (n > 1 ? `${line} (x${n})` : line));
 }
 
 /** The last part of a file's address, e.g. "hero.4f2a.png": enough to find it in the project. */

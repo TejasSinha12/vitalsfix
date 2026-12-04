@@ -16,12 +16,12 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
 ## Fix, in this order
 1. **Make the first screen static HTML.** Prerender (build the page to HTML at build time) or server-render it, so
    the headline and hero image are in the HTML. The JavaScript then only makes it interactive ("hydration"). This is
-   the real fix and usually cuts LCP by seconds.
-2. **If you can't prerender yet, make the JavaScript smaller** so it finishes sooner: split pages with lazy imports
-   (`vitalsfix recipe unused-code`) and drop heavy libraries from the first page (`vitalsfix recipe main-thread`).
-3. **Put a static placeholder in `index.html`** inside the root element: the real headline text and hero `<img>`,
-   matching what the app renders. The browser shows it right away and the app replaces it when it starts. Keep it
-   identical in size and position, or it becomes a layout shift.
+   the lasting fix: LCP no longer depends on how fast the phone runs the app.
+2. **If you can't prerender yet, make the JavaScript the first screen needs smaller**, so it finishes sooner. Load
+   everything below the first screen, and heavy widgets on it (3D canvases, maps, charts), with lazy imports
+   (`React.lazy(() => import("./Rest"))` inside `<Suspense>`). On a real Vite + React + three.js portfolio, the
+   first-screen bundle went from 338 KB to 95 KB (gzip) and LCP from 2.6 s to 0.75 s (score 82 -> 87, 3 runs each).
+   See `vitalsfix recipe unused-code` and `vitalsfix recipe main-thread`.
 
 ## By framework
 - **Next.js:** pages are server-rendered or prerendered by default. If the LCP element is missing from the HTML, the
@@ -49,6 +49,11 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
 - Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the
   browser then counts the LCP only when it becomes visible.
 - Don't let the prerendered HTML and the app's first render differ, or React/Vue will throw it away and draw again.
+- Don't paste a copy of the hero into `index.html` as a placeholder while the app still starts with
+  `createRoot(...).render()`. React removes the placeholder and draws a new element, which becomes a new, later LCP.
+  On a real Vite + React portfolio this took LCP from 2.6 s to 11.2 s and the score from 82 to 56 (3 runs each),
+  although First paint dropped to 0.75 s. Prerendering works because the app then hydrates (`hydrateRoot`) the HTML
+  that is already there instead of replacing it.
 
 ## Check
 Re-audit. The "not in the HTML the server sends" line should be gone, and LCP and First paint should drop. Compare

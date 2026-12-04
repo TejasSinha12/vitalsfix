@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, compare, toReport, type Report } from "../src/findings.js";
+import { CHECKS, HINT_RECIPES, compare, toReport, type Report } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -221,7 +221,7 @@ describe("recipes", () => {
   });
 
   it("has no recipe that no check points to", () => {
-    const used = new Set(Object.values(CHECKS).map((c) => c.recipe));
+    const used = new Set([...Object.values(CHECKS).map((c) => c.recipe), ...HINT_RECIPES]);
     for (const file of files) expect(used, file).toContain(file);
   });
 

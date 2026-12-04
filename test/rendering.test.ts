@@ -1,0 +1,75 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { toReport, type Report } from "../src/findings.js";
+import type { LighthouseResult } from "../src/lighthouse.js";
+import { lcpInHtml, textOf } from "../src/rendering.js";
+import { printReport } from "../src/report.js";
+
+const SPA = `<!doctype html><html><head><title>App</title><script defer src="/static/js/main.82be21ed.js"></script></head>
+<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
+
+describe("lcpInHtml", () => {
+  it("finds an image by its file path", () => {
+    const lcp = { snippet: '<img class="hero" src="/hero.png" alt="Hero" loading="lazy">', text: "Hero" };
+    expect(lcpInHtml('<body><img class="hero" src="/hero.png"></body>', lcp)).toBe(true);
+    expect(lcpInHtml(SPA, lcp)).toBe(false);
+  });
+
+  it("matches an absolute image address against a relative one in the HTML", () => {
+    const lcp = { snippet: '<img src="http://127.0.0.1:4173/static/media/home-main.541f8179.svg" class="img-fluid">' };
+    expect(lcpInHtml('<img src="./static/media/home-main.541f8179.svg">', lcp)).toBe(true);
+  });
+
+  it("finds text by its first words, ignoring tags, entities and spacing", () => {
+    const lcp = { snippet: "<h1 class=\"title\">", text: "Fast sites & happy users, every single day" };
+    expect(lcpInHtml("<h1 class=title>Fast <em>sites</em> &amp; happy\n  users, every single day</h1>", lcp)).toBe(true);
+    expect(lcpInHtml(SPA, lcp)).toBe(false);
+  });
+
+  it("ignores text that only appears inside a script, like a JSON blob for hydration", () => {
+    const lcp = { snippet: "<h1>", text: "Welcome to my portfolio site" };
+    expect(lcpInHtml(`${SPA}<script>window.__DATA__={"title":"Welcome to my portfolio site"}</script>`, lcp)).toBe(false);
+  });
+
+  it("says nothing when there is nothing to look for", () => {
+    expect(lcpInHtml(SPA, { snippet: '<div class="hero-bg">' })).toBeUndefined();
+    expect(lcpInHtml(SPA, { snippet: "<p>", text: "Hi" })).toBeUndefined();
+    expect(lcpInHtml(SPA, { snippet: '<img src="data:image/png;base64,AAAA">', text: "" })).toBeUndefined();
+  });
+
+  it("decodes numeric entities", () => {
+    expect(textOf("caf&#233; &#x2014; menu")).toBe("café — menu");
+  });
+});
+
+describe("the audit output", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
+
+  it("keeps the LCP element's label from Lighthouse", () => {
+    expect(toReport(lhr).lcp?.text).toBe("Hero");
+  });
+
+  it("points a slow client-rendered page at the client-rendering recipe", () => {
+    const report: Report = toReport(lhr);
+    report.lcp!.inHtml = false;
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    printReport(report);
+    const text = log.mock.calls.map((c) => c.join(" ")).join("\n");
+    expect(text).toContain("not in the HTML the server sends");
+    expect(text).toContain("vitalsfix recipe client-rendering");
+    // the slow site's LCP time is mostly "drawing": for a client-rendered element that is the app's JavaScript
+    expect(text).toContain("mostly drawing (Element render delay): vitalsfix recipe client-rendering");
+    expect(text.match(/recipe client-rendering/g)).toHaveLength(1);
+  });
+
+  it("keeps the CSS hint for drawing delays when the element is in the HTML", () => {
+    const report: Report = toReport(lhr);
+    report.lcp!.inHtml = true;
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    printReport(report);
+    const text = log.mock.calls.map((c) => c.join(" ")).join("\n");
+    expect(text).not.toContain("client-rendering");
+    expect(text).toContain("vitalsfix recipe render-blocking");
+  });
+});

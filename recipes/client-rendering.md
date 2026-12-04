@@ -1,0 +1,55 @@
+# Recipe: client-rendering
+
+**Fixes:** a slow LCP when the largest element is not in the HTML the server sends. The audit says so under
+"LCP element": *not in the HTML the server sends: JavaScript draws it*.
+
+In a client-rendered app (a single-page app), the server sends an almost empty page with a `<div id="root">` and a
+script tag. Nothing appears until the browser has downloaded, parsed and run all of that JavaScript, and only then
+can it start loading the hero image. On a mid-range phone that easily adds 1-3 seconds to LCP, and no amount of
+image tuning removes it. The LCP breakdown usually shows most of the time as "waiting to start" or "drawing".
+
+## Find it
+- `vitalsfix audit` fetches the page's HTML (before any JavaScript runs) and looks for the LCP element in it: the
+  image's file name, or the first words of its text.
+- Check by hand: `curl -s http://localhost:3000/ | grep -c "your headline"` prints 0 when the text is not there.
+
+## Fix, in this order
+1. **Make the first screen static HTML.** Prerender (build the page to HTML at build time) or server-render it, so
+   the headline and hero image are in the HTML. The JavaScript then only makes it interactive ("hydration"). This is
+   the real fix and usually cuts LCP by seconds.
+2. **If you can't prerender yet, make the JavaScript smaller** so it finishes sooner: split pages with lazy imports
+   (`vitalsfix recipe unused-code`) and drop heavy libraries from the first page (`vitalsfix recipe main-thread`).
+3. **Put a static placeholder in `index.html`** inside the root element: the real headline text and hero `<img>`,
+   matching what the app renders. The browser shows it right away and the app replaces it when it starts. Keep it
+   identical in size and position, or it becomes a layout shift.
+
+## By framework
+- **Next.js:** pages are server-rendered or prerendered by default. If the LCP element is missing from the HTML, the
+  component that draws it has `"use client"` and waits for data or state in `useEffect`, or is loaded with
+  `dynamic(..., { ssr: false })`. Fetch the data in a Server Component instead and keep `ssr: false` for things below
+  the first screen.
+- **Nuxt:** server-rendered by default. Look for `ssr: false` in nuxt.config, `<ClientOnly>` around the hero, or data
+  fetched in `onMounted`; use `useFetch` / `useAsyncData`, which run on the server. For a static host, `nuxi generate`.
+- **Astro:** pages are static HTML. A missing LCP element is inside a component with `client:only`; switch to
+  `client:load` (rendered on the server, then made interactive) or make the hero a plain `.astro` component.
+- **SvelteKit:** server-rendered by default. Look for `export const ssr = false` in a `+page.js` / `+layout.js`; for
+  a static site use `export const prerender = true` with `@sveltejs/adapter-static` instead.
+- **Vite / React / Vue:** prerender with `vite-react-ssg` (React) or `vite-ssg` (Vue), or move to a framework that
+  renders on the server (React Router framework mode, Next.js, Nuxt). `vike` adds prerendering to an existing Vite
+  app for both React and Vue.
+- **Create React App:** `react-snap` prerenders each route after `react-scripts build` (add `"postbuild":
+  "react-snap"` and switch `ReactDOM.createRoot` to `hydrateRoot` when the root already has content). Create React
+  App is no longer maintained, so moving to Vite plus `vite-react-ssg`, or to Next.js, is the longer-term fix.
+- **WordPress:** pages come from the server already. If the hero is missing from the HTML, a page builder, slider or
+  block renders it with JavaScript; use a core Cover or Image block for the first screen instead.
+- **Plain HTML:** write the first screen into the HTML file itself instead of building it with JavaScript
+  (`document.createElement`, `innerHTML`, a template library) after load.
+
+## Don't
+- Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the
+  browser then counts the LCP only when it becomes visible.
+- Don't let the prerendered HTML and the app's first render differ, or React/Vue will throw it away and draw again.
+
+## Check
+Re-audit. The "not in the HTML the server sends" line should be gone, and LCP and First paint should drop. Compare
+with `vitalsfix compare` over 3 runs each.

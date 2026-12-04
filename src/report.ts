@@ -84,9 +84,15 @@ export function printReport(report: Report) {
     const top = lcp.phases.find((p) => p.phase === lcp.biggest)!;
     lines.push("");
     if (lcp.element) lines.push(`  LCP element          ${lcp.element}`);
+    // a client-rendered element is "drawn late" because it waits for the app's JavaScript, not for CSS
+    const recipe = lcp.inHtml === false && lcp.biggest === "drawing" ? "client-rendering" : lcp.recipe;
+    if (lcp.inHtml === false) {
+      lines.push(yellow(`                       not in the HTML the server sends: JavaScript draws it, so it waits for the scripts`));
+      if (lcpIsSlow(report) && recipe !== "client-rendering") lines.push(dim(`                       put it in the HTML (prerender or server-render): vitalsfix recipe client-rendering`));
+    }
     lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
     // only point at a fix when LCP is slow: a fast page still has a longest phase, but nothing to fix there
-    if (lcpIsSlow(report)) lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${lcp.recipe}`));
+    if (lcpIsSlow(report)) lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${recipe}`));
     else lines.push(dim(`                       LCP is already good (under ${formatMs(GOOD_LCP)})`));
   }
   lines.push("");

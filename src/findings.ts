@@ -38,6 +38,9 @@ export const CHECKS: Record<string, Check> = {
   "total-byte-weight": { recipe: "page-weight", problem: "The page downloads too much in total" },
 };
 
+/** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */
+export const HINT_RECIPES = ["client-rendering"];
+
 /**
  * Checks Lighthouse marks "informative" (score 1) even when they find something, because it can't estimate the
  * savings. Each element they list is still a real problem with a known fix, so vitalsfix shows them.
@@ -96,6 +99,13 @@ export interface LcpPhase {
 export interface LcpBreakdown {
   element?: string;
   snippet?: string;
+  /** The element's text, or an image's alt text, as Lighthouse labels it. */
+  text?: string;
+  /**
+   * Whether the element is in the HTML the server sends (false: it only appears after JavaScript runs). Left out
+   * when it couldn't be checked.
+   */
+  inHtml?: boolean;
   phases: LcpPhase[];
   /** The longest phase, and the recipe that shortens it. */
   biggest: LcpPhase["phase"];
@@ -246,7 +256,7 @@ export function lcpBreakdownOf(lhr: LighthouseResult): LcpBreakdown | undefined 
   const list = lhr.audits["lcp-breakdown-insight"]?.details?.items as Record<string, unknown>[] | undefined;
   if (!Array.isArray(list)) return undefined;
   const table = list.find((e) => e?.type === "table") as { items?: { subpart?: string; label?: string; duration?: number }[] } | undefined;
-  const node = list.find((e) => e?.type === "node") as { selector?: string; snippet?: string } | undefined;
+  const node = list.find((e) => e?.type === "node") as { selector?: string; snippet?: string; nodeLabel?: string } | undefined;
   const rows = (table?.items ?? []).filter((r) => r.subpart && LCP_PHASES[r.subpart] && typeof r.duration === "number");
   const total = rows.reduce((sum, r) => sum + r.duration!, 0);
   if (!rows.length || total <= 0) return undefined;
@@ -260,6 +270,7 @@ export function lcpBreakdownOf(lhr: LighthouseResult): LcpBreakdown | undefined 
   const out: LcpBreakdown = { phases, biggest: LCP_PHASES[longest.subpart!].phase, recipe: LCP_PHASES[longest.subpart!].recipe };
   if (node?.selector) out.element = node.selector;
   if (node?.snippet) out.snippet = node.snippet;
+  if (node?.nodeLabel) out.text = node.nodeLabel;
   return out;
 }
 

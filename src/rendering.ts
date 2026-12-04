@@ -1,4 +1,4 @@
-import type { LcpBreakdown } from "./findings.js";
+import type { LcpBreakdown, Report } from "./findings.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -57,4 +57,12 @@ export async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string
   } catch {
     return undefined;
   }
+}
+
+/** Fetch the page's HTML and record in the report whether its LCP element is in it (see lcpInHtml). */
+export async function markLcpInHtml(report: Report, url: string): Promise<void> {
+  if (!report.lcp) return;
+  const html = await fetchHtml(url);
+  const inHtml = html === undefined ? undefined : lcpInHtml(html, report.lcp);
+  if (inHtml !== undefined) report.lcp.inHtml = inHtml;
 }

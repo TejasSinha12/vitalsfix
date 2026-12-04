@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toReport } from "../src/findings.js";
 import { measure } from "../src/lighthouse.js";
+import { markLcpInHtml } from "../src/rendering.js";
 // @ts-expect-error plain JS test helper
 import { serve } from "./fixtures/serve.mjs";
 
@@ -22,5 +23,8 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("end to end on the slow test sit
     const checks = report.findings.map((f) => f.check);
     expect(checks).toContain("image-delivery-insight");
     expect(checks).toContain("render-blocking-insight");
+    // the hero image is in the HTML the server sends
+    await markLcpInHtml(report, url);
+    expect(report.lcp?.inHtml).toBe(true);
   }, 120_000);
 });

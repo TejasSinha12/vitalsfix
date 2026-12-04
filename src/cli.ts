@@ -10,7 +10,7 @@ import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Fr
 import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
-import { fetchHtml, lcpInHtml } from "./rendering.js";
+import { markLcpInHtml } from "./rendering.js";
 import { printBudget, printComparison, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -85,11 +85,7 @@ async function audit(args: string[]) {
   const framework = pickFramework(values.framework);
   const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
   if (framework) report.framework = framework.name;
-  if (report.lcp) {
-    const html = await fetchHtml(url);
-    const inHtml = html === undefined ? undefined : lcpInHtml(html, report.lcp);
-    if (inHtml !== undefined) report.lcp.inHtml = inHtml;
-  }
+  await markLcpInHtml(report, url);
   await save(report, values.out);
   const misses = budget ? checkBudget(report, budget) : [];
   if (values.json) console.log(JSON.stringify(budget ? { ...report, budget: { ...budget, passed: !misses.length, misses } } : report, null, 2));

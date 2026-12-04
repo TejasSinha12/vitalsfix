@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi, afterEach } from "vitest";
+import type { Server } from "node:http";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { toReport, type Report } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
-import { lcpInHtml, textOf } from "../src/rendering.js";
+import { lcpInHtml, markLcpInHtml, textOf } from "../src/rendering.js";
+// @ts-expect-error plain JS test helper
+import { serve } from "./fixtures/serve.mjs";
 import { printReport } from "../src/report.js";
 
 const SPA = `<!doctype html><html><head><title>App</title><script defer src="/static/js/main.82be21ed.js"></script></head>
@@ -71,5 +74,36 @@ describe("the audit output", () => {
     const text = log.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(text).not.toContain("client-rendering");
     expect(text).toContain("vitalsfix recipe render-blocking");
+  });
+});
+
+describe("markLcpInHtml against a real server", () => {
+  let server: Server;
+  let base: string;
+  beforeAll(async () => {
+    server = await serve(0);
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  });
+  afterAll(() => new Promise<void>((done) => server.close(() => done())));
+
+  const reportWith = (lcp: Partial<NonNullable<Report["lcp"]>>) =>
+    ({ lcp: { phases: [], biggest: "drawing", recipe: "render-blocking", ...lcp } }) as unknown as Report;
+
+  it("finds the slow site's hero image in its HTML", async () => {
+    const report = reportWith({ snippet: '<img class="hero" src="/hero.png" alt="Hero" loading="lazy">', text: "Hero" });
+    await markLcpInHtml(report, base + "/");
+    expect(report.lcp!.inHtml).toBe(true);
+  });
+
+  it("sees that a headline drawn by a script is not in the HTML", async () => {
+    const report = reportWith({ snippet: "<h1>", text: "This headline is drawn by JavaScript after the page loads" });
+    await markLcpInHtml(report, base + "/app.html");
+    expect(report.lcp!.inHtml).toBe(false);
+  });
+
+  it("leaves the report alone when the page can't be fetched", async () => {
+    const report = reportWith({ snippet: "<h1>", text: "This headline is drawn by JavaScript after the page loads" });
+    await markLcpInHtml(report, "http://127.0.0.1:9/");
+    expect(report.lcp!.inHtml).toBeUndefined();
   });
 });

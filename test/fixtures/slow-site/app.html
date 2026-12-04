@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Client-rendered page</title></head>
+<body>
+  <!-- like a single-page app: the headline only exists after this script runs -->
+  <div id="root"></div>
+  <script>
+    const h1 = document.createElement("h1");
+    h1.textContent = "This headline is drawn by JavaScript after the page loads";
+    document.getElementById("root").append(h1);
+  </script>
+</body>
+</html>

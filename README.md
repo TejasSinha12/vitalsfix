@@ -122,7 +122,8 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 | [`third-parties`](recipes/third-parties.md) | Analytics, tag managers, chat and embeds: load later, facades, Partytown |
 | [`request-chains`](recipes/request-chains.md) | Files that wait on other files: `@import`, loader scripts, late fonts, preconnect |
 | [`animations`](recipes/animations.md) | Janky animations: use `transform` and `opacity` instead of size and position |
-| [`page-weight`](recipes/page-weight.md) | A page that downloads too much in total: what to cut first |
+| [`page-weight`](recipes/page-weight.md) | A page that downloads too much in total: what to cut first, 3D models |
+| [`client-rendering`](recipes/client-rendering.md) | The main content only appears after JavaScript runs (single-page apps): prerendering, lazy-loading the rest |
 
 ## Roadmap
 

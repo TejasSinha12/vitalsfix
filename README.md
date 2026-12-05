@@ -133,7 +133,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] Framework detection, so recipes show only the fixes for your stack
 - [ ] More frameworks: Remix / React Router, Gatsby, Eleventy
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [ ] Before and after results on real open-source sites ([AstroPaper](examples/astro-paper.md): 30% less to download; [a React portfolio](examples/react-portfolio.md): score 68 → 83; [a 3D portfolio](examples/3d-portfolio.md): score 77 → 95, 22.6 MB → 2.6 MB)
+- [ ] Before and after results on real open-source sites ([AstroPaper](examples/astro-paper.md): 30% less to download; [a React portfolio](examples/react-portfolio.md): score 68 → 83; [a 3D portfolio](examples/3d-portfolio.md): score 77 → 95, 22.6 MB → 2.6 MB; [the Eleventy blog starter](examples/eleventy-base-blog.md): LCP 1.05 s → 0.90 s on a post)
 
 ## Contributing
 

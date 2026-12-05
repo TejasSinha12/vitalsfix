@@ -41,6 +41,15 @@ describe("recipeFor", () => {
     expect(recipeFor(read("lcp-image"), frameworkById("html")!, "lcp-image")).not.toContain("eleventy-img");
   });
 
+  it("doesn't show another framework's bullet because its name contains a library name", () => {
+    const vite = recipeFor(read("caching"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "caching");
+    expect(vite).toContain("/assets/*");
+    expect(vite).not.toContain("Create React App");
+    expect(recipeFor(read("caching"), frameworkById("cra")!, "caching")).toContain("/static/*");
+    // a generic React bullet still reaches every React project
+    expect(recipeFor(read("lcp-image"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "lcp-image")).toContain("client-rendered React");
+  });
+
   it("returns the whole recipe when nothing matches", () => {
     const original = read("fonts");
     expect(recipeFor(original, { id: "rails", name: "Rails", labels: ["Rails"] }, "fonts")).toBe(original);

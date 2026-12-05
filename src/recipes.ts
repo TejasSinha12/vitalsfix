@@ -1,4 +1,4 @@
-import type { Framework } from "./framework.js";
+import { FRAMEWORKS, type Framework } from "./framework.js";
 
 const SECTION = /^## By framework\s*$/m;
 
@@ -18,6 +18,19 @@ function labelsOf(bullet: string): string[] {
   return [...firstLine.matchAll(/\*\*([^*]+?):\*\*/g)].flatMap((m) => m[1].split(/[/,]| and /)).map((l) => l.trim().toLowerCase());
 }
 
+/** Every framework's own name, lower case: a bullet for one of these is never shown to another framework. */
+const FRAMEWORK_NAMES = new Set([...FRAMEWORKS.flatMap((f) => [f.name, ...f.labels]), "WordPress", "plain HTML"].map((n) => n.toLowerCase()));
+
+/**
+ * Whether a bullet label is for a project with these labels. "client-rendered react or vue (spa)" is for any React
+ * project, but "create react app" is another framework's name, so a Gatsby or Vite + React project doesn't get it.
+ */
+function labelMatches(label: string, wanted: string[]) {
+  if (wanted.includes(label)) return true;
+  if (FRAMEWORK_NAMES.has(label)) return false;
+  return wanted.some((w) => label.includes(w));
+}
+
 /**
  * Show a recipe for one framework: the "By framework" section keeps only the bullets for that framework. Returns the
  * recipe unchanged when no bullet matches, so nothing useful is ever hidden.
@@ -29,7 +42,7 @@ export function recipeFor(markdown: string, framework: Framework, recipeName: st
   const nextHeading = markdown.slice(start).search(/^## /m);
   const end = nextHeading === -1 ? markdown.length : start + nextHeading;
   const wanted = framework.labels.map((l) => l.toLowerCase());
-  const keep = bullets(markdown.slice(start, end)).filter((b) => labelsOf(b).some((l) => wanted.some((w) => l.includes(w))));
+  const keep = bullets(markdown.slice(start, end)).filter((b) => labelsOf(b).some((l) => labelMatches(l, wanted)));
   if (!keep.length) return markdown;
   const section = `## For ${framework.name}\n${keep.join("\n")}\n\n(Other frameworks: vitalsfix recipe ${recipeName} --all)\n\n`;
   return markdown.slice(0, match.index) + section + markdown.slice(end);

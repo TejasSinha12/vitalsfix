@@ -27,6 +27,11 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   self-host the font instead (see `vitalsfix recipe fonts`).
 - **Eleventy:** a `<link rel="stylesheet">` to a small CSS file can be inlined with the bundle plugin:
   `<style>{% getBundle "css" %}</style>` (eleventy-base-blog does this). Keep big CSS as a file so it is cached.
+- **Gatsby:** Gatsby inlines its own CSS and defers its scripts. Blocking tags come from `gatsby-ssr.js`
+  (`setHeadComponents`), the Head API or `react-helmet`: move scripts out of the head or use `<Script>` from
+  `gatsby`.
+- **React Router / Remix:** its `<Scripts />` are deferred modules. Each stylesheet in a `links` export blocks while
+  its route shows, so keep the root's CSS small and import page CSS in the route that uses it.
 - **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head.
 
 ## Don't

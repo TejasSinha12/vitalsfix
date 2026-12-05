@@ -40,8 +40,12 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 - **Astro:** `<Image />` / `<Picture />` from `astro:assets` for images; Astro ships no JavaScript by default, so
   check which components use `client:*` directives.
 - **SvelteKit:** `@sveltejs/enhanced-img` for images; `vite-bundle-visualizer` for bundle sizes.
-- **Vite / React / Vue:** `vite-imagetools` or `vite-plugin-image-optimizer` for images; `rollup-plugin-visualizer`
-  shows what fills the bundle; lazy-load routes with `import()`.
+- **Vite / React Router / Remix:** `vite-imagetools` or `vite-plugin-image-optimizer` for images;
+  `rollup-plugin-visualizer` shows what fills the bundle; lazy-load routes with `import()`.
+- **Create React App:** `npx source-map-explorer 'build/static/js/*.js'` shows what fills the bundle; convert images
+  with `npx sharp-cli` and split routes with `React.lazy`.
+- **Gatsby:** `gatsby-plugin-image` for images; `gatsby-plugin-webpack-bundle-analyser-v2` shows what fills the
+  bundles. Big JSON in page queries ends up in `/page-data/`: query only the fields the page shows.
 - **WordPress:** an image plugin that serves WebP/AVIF and right-sized images (WordPress already adds `srcset`);
   turn off plugins that add scripts and styles to every page.
 - **Plain HTML:** convert images with `npx sharp-cli` or Squoosh, add `width`/`height` and `loading="lazy"` below the

@@ -25,6 +25,12 @@ usually stay short or `no-cache`, so updates show right away.
 - **Eleventy:** the bundle plugin writes hashed files to `/dist/` (or the folder in `toFileDirectory`), and
   `eleventy-img` names images by a hash of the source and options: both can get a one-year header (`/dist/*` and the
   image output folder). Files copied with `addPassthroughCopy` keep their names, so treat them like plain HTML.
+- **Gatsby:** cache `/static/*` and the hashed `*.js` and `*.css` files for a year (but not `sw.js`); HTML and
+  `/page-data/*` must stay `public, max-age=0, must-revalidate`, or visitors get old pages. The Netlify and other
+  Gatsby adapters set this for you.
+- **React Router / Remix:** hashed files are in `build/client/assets/`, and `react-router-serve` / `remix-serve`
+  already cache `/assets/` for a year. With your own Express server, add
+  `express.static("build/client/assets", { immutable: true, maxAge: "1y" })` for `/assets`.
 - **WordPress:** a caching plugin or `.htaccess` rules for `wp-content/uploads`, theme and plugin files; files with a
   `?ver=` query change URL on update, so they can be cached long.
 - **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it

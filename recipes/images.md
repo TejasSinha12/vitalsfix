@@ -34,6 +34,11 @@ renders it) in the code. Fix the biggest ones first.
 - **Eleventy:** add `eleventyImageTransformPlugin` from `@11ty/eleventy-img` with `formats: ["avif", "webp", "auto"]`
   and `widths: [400, 800, 1600]`: every `<img>` in the output becomes a `<picture>` with sizes and width/height. Give
   images that aren't full width a `sizes` attribute in the Markdown or template.
+- **Gatsby:** `gatsby-plugin-image` with `gatsby-plugin-sharp`: `<StaticImage src="../images/hero.jpg" alt="..." />`
+  for fixed images, `<GatsbyImage image={getImage(data.file)} />` for images from queries. Add
+  `formats={["auto", "webp", "avif"]}` for AVIF (the default is only `auto` and `webp`).
+- **React Router / Remix:** there is no image component. The app is built with Vite, so `vite-imagetools`
+  (`import hero from "./hero.jpg?w=800;1600&format=avif;webp&as=picture"`) or the `<picture>` markup above works.
 - **WordPress:** an image optimisation plugin, or serve WebP through the CDN.
 
 ## Don't

@@ -34,12 +34,18 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
   `client:load` (rendered on the server, then made interactive) or make the hero a plain `.astro` component.
 - **SvelteKit:** server-rendered by default. Look for `export const ssr = false` in a `+page.js` / `+layout.js`; for
   a static site use `export const prerender = true` with `@sveltejs/adapter-static` instead.
-- **Vite / React / Vue:** prerender with `vite-react-ssg` (React) or `vite-ssg` (Vue), or move to a framework that
+- **Vite:** prerender with `vite-react-ssg` (React) or `vite-ssg` (Vue), or move to a framework that
   renders on the server (React Router framework mode, Next.js, Nuxt). `vike` adds prerendering to an existing Vite
   app for both React and Vue.
 - **Create React App:** `react-snap` prerenders each route after `react-scripts build` (add `"postbuild":
   "react-snap"` and switch `ReactDOM.createRoot` to `hydrateRoot` when the root already has content). Create React
   App is no longer maintained, so moving to Vite plus `vite-react-ssg`, or to Next.js, is the longer-term fix.
+- **Gatsby:** every page is prerendered as HTML. A missing LCP element is drawn only in the browser: a
+  `typeof window` check or `useEffect` state around it, `loadable(..., { ssr: false })`, or a client-only route
+  (`matchPath`, `[...]` splat pages). Get its data in a page query or `getServerData` so it is in the HTML.
+- **React Router / Remix:** server-rendered by default. Look for `ssr: false` in react-router.config.ts (SPA mode; add
+  `prerender: ["/", ...]` for the pages people land on), or for data loaded only in a `clientLoader`, which shows the
+  `HydrateFallback` first: load it in `loader` instead.
 - **WordPress:** pages come from the server already. If the hero is missing from the HTML, a page builder, slider or
   block renders it with JavaScript; use a core Cover or Image block for the first screen instead.
 - **Plain HTML:** write the first screen into the HTML file itself instead of building it with JavaScript

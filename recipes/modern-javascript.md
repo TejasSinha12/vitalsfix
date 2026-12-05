@@ -37,6 +37,9 @@ bundler handles it).
 - **Vite / Astro / SvelteKit / Nuxt:** `build.target` (Vite's default is already modern). `@vitejs/plugin-legacy`
   adds the legacy build; remove it if the user doesn't need old browsers.
 - **webpack / Create React App:** set `browserslist` production targets, and `useBuiltIns: "usage"` for core-js.
+- **Gatsby:** Gatsby compiles for the `browserslist` in package.json (default `>0.25%, not dead`). Narrow it to
+  the browsers you support to drop old-browser code.
+- **React Router / Remix:** built with Vite, so `build.target` in vite.config (already modern by default).
 
 - **WordPress:** themes and plugins come prebuilt, so you can't change their build. Look for plugins that load their
   own copy of a library WordPress already has (a second jQuery), and for the same library loaded by two plugins.

@@ -18,17 +18,18 @@ function labelsOf(bullet: string): string[] {
   return [...firstLine.matchAll(/\*\*([^*]+?):\*\*/g)].flatMap((m) => m[1].split(/[/,]| and /)).map((l) => l.trim().toLowerCase());
 }
 
-/** Every framework's own name, lower case: a bullet for one of these is never shown to another framework. */
-const FRAMEWORK_NAMES = new Set([...FRAMEWORKS.flatMap((f) => [f.name, ...f.labels]), "WordPress", "plain HTML"].map((n) => n.toLowerCase()));
+/** Every framework and UI library name a bullet can be for, lower case. */
+const KNOWN_LABELS = new Set(
+  [...FRAMEWORKS.flatMap((f) => [f.name, ...f.labels]), "React", "Vue", "Svelte", "WordPress", "plain HTML"].map((n) => n.toLowerCase()),
+);
 
 /**
- * Whether a bullet label is for a project with these labels. "client-rendered react or vue (spa)" is for any React
- * project, but "create react app" is another framework's name, so a Gatsby or Vite + React project doesn't get it.
+ * Whether to show a bullet to a project with these labels: when one of its labels is the project's framework or UI
+ * library, by exact name (so "Create React App" doesn't reach every React project), or when none of its labels is
+ * a framework at all ("Markdown / CMS content"), since that advice is for everyone.
  */
-function labelMatches(label: string, wanted: string[]) {
-  if (wanted.includes(label)) return true;
-  if (FRAMEWORK_NAMES.has(label)) return false;
-  return wanted.some((w) => label.includes(w));
+function bulletMatches(labels: string[], wanted: string[]) {
+  return labels.some((l) => wanted.includes(l)) || !labels.some((l) => KNOWN_LABELS.has(l));
 }
 
 /**
@@ -42,7 +43,7 @@ export function recipeFor(markdown: string, framework: Framework, recipeName: st
   const nextHeading = markdown.slice(start).search(/^## /m);
   const end = nextHeading === -1 ? markdown.length : start + nextHeading;
   const wanted = framework.labels.map((l) => l.toLowerCase());
-  const keep = bullets(markdown.slice(start, end)).filter((b) => labelsOf(b).some((l) => labelMatches(l, wanted)));
+  const keep = bullets(markdown.slice(start, end)).filter((b) => bulletMatches(labelsOf(b), wanted));
   if (!keep.length) return markdown;
   const section = `## For ${framework.name}\n${keep.join("\n")}\n\n(Other frameworks: vitalsfix recipe ${recipeName} --all)\n\n`;
   return markdown.slice(0, match.index) + section + markdown.slice(end);

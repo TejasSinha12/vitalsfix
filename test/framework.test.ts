@@ -41,6 +41,14 @@ describe("detectFramework", () => {
     expect(framework?.labels).toContain("React");
   });
 
+  it("finds Gatsby and React Router (and Remix, which it replaced) before Vite, which they use", () => {
+    expect(detectFramework(project({ "package.json": pkg({ gatsby: "5", react: "18" }) }))).toEqual({ id: "gatsby", name: "Gatsby", labels: ["Gatsby", "React"] });
+    expect(detectFramework(project({ "package.json": pkg({ "@react-router/node": "7", react: "19" }, { "@react-router/dev": "7", vite: "7" }) }))!.id).toBe("react-router");
+    expect(detectFramework(project({ "package.json": pkg({ "@remix-run/react": "2" }, { "@remix-run/dev": "2", vite: "5" }) }))!.id).toBe("react-router");
+    // React Router used as a plain library in a Vite app is still a Vite app
+    expect(detectFramework(project({ "package.json": pkg({ "react-router": "7", react: "19" }, { vite: "7" }) }))!.id).toBe("vite");
+  });
+
   it("finds Eleventy, even when it also uses Vite, and gives it the plain HTML fixes too", () => {
     const framework = detectFramework(project({ "package.json": pkg({}, { "@11ty/eleventy": "^3.1.8", "@11ty/eleventy-plugin-vite": "6", vite: "7" }) }));
     expect(framework).toEqual({ id: "eleventy", name: "Eleventy", labels: ["Eleventy", "plain HTML"] });
@@ -68,7 +76,7 @@ describe("frameworkById", () => {
 
 describe("productionServe", () => {
   it("gives a production build and server for each JavaScript framework", () => {
-    for (const id of ["next", "nuxt", "astro", "sveltekit", "vite", "cra"]) {
+    for (const id of ["next", "nuxt", "astro", "sveltekit", "vite", "cra", "gatsby", "react-router"]) {
       const serve = productionServe(frameworkById(id)!);
       expect(serve?.command, id).toMatch(/^npm run build && /);
       expect(serve?.command, id).not.toMatch(/\bdev\b/);
@@ -77,6 +85,11 @@ describe("productionServe", () => {
     expect(productionServe(frameworkById("astro")!)?.url).toBe("http://localhost:4321");
     // CRA builds to build/, and its app routes need the single-page fallback
     expect(productionServe(frameworkById("cra")!)?.command).toContain("serve -s build");
+  });
+
+  it("uses Gatsby's own server and React Router's start script", () => {
+    expect(productionServe(frameworkById("gatsby")!)).toEqual({ command: "npm run build && npx gatsby serve", url: "http://localhost:9000" });
+    expect(productionServe(frameworkById("react-router")!)?.command).toBe("npm run build && npm start");
   });
 
   it("builds Eleventy and serves its _site folder", () => {

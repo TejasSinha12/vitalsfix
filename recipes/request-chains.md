@@ -32,6 +32,10 @@ Common chains:
 - **Eleventy:** CSS added with `{% css %}` can be inlined with `<style>{% getBundle "css" %}</style>` (no request
   at all) instead of `<link href="{% getBundleFileUrl "css" %}">`. A small JS bundle loaded with
   `<script type="module" src="{% getBundleFileUrl "js" %}">` also shows up as a chain, but see "Don't" below.
+- **Gatsby:** swap Google Fonts `@import`s and font plugins for Fontsource; images from `gatsby-plugin-image` load
+  from the HTML, not from JavaScript.
+- **React Router / Remix:** route files are already preloaded with `modulepreload`. A chain usually means data comes
+  from a `clientLoader` (HTML, then JavaScript, then the data): fetch it in `loader` so it arrives with the HTML.
 - **Plain HTML / WordPress:** look for `@import` in the theme's CSS and for `<script>` tags that inject more scripts.
 
 ## Don't

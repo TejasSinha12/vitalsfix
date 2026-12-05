@@ -50,6 +50,21 @@ describe("recipeFor", () => {
     expect(recipeFor(read("lcp-image"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "lcp-image")).toContain("client-rendered React");
   });
 
+  it("doesn't give server-rendered React frameworks the single-page app advice", () => {
+    const gatsby = recipeFor(read("lcp-image"), frameworkById("gatsby")!, "lcp-image");
+    expect(gatsby).toContain("<StaticImage loading=\"eager\"");
+    expect(gatsby).not.toContain("client-rendered React");
+    const rr = recipeFor(read("client-rendering"), frameworkById("react-router")!, "client-rendering");
+    expect(rr).toContain("clientLoader");
+    expect(rr).not.toContain("vite-react-ssg");
+    // a React-only bullet with no framework of its own still reaches them
+    expect(recipeFor(read("dom-size"), frameworkById("gatsby")!, "dom-size")).toContain("**React / Next.js:**");
+  });
+
+  it("shows bullets that aren't for any framework to every framework", () => {
+    for (const id of FRAMEWORK_IDS) expect(recipeFor(read("layout-shift"), frameworkById(id)!, "layout-shift"), id).toContain("Markdown / CMS content");
+  });
+
   it("returns the whole recipe when nothing matches", () => {
     const original = read("fonts");
     expect(recipeFor(original, { id: "rails", name: "Rails", labels: ["Rails"] }, "fonts")).toBe(original);

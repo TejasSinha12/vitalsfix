@@ -40,6 +40,12 @@ on a dev server means nothing.
 - **SvelteKit:** `export const prerender = true`; `setHeaders({ "cache-control": ... })` in load functions.
 - **Vite / Create React App / plain HTML:** the site is static files, so a slow response comes from the host or server config: use a
   static host or CDN, and turn on compression (`compression` middleware in Express, `gzip on;` in nginx).
+- **Gatsby:** pages are static files by default. For `getServerData` pages, return
+  `{ props, headers: { "Cache-Control": "public, max-age=60, s-maxage=600" } }` so a CDN can cache them, or switch the
+  page back to static.
+- **React Router / Remix:** a slow response is a slow `loader`. Run independent requests with `Promise.all`, stream
+  slow data (return the promise and render it with `<Await>`), set `Cache-Control` with the route's `headers`
+  export, and list static routes in `prerender` in react-router.config.ts.
 - **WordPress:** a page cache plugin, PHP 8+, and an object cache (Redis) for slow database queries.
 
 ## Don't

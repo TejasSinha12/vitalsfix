@@ -29,6 +29,10 @@ asking is make them load later and lighter, without changing what they do.
 - **Astro:** `@astrojs/partytown`, or `<script is:inline>` that injects the tag on `requestIdleCallback`.
 - **SvelteKit:** add third-party tags in `onMount` of the root layout (after the page is interactive) instead of in
   `src/app.html`, or use Partytown.
+- **Gatsby:** `import { Script } from "gatsby"` with `strategy="idle"`, or `strategy="off-main-thread"` (Partytown) for
+  analytics; remove the old `gatsby-plugin-google-gtag`-style plugins that load in the head.
+- **React Router / Remix:** load third-party tags in a `useEffect` in `app/root.tsx` (it runs after the page is
+  interactive) instead of in the root's `<head>`.
 - **WordPress:** delay scripts until interaction with a performance plugin; check how many plugins each add their
   own tracking.
 - **Plain HTML / Vite / Create React App:** move the snippet (`index.html`, or `public/index.html` in CRA) to the end of `<body>` with `async`, or load it inside

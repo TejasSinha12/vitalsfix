@@ -17,6 +17,10 @@
 - **SvelteKit / Vite / Create React App:** self-host with Fontsource (`npm i @fontsource-variable/inter`, import it in
   the entry (`src/main.tsx`, `src/index.js`) or root layout) and preload the main file. Remove the Google Fonts
   `@import` from your CSS, and drop families the CSS never uses.
+- **Gatsby:** self-host with Fontsource and import it in `gatsby-browser.js`; remove Google Fonts plugins
+  (`gatsby-plugin-google-fonts`) and `<link>` tags added in `gatsby-ssr.js`.
+- **React Router / Remix:** self-host with Fontsource imported in `app/root.tsx`, and preload the main file from the
+  root's `links` export (`{ rel: "preload", as: "font", type: "font/woff2", href, crossOrigin: "anonymous" }`).
 - **WordPress:** self-host fonts (the Font Library in WordPress 6.5+ downloads Google Fonts to your site) instead of
   linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
 - **Plain HTML / Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with

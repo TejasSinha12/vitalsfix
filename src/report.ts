@@ -1,5 +1,6 @@
 import type { BudgetMiss } from "./budget.js";
 import type { Comparison, FindingItem, Report } from "./findings.js";
+import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (text: string | number) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text));
@@ -172,4 +173,26 @@ export function printBudget(misses: BudgetMiss[]) {
     lines.push(red(`  ${label.padEnd(20)} ${text}`));
   }
   console.log(lines.join("\n") + "\n");
+}
+
+/** A table of every page audited together, then the problems several pages share (fix those once, in the layout). */
+export function printPagesSummary(reports: Report[], slugs: string[], shared: SharedFinding[], slowest: number) {
+  const lines: string[] = ["", bold(`${reports.length} pages`), ""];
+  const width = Math.max(4, ...slugs.map((s) => s.length));
+  lines.push(dim(`  ${"Page".padEnd(width)}  Score  ${"LCP".padStart(7)}  ${"CLS".padStart(6)}  ${"TBT".padStart(7)}  ${"Weight".padStart(8)}  Problems`));
+  reports.forEach((r, i) => {
+    const score = scoreColor(r.score)(String(r.score).padStart(5));
+    const m = r.metrics;
+    lines.push(`  ${slugs[i].padEnd(width)}  ${score}  ${metricText("lcp", m.lcp).padStart(7)}  ${metricText("cls", m.cls).padStart(6)}  ${metricText("tbt", m.tbt).padStart(7)}  ${metricText("weight", m.weight).padStart(8)}  ${r.findings.length}`);
+  });
+  if (shared.length) {
+    lines.push("", bold("On several pages, so probably in the shared layout (one fix covers them all)"));
+    for (const s of shared) {
+      const fix = s.recipe ? dim(`  fix: vitalsfix recipe ${s.recipe}`) : "";
+      lines.push(`  - ${s.problem} ${dim(`(${s.pages.length} of ${reports.length} pages)`)}${fix}`);
+    }
+  }
+  if (reports[slowest].score < 90) lines.push("", `Slowest page: ${bold(slugs[slowest])} (${reports[slowest].url}). Start there${shared.length ? ", after the shared problems" : ""}.`);
+  lines.push("");
+  console.log(lines.join("\n"));
 }

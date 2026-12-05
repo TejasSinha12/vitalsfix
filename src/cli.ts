@@ -11,7 +11,8 @@ import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
 import { markLcpInHtml } from "./rendering.js";
-import { printBudget, printComparison, printReport } from "./report.js";
+import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
+import { dim, printBudget, printComparison, printPagesSummary, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RECIPES = join(ROOT, "recipes");
@@ -23,10 +24,12 @@ Usage
                                         when the project uses them)
       --claude --cursor --codex   choose which agents to set up
       --global         install the Claude Code skill for all your projects (~/.claude/skills)
-  vitalsfix audit <url>                 Measure a page and list what makes it slow
+  vitalsfix audit <url> [more urls]     Measure pages and list what makes them slow. With several pages, also
+                                        a table of all of them and the problems they share
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone
-      --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json)
+      --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json). With several
+                       pages, a folder: one report per page, named after its path (home.json, blog.json)
       --json           print JSON instead of the summary
       --framework <id> the project's framework, if not detected from this folder
                        (${FRAMEWORK_IDS.join(", ")})
@@ -42,6 +45,7 @@ Examples
   vitalsfix init
   vitalsfix audit http://localhost:3000 --runs 3 --out .vitalsfix/before.json
   vitalsfix audit http://localhost:3000 --runs 3 --budget score=90,lcp=2.5s
+  vitalsfix audit http://localhost:3000/ http://localhost:3000/blog/ --runs 3 --out .vitalsfix/before
   vitalsfix recipe images
   vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 `;
@@ -69,11 +73,16 @@ async function audit(args: string[]) {
       budget: { type: "string" },
     },
   });
-  const url = positionals[0];
-  if (!url) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
-  if (!/^https?:\/\//.test(url)) throw new UsageError(`"${url}" is not a web address. Start it with http:// or https://`);
+  const urls = positionals;
+  if (!urls.length) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
+  for (const url of urls) {
+    if (!/^https?:\/\//.test(url)) throw new UsageError(`"${url}" is not a web address. Start it with http:// or https://`);
+  }
   const runs = values.runs ? Number(values.runs) : 1;
   if (!Number.isInteger(runs) || runs < 1 || runs > 9) throw new UsageError("--runs takes a number from 1 to 9");
+  if (values.out && urls.length > 1 && /\.json$/i.test(values.out)) {
+    throw new UsageError(`With several pages, --out is a folder (one report per page), not ${values.out}`);
+  }
   let budget: Budget | undefined;
   try {
     budget = values.budget === undefined ? undefined : parseBudget(values.budget);
@@ -81,18 +90,51 @@ async function audit(args: string[]) {
     throw new UsageError((error as Error).message);
   }
   const device = values.desktop ? "desktop" : "mobile";
-  if (!values.json) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})...`);
   const framework = pickFramework(values.framework);
-  const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
-  if (framework) report.framework = framework.name;
-  await markLcpInHtml(report, url);
-  await save(report, values.out);
-  const misses = budget ? checkBudget(report, budget) : [];
-  if (values.json) console.log(JSON.stringify(budget ? { ...report, budget: { ...budget, passed: !misses.length, misses } } : report, null, 2));
-  else printReport(report);
-  if (budget) {
-    if (!values.json) printBudget(misses);
-    if (misses.length) process.exitCode = 1;
+  const reports: Report[] = [];
+  for (const [i, url] of urls.entries()) {
+    const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
+    if (!values.json) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
+    const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
+    if (framework) report.framework = framework.name;
+    await markLcpInHtml(report, url);
+    reports.push(report);
+  }
+  const misses = reports.map((r) => (budget ? checkBudget(r, budget) : []));
+  const withBudget = (r: Report, i: number) => (budget ? { ...r, budget: { ...budget, passed: !misses[i].length, misses: misses[i] } } : r);
+  if (budget && misses.some((m) => m.length)) process.exitCode = 1;
+
+  if (urls.length === 1) {
+    await save(reports[0], values.out);
+    if (values.json) console.log(JSON.stringify(withBudget(reports[0], 0), null, 2));
+    else printReport(reports[0]);
+    if (budget && !values.json) printBudget(misses[0]);
+    return;
+  }
+
+  const slugs = uniqueSlugs(urls);
+  await savePages(reports, slugs, values.out);
+  const shared = sharedFindings(reports, slugs);
+  const slowest = slowestPage(reports);
+  if (values.json) {
+    console.log(JSON.stringify({ pages: reports.map((r, i) => ({ page: slugs[i], ...withBudget(r, i) })), shared }, null, 2));
+    return;
+  }
+  for (const [i, report] of reports.entries()) {
+    printReport(report);
+    if (budget) printBudget(misses[i]);
+  }
+  printPagesSummary(reports, slugs, shared, slowest);
+  const saved = values.out ?? join(".vitalsfix", "last");
+  console.log(dim(`Reports saved one per page in ${saved}/ (${slugs.map((s) => s + ".json").join(", ")})\n`));
+}
+
+/** Several pages: one report per page, named after its path, in .vitalsfix/last/ and in the --out folder. */
+async function savePages(reports: Report[], slugs: string[], out?: string) {
+  const folders = [join(".vitalsfix", "last"), ...(out ? [out] : [])];
+  for (const folder of folders) {
+    await mkdir(folder, { recursive: true });
+    for (const [i, report] of reports.entries()) await writeFile(join(folder, slugs[i] + ".json"), JSON.stringify(report, null, 2) + "\n");
   }
 }
 

@@ -44,7 +44,8 @@ Score 52/100
 1. **Measure** a production build with Lighthouse 13, three runs for a stable number.
 2. **Rank** what's slow, biggest win first, in plain words, with the exact elements and files.
 3. **Fix** one problem at a time. Each problem links to a recipe. vitalsfix detects your framework (Next.js, Nuxt,
-   Astro, SvelteKit, Vite with React or Vue, WordPress, plain HTML) and shows only the fixes for it.
+   Astro, SvelteKit, Gatsby, React Router / Remix, Vite with React or Vue, Create React App, Eleventy, WordPress,
+   plain HTML) and shows only the fixes for it.
 4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
 
 ## Use it with your AI agent
@@ -77,9 +78,36 @@ npx github:TejasSinha12/vitalsfix compare .vitalsfix/before.json .vitalsfix/afte
 | Command | What it does |
 |---|---|
 | `init` | Set up Claude Code, Cursor or Codex in this project |
-| `audit <url>` | Measure a page and list what makes it slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--budget` |
-| `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Exits 1 if it got slower |
+| `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--budget` |
+| `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Two folders are compared page by page. Exits 1 if it got slower |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
+
+### Several pages at once
+
+Give `audit` more than one page to see them side by side, and which problems they share. A problem on every page is
+almost always in the shared layout, so one fix covers them all. `--out` is then a folder, with one report per page:
+
+```bash
+npx github:TejasSinha12/vitalsfix audit http://127.0.0.1:8091/ http://127.0.0.1:8091/blog/fourthpost/ http://127.0.0.1:8091/blog/firstpost/ --runs 5 --out .vitalsfix/before
+# ...fix, rebuild, audit again with --out .vitalsfix/after...
+npx github:TejasSinha12/vitalsfix compare .vitalsfix/before .vitalsfix/after
+```
+
+```
+3 pages
+
+  Page             Score      LCP     CLS      TBT    Weight  Problems
+  home               100   624 ms   0.000     0 ms      9 KB  2
+  blog-fourthpost    100    1.1 s   0.000     0 ms     30 KB  3
+  blog-firstpost     100   602 ms   0.000     2 ms     10 KB  2
+
+On several pages, so probably in the shared layout (one fix covers them all)
+  - Files wait on other files before they start loading (3 of 3 pages)  fix: vitalsfix recipe request-chains
+  - Files are not cached, so every visit downloads them again (3 of 3 pages)  fix: vitalsfix recipe caching
+```
+
+(From [the Eleventy example](examples/eleventy-base-blog.md).) `--budget` works with several pages too: the audit
+fails if any page is over.
 
 Needs Node 20+ and Chrome.
 
@@ -131,7 +159,8 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [ ] Publish to npm (`npx vitalsfix`)
 - [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
 - [x] Framework detection, so recipes show only the fixes for your stack
-- [ ] More frameworks: Remix / React Router, Gatsby, Eleventy
+- [x] More frameworks: React Router / Remix, Gatsby, Eleventy
+- [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
 - [ ] Before and after results on real open-source sites ([AstroPaper](examples/astro-paper.md): 30% less to download; [a React portfolio](examples/react-portfolio.md): score 68 → 83; [a 3D portfolio](examples/3d-portfolio.md): score 77 → 95, 22.6 MB → 2.6 MB; [the Eleventy blog starter](examples/eleventy-base-blog.md): LCP 1.05 s → 0.90 s on a post)
 

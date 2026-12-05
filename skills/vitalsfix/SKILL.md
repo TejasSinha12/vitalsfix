@@ -15,12 +15,18 @@ speed-up you didn't measure.
 - If the user gave a deployed URL, you can measure that too, but code fixes are checked on the local production build.
 - Baseline, three runs for a stable number:
   `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/before.json`
+- If the user cares about more than one page (home, a blog post, a product page), measure them together:
+  `npx vitalsfix audit <url1> <url2> <url3> --runs 3 --out .vitalsfix/before` (a folder, one report per page). Fix
+  the problems listed **on several pages** first: they come from the shared layout, so one change fixes every page.
+  Then measure into `.vitalsfix/after` and `npx vitalsfix compare .vitalsfix/before .vitalsfix/after`: it fails if
+  any page got slower.
 
 ## 2. Fix the biggest problem first
 - The audit lists problems biggest first, each with a recipe. Read the recipe before changing anything:
   `npx vitalsfix recipe <name>`
   Run it from the project folder: it detects the framework and shows only its fixes. If it guesses wrong, add
-  `--framework <next|nuxt|astro|sveltekit|vite|cra|wordpress|html>`, or `--all` to see every framework.
+  `--framework <next|nuxt|astro|sveltekit|gatsby|react-router|vite|cra|eleventy|wordpress|html>`, or `--all` to see
+  every framework.
 - If LCP is the problem, the audit also says where the LCP time goes (server, waiting to start, downloading,
   drawing) and which recipe shortens the longest part. Start there.
 - If it says the LCP element is **not in the HTML the server sends**, JavaScript draws it (a single-page app). Image

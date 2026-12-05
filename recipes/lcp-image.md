@@ -25,6 +25,10 @@ The audit names the LCP element and lists which of these failed:
 - **SvelteKit:** `<enhanced:img src="./hero.jpg" fetchpriority="high" alt="..." />` (no `loading="lazy"`).
 - **WordPress:** WordPress 6.3+ adds `fetchpriority="high"` to the first big content image itself; check the theme or
   a slider plugin isn't lazy-loading the hero, and exclude it in any lazy-load plugin.
+- **Eleventy:** the `eleventy-img` transform plugin is often set up with `loading: "lazy"` for every image
+  (eleventy-base-blog does this), which includes the first one. Attributes written on the tag win, so on the hero:
+  `<img src="./hero.png" loading="eager" fetchpriority="high" alt="...">`. On eleventy-base-blog's post with an
+  image this took LCP from 1.05 s to 0.90 s (5 runs each).
 - **Plain HTML:** `<img fetchpriority="high">` without `loading="lazy"`; if the hero is a CSS background, preload it
   with `<link rel="preload" as="image" href="...">`.
 - **Vite / Create React App / client-rendered React or Vue (SPA):** the image is only drawn after JavaScript renders

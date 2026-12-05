@@ -29,11 +29,17 @@ Common chains:
 - **Astro / Vite / SvelteKit / Create React App:** CSS imported in components is bundled into `<link>` tags, so chains usually come from
   hand-written `@import url(...)` in global CSS or from fonts. Use Fontsource instead of a Google Fonts `@import`.
 - **Nuxt:** `@nuxt/fonts` self-hosts fonts; use `useHead({ link: [{ rel: "preload", ... }] })` for one-off preloads.
+- **Eleventy:** CSS added with `{% css %}` can be inlined with `<style>{% getBundle "css" %}</style>` (no request
+  at all) instead of `<link href="{% getBundleFileUrl "css" %}">`. A small JS bundle loaded with
+  `<script type="module" src="{% getBundleFileUrl "js" %}">` also shows up as a chain, but see "Don't" below.
 - **Plain HTML / WordPress:** look for `@import` in the theme's CSS and for `<script>` tags that inject more scripts.
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.
 - Don't preconnect to domains the page doesn't use in the first seconds.
+- Don't chase a chain of one small deferred or `type="module"` script. It doesn't hold back the first paint. On
+  eleventy-base-blog, inlining its 2 KB module script cleared this check and the caching check on 3 pages, but no
+  number moved (5 runs each) and every page got 1.4 KB bigger, with the script no longer cached between pages.
 
 ## Check
 Re-audit. The longest chain should be shorter, and FCP or LCP should drop if the chain was in the way of the first

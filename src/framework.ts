@@ -16,6 +16,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "nuxt", name: "Nuxt", packages: ["nuxt"], labels: ["Nuxt"] },
   { id: "astro", name: "Astro", packages: ["astro"], labels: ["Astro"] },
   { id: "sveltekit", name: "SvelteKit", packages: ["@sveltejs/kit"], labels: ["SvelteKit", "Svelte"] },
+  // Eleventy writes static HTML, so the plain HTML fixes apply too; checked before Vite, which some Eleventy sites use
+  { id: "eleventy", name: "Eleventy", packages: ["@11ty/eleventy"], labels: ["Eleventy", "plain HTML"] },
   { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
   // a client-rendered React app like a Vite one, so the React fixes apply; builds to build/, not dist/
   { id: "cra", name: "Create React App", packages: ["react-scripts"], labels: ["Create React App", "React"] },
@@ -71,6 +73,7 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   sveltekit: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
   vite: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
   cra: { command: "npm run build && npx serve -s build", url: "http://localhost:3000" },
+  eleventy: { command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 

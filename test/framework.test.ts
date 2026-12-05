@@ -41,6 +41,11 @@ describe("detectFramework", () => {
     expect(framework?.labels).toContain("React");
   });
 
+  it("finds Eleventy, even when it also uses Vite, and gives it the plain HTML fixes too", () => {
+    const framework = detectFramework(project({ "package.json": pkg({}, { "@11ty/eleventy": "^3.1.8", "@11ty/eleventy-plugin-vite": "6", vite: "7" }) }));
+    expect(framework).toEqual({ id: "eleventy", name: "Eleventy", labels: ["Eleventy", "plain HTML"] });
+  });
+
   it("finds WordPress sites and themes", () => {
     expect(detectFramework(project({ "wp-config.php": "<?php" }))!.id).toBe("wordpress");
     expect(detectFramework(project({ "style.css": "/* Theme Name: x */", "functions.php": "<?php" }))!.id).toBe("wordpress");
@@ -72,6 +77,10 @@ describe("productionServe", () => {
     expect(productionServe(frameworkById("astro")!)?.url).toBe("http://localhost:4321");
     // CRA builds to build/, and its app routes need the single-page fallback
     expect(productionServe(frameworkById("cra")!)?.command).toContain("serve -s build");
+  });
+
+  it("builds Eleventy and serves its _site folder", () => {
+    expect(productionServe(frameworkById("eleventy")!)).toEqual({ command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" });
   });
 
   it("serves plain HTML as files and leaves WordPress to its own server", () => {

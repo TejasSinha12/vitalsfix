@@ -31,6 +31,9 @@ renders it) in the code. Fix the biggest ones first.
   </picture>
   ```
   To convert: `npx sharp-cli -i hero.png -o hero-1600.avif -f avif resize 1600` (or `cwebp`, `avifenc`, `squoosh-cli`).
+- **Eleventy:** add `eleventyImageTransformPlugin` from `@11ty/eleventy-img` with `formats: ["avif", "webp", "auto"]`
+  and `widths: [400, 800, 1600]`: every `<img>` in the output becomes a `<picture>` with sizes and width/height. Give
+  images that aren't full width a `sizes` attribute in the Markdown or template.
 - **WordPress:** an image optimisation plugin, or serve WebP through the CDN.
 
 ## Don't

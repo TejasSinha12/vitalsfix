@@ -31,6 +31,16 @@ describe("recipeFor", () => {
     expect(text).not.toContain("client:visible");
   });
 
+  it("shows an Eleventy site its own fixes and the plain HTML ones", () => {
+    const text = recipeFor(read("lcp-image"), frameworkById("eleventy")!, "lcp-image");
+    expect(text).toContain("## For Eleventy");
+    expect(text).toContain('loading="eager" fetchpriority="high"');
+    expect(text).toContain("rel=\"preload\" as=\"image\"");
+    expect(text).not.toContain("next/image");
+    // a plain HTML project doesn't get the Eleventy bullets
+    expect(recipeFor(read("lcp-image"), frameworkById("html")!, "lcp-image")).not.toContain("eleventy-img");
+  });
+
   it("returns the whole recipe when nothing matches", () => {
     const original = read("fonts");
     expect(recipeFor(original, { id: "rails", name: "Rails", labels: ["Rails"] }, "fonts")).toBe(original);

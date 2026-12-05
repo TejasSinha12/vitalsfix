@@ -25,6 +25,8 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - **Create React App:** the bundle is already deferred. Look in `public/index.html` for tags added by hand, and in
   `src/*.css` for `@import url(https://fonts.googleapis.com/...)`, which blocks the page until Google answers:
   self-host the font instead (see `vitalsfix recipe fonts`).
+- **Eleventy:** a `<link rel="stylesheet">` to a small CSS file can be inlined with the bundle plugin:
+  `<style>{% getBundle "css" %}</style>` (eleventy-base-blog does this). Keep big CSS as a file so it is cached.
 - **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head.
 
 ## Don't

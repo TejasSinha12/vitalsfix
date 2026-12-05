@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { isNoise, itemLines, itemText, printComparison, printReport } from "../src/report.js";
+import { isNoise, itemLines, itemText, printComparison, printReport, problemName } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -102,5 +102,16 @@ describe("itemLines", () => {
   it("keeps items apart when their sizes differ, and skips items with nothing to show", () => {
     const a = { url: "http://x/a.js", wastedBytes: 2048 };
     expect(itemLines([a, { ...a, wastedBytes: 4096 }, {}])).toEqual(["http://x/a.js 2 KB wasted", "http://x/a.js 4 KB wasted"]);
+  });
+});
+
+describe("fixed and new problems in compare", () => {
+  it("names them in plain words, with the check id to look up", () => {
+    const before = { ...base, findings: [{ check: "lcp-discovery-insight", recipe: "lcp-image", problem: "", savings: {}, impact: 1, items: [] }] };
+    const after = { ...base, findings: [{ check: "some-new-check", recipe: null, problem: "", savings: {}, impact: 1, items: [] }] };
+    const text = printed(after, () => printComparison(compare(before, after)));
+    expect(text).toContain("Fixed:\n  - The biggest element on screen starts loading too late (lcp-discovery-insight)");
+    expect(text).toContain("New problems:\n  - some-new-check");
+    expect(problemName("cache-insight")).toBe("Files are not cached, so every visit downloads them again (cache-insight)");
   });
 });

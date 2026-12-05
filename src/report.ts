@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import type { Comparison, FindingItem, Report } from "./findings.js";
+import { CHECKS, type Comparison, type FindingItem, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -145,6 +145,12 @@ export function itemText(item: FindingItem) {
   return item.element ?? item.url ?? "";
 }
 
+/** A check in plain words, as the audit names it ("Images are bigger than they need to be"), with its id. */
+export function problemName(check: string) {
+  const known = CHECKS[check];
+  return known ? `${known.problem} ${dim(`(${check})`)}` : check;
+}
+
 export function printComparison(c: Comparison) {
   const lines: string[] = [""];
   const diff = c.scoreAfter - c.scoreBefore;
@@ -158,8 +164,8 @@ export function printComparison(c: Comparison) {
     const text = m.change === undefined || isNoise(m.metric, change, m.before) ? dim("same") : (better ? green : red)(changeText(m.metric, change));
     lines.push(`  ${(LABELS[m.metric] ?? m.metric).padEnd(20)} ${metricText(m.metric, m.before).padStart(8)} -> ${metricText(m.metric, m.after).padStart(8)}  ${text}`);
   }
-  if (c.fixed.length) lines.push("", green(`Fixed: ${c.fixed.join(", ")}`));
-  if (c.added.length) lines.push(red(`New problems: ${c.added.join(", ")}`));
+  if (c.fixed.length) lines.push("", green("Fixed:"), ...c.fixed.map((id) => green(`  - ${problemName(id)}`)));
+  if (c.added.length) lines.push("", red("New problems:"), ...c.added.map((id) => red(`  - ${problemName(id)}`)));
   lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
   console.log(lines.join("\n"));
 }

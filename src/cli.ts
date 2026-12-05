@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
 import { markLcpInHtml } from "./rendering.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
-import { dim, printBudget, printComparison, printPagesSummary, printReport } from "./report.js";
+import { bold, dim, printBudget, printComparison, printFoldersSummary, printPagesSummary, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RECIPES = join(ROOT, "recipes");
@@ -36,7 +36,8 @@ Usage
       --budget <limits> exit with code 1 when the page is over budget, for CI: a minimum score ("90") or
                        limits like "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb" (times in ms, or "2.5s")
   vitalsfix compare <before.json> <after.json>
-                                        Show what changed between two saved reports (exit code 1 if slower)
+                                        Show what changed between two saved reports (exit code 1 if slower).
+                                        Two folders from a several-page audit are compared page by page
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
       --framework <id> show the fixes for this framework (detected from this folder when left out)
       --all            show the fixes for every framework
@@ -157,10 +158,41 @@ async function load(file: string): Promise<Report> {
 async function compareCommand(args: string[]) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
   if (positionals.length !== 2) throw new UsageError("Give two saved reports: vitalsfix compare before.json after.json");
-  const result = compare(await load(positionals[0]), await load(positionals[1]));
+  const [before, after] = positionals;
+  const folders = [await isFolder(before), await isFolder(after)];
+  if (folders[0] !== folders[1]) throw new UsageError("Compare two reports, or two folders of reports, not one of each");
+  if (folders[0]) return compareFolders(before, after, values.json);
+  const result = compare(await load(before), await load(after));
   if (values.json) console.log(JSON.stringify(result, null, 2));
   else printComparison(result);
   if (result.regressed) process.exitCode = 1;
+}
+
+async function isFolder(path: string) {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** Two folders saved by a several-page audit: compare the reports with the same name, page by page. */
+async function compareFolders(before: string, after: string, json?: boolean) {
+  const list = async (dir: string) => (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
+  const [was, now] = [await list(before), await list(after)];
+  const both = was.filter((f) => now.includes(f));
+  if (!both.length) throw new UsageError(`${before} and ${after} have no reports with the same name to compare`);
+  const pages = [];
+  for (const file of both) pages.push({ page: file.slice(0, -5), ...compare(await load(join(before, file)), await load(join(after, file))) });
+  const onlyBefore = was.filter((f) => !now.includes(f)).map((f) => f.slice(0, -5));
+  const onlyAfter = now.filter((f) => !was.includes(f)).map((f) => f.slice(0, -5));
+  if (pages.some((p) => p.regressed)) process.exitCode = 1;
+  if (json) return console.log(JSON.stringify({ pages, onlyBefore, onlyAfter }, null, 2));
+  for (const page of pages) {
+    console.log(bold(`\n${page.page}`));
+    printComparison(page);
+  }
+  printFoldersSummary(pages, onlyBefore, onlyAfter);
 }
 
 async function recipe(args: string[]) {

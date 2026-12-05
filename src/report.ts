@@ -196,3 +196,20 @@ export function printPagesSummary(reports: Report[], slugs: string[], shared: Sh
   lines.push("");
   console.log(lines.join("\n"));
 }
+
+/** After comparing two folders page by page: one line per page, so a page that got slower stands out. */
+export function printFoldersSummary(pages: (Comparison & { page: string })[], onlyBefore: string[], onlyAfter: string[]) {
+  const lines: string[] = [bold(`${pages.length} pages compared`)];
+  const width = Math.max(...pages.map((p) => p.page.length));
+  for (const p of pages) {
+    const diff = p.scoreAfter - p.scoreBefore;
+    const arrow = diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
+    const verdict = p.regressed ? red("slower") : "";
+    lines.push(`  ${p.page.padEnd(width)}  ${String(p.scoreBefore).padStart(3)} -> ${scoreColor(p.scoreAfter)(String(p.scoreAfter).padStart(3))} ${arrow} ${verdict}`.trimEnd());
+  }
+  if (onlyBefore.length) lines.push(dim(`  Only in the first folder: ${onlyBefore.join(", ")}`));
+  if (onlyAfter.length) lines.push(dim(`  Only in the second folder: ${onlyAfter.join(", ")}`));
+  const slower = pages.filter((p) => p.regressed).map((p) => p.page);
+  lines.push("", slower.length ? red(`Slower than before: ${slower.join(", ")}. Undo the last change.`) : green("No page got slower."), "");
+  console.log(lines.join("\n"));
+}

@@ -1,0 +1,73 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Report } from "../src/findings.js";
+
+// runs the built CLI (npm run build first, as CI does)
+const CLI = new URL("../dist/cli.js", import.meta.url).pathname;
+function run(args: string[], cwd: string): { out: string; code: number } {
+  try {
+    return { out: execFileSync("node", [CLI, ...args], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1" } }), code: 0 };
+  } catch (error) {
+    const e = error as { stdout: string; stderr: string; status: number };
+    return { out: e.stdout + e.stderr, code: e.status };
+  }
+}
+
+const dirs: string[] = [];
+afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
+const report = (score: number, lcp: number): Report => ({ url: "http://x/", measuredAt: "", device: "mobile", lighthouseVersion: "13", score, metrics: { lcp }, findings: [] });
+
+function folders(before: Record<string, Report>, after: Record<string, Report>) {
+  const dir = mkdtempSync(join(tmpdir(), "vitalsfix-cli-"));
+  dirs.push(dir);
+  for (const [name, pages] of Object.entries({ before, after })) {
+    mkdirSync(join(dir, name));
+    for (const [page, r] of Object.entries(pages)) writeFileSync(join(dir, name, page + ".json"), JSON.stringify(r));
+  }
+  return dir;
+}
+
+describe("vitalsfix compare with folders", () => {
+  it("compares the pages two several-page audits share", () => {
+    const dir = folders({ home: report(60, 4000), blog: report(80, 2600), old: report(90, 1000) }, { home: report(85, 2400), blog: report(81, 2550), new: report(99, 800) });
+    const { out, code } = run(["compare", "before", "after"], dir);
+    expect(code).toBe(0);
+    expect(out).toMatch(/home\s+60 ->\s+85 \+25/);
+    expect(out).toMatch(/blog\s+80 ->\s+81 \+1/);
+    expect(out).toContain("Only in the first folder: old");
+    expect(out).toContain("Only in the second folder: new");
+    expect(out).toContain("No page got slower.");
+  });
+
+  it("fails when any page got slower", () => {
+    const dir = folders({ home: report(90, 2000), blog: report(90, 2000) }, { home: report(95, 1800), blog: report(70, 3500) });
+    const { out, code } = run(["compare", "before", "after", "--json"], dir);
+    expect(code).toBe(1);
+    const json = JSON.parse(out);
+    expect(json.pages.map((p: { page: string; regressed: boolean }) => [p.page, p.regressed])).toEqual([["blog", true], ["home", false]]);
+  });
+
+  it("won't compare a folder with a single report", () => {
+    const dir = folders({ home: report(90, 2000) }, {});
+    const { out, code } = run(["compare", "before", "before/home.json"], dir);
+    expect(code).toBe(2);
+    expect(out).toContain("not one of each");
+  });
+});
+
+describe("vitalsfix audit arguments", () => {
+  it("asks for a folder, not a file, when given several pages", () => {
+    const { out, code } = run(["audit", "http://127.0.0.1:9/", "http://127.0.0.1:9/a", "--out", "x.json"], tmpdir());
+    expect(code).toBe(2);
+    expect(out).toContain("--out is a folder");
+  });
+
+  it("checks every address before measuring", () => {
+    const { out, code } = run(["audit", "http://127.0.0.1:9/", "localhost:3000"], tmpdir());
+    expect(code).toBe(2);
+    expect(out).toContain('"localhost:3000" is not a web address');
+  });
+});

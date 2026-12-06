@@ -11,6 +11,7 @@ import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
 import { markLcpInHtml } from "./rendering.js";
+import { readPageList, samePageOnce, samplePages, sitemapPages } from "./pagelist.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
 import { bold, dim, printBudget, printComparison, printFoldersSummary, printPagesSummary, printReport } from "./report.js";
 
@@ -26,6 +27,11 @@ Usage
       --global         install the Claude Code skill for all your projects (~/.claude/skills)
   vitalsfix audit <url> [more urls]     Measure pages and list what makes them slow. With several pages, also
                                         a table of all of them and the problems they share
+      --pages <file>   also audit the pages listed in a file, one per line (full addresses, or paths like
+                       /blog/ joined to the address given)
+      --sitemap <url>  audit pages from the site's sitemap.xml (production addresses are measured on the
+                       sitemap's own host, e.g. your local build), spread over the site's sections
+      --limit <n>      at most n pages from --sitemap (default 10)
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone
       --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json). With several
@@ -47,6 +53,7 @@ Examples
   vitalsfix audit http://localhost:3000 --runs 3 --out .vitalsfix/before.json
   vitalsfix audit http://localhost:3000 --runs 3 --budget score=90,lcp=2.5s
   vitalsfix audit http://localhost:3000/ http://localhost:3000/blog/ --runs 3 --out .vitalsfix/before
+  vitalsfix audit --sitemap http://localhost:4321/sitemap-index.xml --limit 5
   vitalsfix recipe images
   vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 `;
@@ -72,9 +79,12 @@ async function audit(args: string[]) {
       json: { type: "boolean" },
       framework: { type: "string" },
       budget: { type: "string" },
+      pages: { type: "string" },
+      sitemap: { type: "string" },
+      limit: { type: "string" },
     },
   });
-  const urls = positionals;
+  const urls = await pagesToAudit(positionals, values);
   if (!urls.length) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
   for (const url of urls) {
     if (!/^https?:\/\//.test(url)) throw new UsageError(`"${url}" is not a web address. Start it with http:// or https://`);
@@ -128,6 +138,35 @@ async function audit(args: string[]) {
   printPagesSummary(reports, slugs, shared, slowest);
   const saved = values.out ?? join(".vitalsfix", "last");
   console.log(dim(`Reports saved one per page in ${saved}/ (${slugs.map((s) => s + ".json").join(", ")})\n`));
+}
+
+/** The addresses on the command line, then those from --pages and --sitemap, each page once. */
+async function pagesToAudit(positionals: string[], values: { pages?: string; sitemap?: string; limit?: string }) {
+  const urls = [...positionals];
+  if (values.limit !== undefined && !values.sitemap) throw new UsageError("--limit is for --sitemap");
+  const limit = values.limit === undefined ? 10 : Number(values.limit);
+  if (!Number.isInteger(limit) || limit < 1) throw new UsageError("--limit takes a number of pages, e.g. --limit 5");
+  if (values.pages) {
+    let text: string;
+    try {
+      text = await readFile(values.pages, "utf8");
+    } catch {
+      throw new UsageError(`Could not read the pages file ${values.pages}`);
+    }
+    try {
+      urls.push(...readPageList(text, positionals[0]));
+    } catch (error) {
+      throw new UsageError((error as Error).message);
+    }
+  }
+  if (values.sitemap) {
+    if (!/^https?:\/\//.test(values.sitemap)) throw new UsageError(`--sitemap takes the sitemap's address, e.g. http://localhost:4321/sitemap.xml`);
+    const found = await sitemapPages(values.sitemap);
+    const picked = samplePages(found, limit);
+    console.error(`Sitemap: ${found.length} page${found.length === 1 ? "" : "s"}, auditing ${picked.length}${picked.length < found.length ? " spread over the site's sections (change with --limit)" : ""}`);
+    urls.push(...picked);
+  }
+  return samePageOnce(urls);
 }
 
 /** Several pages: one report per page, named after its path, in .vitalsfix/last/ and in the --out folder. */

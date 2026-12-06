@@ -1,0 +1,104 @@
+/**
+ * Where the pages to audit come from when there are more than fit on a command line: a text file with one page per
+ * line (--pages), or the site's own sitemap.xml (--sitemap).
+ */
+
+/**
+ * Pages from a text file: one per line, blank lines and "#" comments skipped. A line can be a full address or a path
+ * ("/blog/"), which is joined to `base` (the first address given on the command line).
+ */
+export function readPageList(text: string, base?: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+#.*$/, "").trim();
+    if (!line || line.startsWith("#")) continue;
+    if (/^https?:\/\//i.test(line)) out.push(line);
+    else if (base) out.push(new URL(line, base).href);
+    else throw new Error(`"${line}" in the pages file is a path. Give the site's address too, e.g. vitalsfix audit http://localhost:3000 --pages pages.txt`);
+  }
+  return out;
+}
+
+/** The addresses in a sitemap (<url><loc>) and, for a sitemap index, the child sitemaps (<sitemap><loc>). */
+export function parseSitemap(xml: string): { pages: string[]; sitemaps: string[] } {
+  const locs = (tag: string) =>
+    [...xml.matchAll(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<loc>\\s*(?:<!\\[CDATA\\[)?([^<\\]]+?)(?:\\]\\]>)?\\s*</loc>`, "gi"))].map((m) => decode(m[1]));
+  return { pages: locs("url"), sitemaps: locs("sitemap") };
+}
+
+function decode(text: string) {
+  return text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
+
+/**
+ * A sitemap built for production lists production addresses (https://example.com/blog/) even when the build is
+ * served at http://localhost:4321. Measure the local build: keep each page's path and use the sitemap's own origin.
+ */
+export function toOrigin(url: string, origin: string): string {
+  try {
+    const u = new URL(url);
+    return new URL(u.pathname + u.search, origin).href;
+  } catch {
+    return new URL(url, origin).href;
+  }
+}
+
+/**
+ * At most `limit` pages, spread over the site's sections: the home page, then one page from each first path part
+ * ("/blog/...", "/docs/...") in turn. Pages in one section usually share a template, so a spread finds more
+ * different problems than the first `limit` blog posts would.
+ */
+export function samplePages(urls: string[], limit: number): string[] {
+  const unique = [...new Set(urls)];
+  if (unique.length <= limit) return unique;
+  const groups = new Map<string, string[]>();
+  for (const url of unique) {
+    let section = "";
+    try {
+      section = new URL(url).pathname.split("/").filter(Boolean)[0] ?? "";
+    } catch {}
+    groups.set(section, [...(groups.get(section) ?? []), url]);
+  }
+  const out: string[] = [];
+  const lists = [...groups.values()];
+  for (let round = 0; out.length < limit; round++) {
+    let added = false;
+    for (const list of lists) {
+      if (round < list.length && out.length < limit) {
+        out.push(list[round]);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return out;
+}
+
+/** Fetch a sitemap (and one level of child sitemaps, for a sitemap index), with every page moved to its origin. */
+export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) => Promise<string> = defaultFetch): Promise<string[]> {
+  const origin = new URL(sitemapUrl).origin;
+  const { pages, sitemaps } = parseSitemap(await fetchText(sitemapUrl));
+  for (const child of sitemaps) pages.push(...parseSitemap(await fetchText(toOrigin(child, origin))).pages);
+  if (!pages.length) throw new Error(`No pages found in ${sitemapUrl}. Is it a sitemap.xml?`);
+  return pages.map((p) => toOrigin(p, origin));
+}
+
+async function defaultFetch(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not read the sitemap ${url} (HTTP ${response.status})`);
+  return response.text();
+}
+
+/** "http://localhost:3000" and "http://localhost:3000/" are the same page: audit it once. */
+export function samePageOnce(urls: string[]): string[] {
+  const seen = new Set<string>();
+  return urls.filter((url) => {
+    let key = url;
+    try {
+      key = new URL(url).href;
+    } catch {}
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

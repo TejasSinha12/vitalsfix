@@ -1,0 +1,92 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { parseSitemap, readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "../src/pagelist.js";
+
+describe("readPageList", () => {
+  it("reads one page per line, skipping blanks and comments, and joins paths to the site's address", () => {
+    const text = "# pages to check\n/\n\n/blog/  # the list\nhttp://other:3000/about/\r\n/docs/intro/\n";
+    expect(readPageList(text, "http://localhost:3000")).toEqual([
+      "http://localhost:3000/",
+      "http://localhost:3000/blog/",
+      "http://other:3000/about/",
+      "http://localhost:3000/docs/intro/",
+    ]);
+  });
+
+  it("asks for the site's address when the file has paths and none was given", () => {
+    expect(readPageList("http://a:1/x\n")).toEqual(["http://a:1/x"]);
+    expect(() => readPageList("/blog/\n")).toThrow(/is a path/);
+  });
+});
+
+describe("samePageOnce", () => {
+  it("audits a page once when it's given with and without the trailing slash", () => {
+    expect(samePageOnce(["http://127.0.0.1:4199", "http://127.0.0.1:4199/", "http://127.0.0.1:4199/app.html"])).toEqual([
+      "http://127.0.0.1:4199",
+      "http://127.0.0.1:4199/app.html",
+    ]);
+  });
+});
+
+describe("parseSitemap", () => {
+  it("reads pages, child sitemaps, CDATA and escaped ampersands", () => {
+    const xml = `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url><loc>https://example.com/</loc><lastmod>2026-01-01</lastmod></url>
+      <url>
+        <loc><![CDATA[https://example.com/blog/a/]]></loc>
+      </url>
+      <url><loc>https://example.com/search?q=a&amp;page=2</loc></url>
+    </urlset>`;
+    expect(parseSitemap(xml)).toEqual({ pages: ["https://example.com/", "https://example.com/blog/a/", "https://example.com/search?q=a&page=2"], sitemaps: [] });
+    const index = `<sitemapindex><sitemap><loc>https://example.com/sitemap-0.xml</loc></sitemap></sitemapindex>`;
+    expect(parseSitemap(index)).toEqual({ pages: [], sitemaps: ["https://example.com/sitemap-0.xml"] });
+  });
+});
+
+describe("toOrigin", () => {
+  it("measures a production sitemap's pages on the local build", () => {
+    expect(toOrigin("https://example.com/blog/a/?x=1", "http://127.0.0.1:4321")).toBe("http://127.0.0.1:4321/blog/a/?x=1");
+    expect(toOrigin("/about/", "http://127.0.0.1:4321")).toBe("http://127.0.0.1:4321/about/");
+  });
+});
+
+describe("samplePages", () => {
+  const site = (paths: string[]) => paths.map((p) => "http://x" + p);
+  it("keeps every page when there are few enough, each once", () => {
+    expect(samplePages(site(["/", "/a/", "/"]), 5)).toEqual(site(["/", "/a/"]));
+  });
+
+  it("spreads the pages over the site's sections instead of taking the first blog posts", () => {
+    const urls = site(["/", "/blog/1/", "/blog/2/", "/blog/3/", "/blog/4/", "/docs/a/", "/docs/b/", "/about/"]);
+    expect(samplePages(urls, 5)).toEqual(site(["/", "/blog/1/", "/docs/a/", "/about/", "/blog/2/"]));
+  });
+});
+
+describe("sitemapPages against a real server", () => {
+  let server: Server;
+  let origin: string;
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const files: Record<string, string> = {
+        "/sitemap-index.xml": `<sitemapindex><sitemap><loc>https://example.com/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+        "/sitemap-0.xml": `<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/posts/hello/</loc></url></urlset>`,
+        "/empty.xml": `<urlset></urlset>`,
+      };
+      const body = files[req.url ?? ""];
+      res.writeHead(body ? 200 : 404, { "content-type": "application/xml" }).end(body ?? "not found");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+  it("follows a sitemap index and moves every page to the local server", async () => {
+    expect(await sitemapPages(`${origin}/sitemap-index.xml`)).toEqual([`${origin}/`, `${origin}/posts/hello/`]);
+  });
+
+  it("says so when the sitemap is missing or has no pages", async () => {
+    await expect(sitemapPages(`${origin}/nope.xml`)).rejects.toThrow(/HTTP 404/);
+    await expect(sitemapPages(`${origin}/empty.xml`)).rejects.toThrow(/No pages found/);
+  });
+});

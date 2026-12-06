@@ -109,6 +109,21 @@ On several pages, so probably in the shared layout (one fix covers them all)
 (From [the Eleventy example](examples/eleventy-base-blog.md).) `--budget` works with several pages too: the audit
 fails if any page is over.
 
+Too many pages to type? Let the site's sitemap choose them, or list them in a file:
+
+```bash
+# pages from the sitemap, measured on your local build even if the sitemap lists https://your-site.com
+npx github:TejasSinha12/vitalsfix audit --sitemap http://localhost:4321/sitemap-index.xml --limit 5 --runs 3 --out .vitalsfix/before
+
+# or a file with one page per line: full addresses, or paths joined to the address given ("#" starts a comment)
+npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --pages pages.txt
+```
+
+`--sitemap` follows sitemap indexes and picks at most `--limit` pages (10 by default), spread over the site's sections:
+the home page, then one page from `/blog/`, one from `/docs/` and so on, before a second blog post. Pages in one section
+usually share a template, so this finds more different problems than the first ten blog posts would. The same command
+picks the same pages again for the "after" run.
+
 Needs Node 20+ and Chrome.
 
 ## Keep it fast in CI

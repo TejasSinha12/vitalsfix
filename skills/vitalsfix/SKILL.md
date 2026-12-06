@@ -20,6 +20,12 @@ speed-up you didn't measure.
   the problems listed **on several pages** first: they come from the shared layout, so one change fixes every page.
   Then measure into `.vitalsfix/after` and `npx vitalsfix compare .vitalsfix/before .vitalsfix/after`: it fails if
   any page got slower.
+- If the user wants "the whole site" checked and the build has a sitemap, let vitalsfix pick the pages:
+  `npx vitalsfix audit --sitemap <url>/sitemap.xml --limit 5 --runs 3 --out .vitalsfix/before`. It measures the
+  sitemap's pages on the local server even when the sitemap lists the production domain, and spreads them over the
+  site's sections (home, one blog post, one docs page...). For a fixed list, write the paths in a file (one per line)
+  and use `npx vitalsfix audit <url> --pages pages.txt`. Use the same command for the "after" run so the same pages
+  are compared.
 
 ## 2. Fix the biggest problem first
 - The audit lists problems biggest first, each with a recipe. Read the recipe before changing anything:

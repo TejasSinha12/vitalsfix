@@ -111,6 +111,14 @@ describe("itemLines", () => {
   });
 });
 
+describe("compare of reports measured differently", () => {
+  it("warns before showing the numbers", () => {
+    const text = printed({ ...base, device: "desktop" }, (after) => printComparison(compare(base, after)));
+    expect(text).toContain("not measured the same way");
+    expect(text).toContain("measured as mobile before and desktop after");
+  });
+});
+
 describe("fixed and new problems in compare", () => {
   it("names them in plain words, with the check id to look up", () => {
     const before = { ...base, findings: [{ check: "lcp-discovery-insight", recipe: "lcp-image", problem: "", savings: {}, impact: 1, items: [] }] };

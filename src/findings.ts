@@ -348,6 +348,35 @@ export interface Comparison {
   added: string[];
   /** true when the score went down by more than the usual run-to-run noise */
   regressed: boolean;
+  /** Ways the two reports were measured differently, which make the comparison unfair (empty when they match). */
+  mismatches: string[];
+}
+
+/**
+ * Differences between how two reports were measured. A phone run against a desktop run, or two different pages,
+ * shows a big "improvement" that no fix made.
+ */
+export function mismatchesOf(before: Report, after: Report): string[] {
+  const out: string[] = [];
+  if (before.device !== after.device) out.push(`measured as ${before.device} before and ${after.device} after`);
+  const path = (url: string) => {
+    try {
+      const u = new URL(url);
+      return u.pathname.replace(/\/index\.html?$/i, "/").replace(/\/$/, "") + u.search;
+    } catch {
+      return url;
+    }
+  };
+  // the host may change (a preview port, or localhost and 127.0.0.1), the page itself shouldn't
+  if (path(before.url) !== path(after.url)) out.push(`different pages: ${before.url} before, ${after.url} after`);
+  const major = (v: string) => v?.split(".")[0];
+  if (major(before.lighthouseVersion) !== major(after.lighthouseVersion)) {
+    out.push(`different Lighthouse versions (${before.lighthouseVersion} and ${after.lighthouseVersion}), which score differently`);
+  }
+  for (const [when, r] of [["before", before], ["after", after]] as const) {
+    if (r.devServer) out.push(`the ${when} report was measured on a ${r.devServer}`);
+  }
+  return out;
 }
 
 /** Score noise between two Lighthouse runs of an unchanged page is usually within a few points. */
@@ -368,5 +397,6 @@ export function compare(before: Report, after: Report): Comparison {
     fixed: [...was].filter((c) => !now.has(c)),
     added: [...now].filter((c) => !was.has(c)),
     regressed: after.score < before.score - NOISE,
+    mismatches: mismatchesOf(before, after),
   };
 }

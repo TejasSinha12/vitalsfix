@@ -169,6 +169,10 @@ export function printComparison(c: Comparison) {
   const diff = c.scoreAfter - c.scoreBefore;
   const arrow = diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
   lines.push(`Score ${scoreColor(c.scoreBefore)(c.scoreBefore)} -> ${bold(scoreColor(c.scoreAfter)(c.scoreAfter))} ${arrow}`);
+  if (c.mismatches?.length) {
+    lines.push(yellow("These reports were not measured the same way, so the change may not come from your fix:"));
+    for (const m of c.mismatches) lines.push(yellow(`  - ${m}`));
+  }
   lines.push("");
   for (const m of c.metrics) {
     if (m.before === undefined && m.after === undefined) continue;

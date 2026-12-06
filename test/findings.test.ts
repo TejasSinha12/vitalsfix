@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, HINT_RECIPES, compare, toReport, type Report } from "../src/findings.js";
+import { CHECKS, HINT_RECIPES, compare, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -254,5 +254,30 @@ describe("recipes", () => {
       const text = readFileSync(new URL(`../recipes/${recipe}.md`, import.meta.url), "utf8");
       expect(text, `${recipe}.md should mention ${check}`).toContain("`" + check + "`");
     }
+  });
+});
+
+describe("mismatchesOf", () => {
+  const r = (over: Partial<Report> = {}): Report => ({
+    url: "http://localhost:4321/blog/", measuredAt: "", device: "mobile", lighthouseVersion: "13.6.0", score: 80, metrics: {}, findings: [], ...over,
+  });
+
+  it("accepts the same page on another port or host, or with index.html", () => {
+    expect(mismatchesOf(r(), r({ url: "http://127.0.0.1:4322/blog/index.html", lighthouseVersion: "13.7.1" }))).toEqual([]);
+    expect(mismatchesOf(r({ url: "http://x/blog" }), r())).toEqual([]);
+  });
+
+  it("names every way the two runs differ", () => {
+    const after = r({ device: "desktop", url: "http://localhost:4321/about/", lighthouseVersion: "12.8.0", devServer: "Vite dev server (npm run dev)" });
+    expect(mismatchesOf(r(), after)).toEqual([
+      "measured as mobile before and desktop after",
+      "different pages: http://localhost:4321/blog/ before, http://localhost:4321/about/ after",
+      "different Lighthouse versions (13.6.0 and 12.8.0), which score differently",
+      "the after report was measured on a Vite dev server (npm run dev)",
+    ]);
+  });
+
+  it("is part of every comparison", () => {
+    expect(compare(r(), r({ device: "desktop", score: 99 })).mismatches).toEqual(["measured as mobile before and desktop after"]);
   });
 });

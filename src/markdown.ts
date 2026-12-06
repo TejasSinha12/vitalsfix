@@ -94,6 +94,9 @@ function problem(check: string) {
 export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and after"): string {
   const diff = c.scoreAfter - c.scoreBefore;
   const lines = [`### ${title}`, "", `**Score ${c.scoreBefore} → ${scoreBadge(c.scoreAfter)}** (${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff})`, ""];
+  if (c.mismatches?.length) {
+    lines.push("⚠️ These reports were not measured the same way, so the change may not come from the fix:", "", ...c.mismatches.map((m) => `- ${m}`), "");
+  }
   lines.push("| Metric | Before | After | Change |", "|---|---|---|---|");
   for (const m of c.metrics) {
     if (m.before === undefined && m.after === undefined) continue;

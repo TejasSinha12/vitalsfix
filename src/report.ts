@@ -88,6 +88,7 @@ export function printReport(report: Report) {
   const about = [report.device, report.framework ? `${report.framework} project` : ""].filter(Boolean).join(", ");
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
+  if (report.devServer) lines.push(yellow(`This page comes from a ${report.devServer}. Dev servers are slow on purpose, so these numbers don't count:`), yellow(`build the site and measure the production server instead (vitalsfix init prints the command).`));
   lines.push("");
   for (const [key, label] of Object.entries(LABELS)) {
     lines.push(`  ${label.padEnd(20)} ${metricText(key, report.metrics[key as keyof typeof report.metrics])}`);

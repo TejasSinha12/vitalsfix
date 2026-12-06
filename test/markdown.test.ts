@@ -20,6 +20,10 @@ describe("reportMarkdown", () => {
     expect(md).not.toMatch(/\x1b\[/);
   });
 
+  it("warns about a dev server", () => {
+    expect(reportMarkdown({ ...fast, devServer: "Vite dev server (npm run dev)" })).toContain("⚠️ Measured on a Vite dev server (npm run dev)");
+  });
+
   it("says whether the page is within budget", () => {
     expect(reportMarkdown(fast, [])).toContain("✅ Within budget.");
     const over = reportMarkdown(slow, [{ what: "score", limit: 90, actual: 52 }, { what: "lcp", limit: 2500, actual: 12200 }]);

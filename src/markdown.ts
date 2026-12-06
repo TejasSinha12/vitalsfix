@@ -44,6 +44,7 @@ function budgetLines(misses: BudgetMiss[] | undefined): string[] {
 export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   const about = [report.device, report.framework].filter(Boolean).join(", ");
   const lines = [`### vitalsfix: ${report.url}`, "", `**Score ${scoreBadge(report.score)}/100** (${about})`, ""];
+  if (report.devServer) lines.push(`⚠️ Measured on a ${report.devServer}: these numbers don't count. Measure a production build.`, "");
   lines.push(`| ${METRICS.map(([, l]) => l).join(" | ")} |`, `|${METRICS.map(() => "---").join("|")}|`);
   lines.push(`| ${METRICS.map(([k]) => value(k, report.metrics[k])).join(" | ")} |`, "");
   lines.push(...budgetLines(misses));

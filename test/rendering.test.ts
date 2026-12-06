@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { toReport, type Report } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
-import { lcpInHtml, markLcpInHtml, textOf } from "../src/rendering.js";
+import { checkPageHtml, devServerOf, lcpInHtml, textOf } from "../src/rendering.js";
 // @ts-expect-error plain JS test helper
 import { serve } from "./fixtures/serve.mjs";
 import { printReport } from "../src/report.js";
@@ -77,7 +77,7 @@ describe("the audit output", () => {
   });
 });
 
-describe("markLcpInHtml against a real server", () => {
+describe("checkPageHtml against a real server", () => {
   let server: Server;
   let base: string;
   beforeAll(async () => {
@@ -91,19 +91,44 @@ describe("markLcpInHtml against a real server", () => {
 
   it("finds the slow site's hero image in its HTML", async () => {
     const report = reportWith({ snippet: '<img class="hero" src="/hero.png" alt="Hero" loading="lazy">', text: "Hero" });
-    await markLcpInHtml(report, base + "/");
+    await checkPageHtml(report, base + "/");
     expect(report.lcp!.inHtml).toBe(true);
   });
 
   it("sees that a headline drawn by a script is not in the HTML", async () => {
     const report = reportWith({ snippet: "<h1>", text: "This headline is drawn by JavaScript after the page loads" });
-    await markLcpInHtml(report, base + "/app.html");
+    await checkPageHtml(report, base + "/app.html");
     expect(report.lcp!.inHtml).toBe(false);
+  });
+
+  it("doesn't call the slow test site a dev server", async () => {
+    const report = reportWith({});
+    await checkPageHtml(report, base + "/");
+    expect(report.devServer).toBeUndefined();
   });
 
   it("leaves the report alone when the page can't be fetched", async () => {
     const report = reportWith({ snippet: "<h1>", text: "This headline is drawn by JavaScript after the page loads" });
-    await markLcpInHtml(report, "http://127.0.0.1:9/");
+    await checkPageHtml(report, "http://127.0.0.1:9/");
     expect(report.lcp!.inHtml).toBeUndefined();
+  });
+});
+
+describe("devServerOf", () => {
+  it("knows the dev servers people measure by mistake", () => {
+    expect(devServerOf('<script type="module" src="/@vite/client"></script>')).toMatch(/^Vite/);
+    expect(devServerOf('<script type="module" src="/_nuxt/@vite/client"></script>')).toMatch(/^Vite/);
+    expect(devServerOf('<script id="__NEXT_DATA__" type="application/json">{"props":{},"page":"/","buildId":"development"}</script>')).toMatch(/^Next\.js/);
+    expect(devServerOf('<script src="/_next/static/chunks/webpack.js" defer=""></script>')).toMatch(/^Next\.js/);
+    expect(devServerOf('<script defer src="/static/js/bundle.js"></script>')).toMatch(/^Create React App/);
+    expect(devServerOf('<script src="/.11ty/reload-client.js" type="module"></script>')).toMatch(/^Eleventy/);
+    expect(devServerOf('<script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload"></script>')).toMatch(/hugo/);
+  });
+
+  it("leaves production builds alone", () => {
+    expect(devServerOf('<script type="module" src="/assets/index-4f2a9c.js"></script>')).toBeUndefined();
+    expect(devServerOf('<script src="/_next/static/chunks/webpack-59c5c889f52620d6.js" defer=""></script>{"buildId":"kP3x"}')).toBeUndefined();
+    expect(devServerOf('<script defer src="/static/js/main.8e2b1c.js"></script>')).toBeUndefined();
+    expect(devServerOf("<p>Our blog post about @vite/client and webpack.js</p>")).toBeUndefined();
   });
 });

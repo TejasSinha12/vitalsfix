@@ -123,6 +123,8 @@ export interface Report {
   lighthouseVersion: string;
   score: number;
   metrics: Metrics;
+  /** Set when the page came from a development server (e.g. "Vite dev server"): its numbers don't count. */
+  devServer?: string;
   /** Where the LCP time goes (left out when Lighthouse found no LCP element). */
   lcp?: LcpBreakdown;
   findings: Finding[];

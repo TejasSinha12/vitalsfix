@@ -59,10 +59,34 @@ export async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string
   }
 }
 
-/** Fetch the page's HTML and record in the report whether its LCP element is in it (see lcpInHtml). */
-export async function markLcpInHtml(report: Report, url: string): Promise<void> {
-  if (!report.lcp) return;
+/**
+ * Signs that the HTML comes from a development server: its live-reload or hot-update client, or a dev-only bundle
+ * name. Dev servers skip minifying, bundling and caching on purpose, so their numbers say nothing about the real site.
+ */
+const DEV_SERVERS: [pattern: RegExp, name: string][] = [
+  [/["'/]@vite\/client["']/, "Vite dev server (npm run dev)"],
+  [/"buildId":"development"|\/_next\/static\/chunks\/webpack\.js["']/, "Next.js dev server (next dev)"],
+  [/\/static\/js\/bundle\.js["']/, "Create React App dev server (npm start)"],
+  [/webpack-dev-server/, "webpack dev server"],
+  [/\/\.11ty\/reload-client\.js/, "Eleventy dev server (--serve)"],
+  [/\/livereload\.js\?/, "live-reload server (hugo server, jekyll serve...)"],
+];
+
+/** Which dev server sent this HTML, or undefined if it looks like a production build. */
+export function devServerOf(html: string): string | undefined {
+  return DEV_SERVERS.find(([pattern]) => pattern.test(html))?.[1];
+}
+
+/**
+ * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), and
+ * whether a dev server sent it.
+ */
+export async function checkPageHtml(report: Report, url: string): Promise<void> {
   const html = await fetchHtml(url);
-  const inHtml = html === undefined ? undefined : lcpInHtml(html, report.lcp);
+  if (html === undefined) return;
+  const dev = devServerOf(html);
+  if (dev) report.devServer = dev;
+  if (!report.lcp) return;
+  const inHtml = lcpInHtml(html, report.lcp);
   if (inHtml !== undefined) report.lcp.inHtml = inHtml;
 }

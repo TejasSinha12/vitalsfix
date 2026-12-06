@@ -10,7 +10,7 @@ import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Fr
 import { defaultTargets, init } from "./init.js";
 import { measureMedian } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
-import { markLcpInHtml } from "./rendering.js";
+import { checkPageHtml } from "./rendering.js";
 import { readPageList, samePageOnce, samplePages, sitemapPages } from "./pagelist.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
 import { comparisonMarkdown, foldersMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
@@ -114,7 +114,7 @@ async function audit(args: string[]) {
     if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
     const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
     if (framework) report.framework = framework.name;
-    await markLcpInHtml(report, url);
+    await checkPageHtml(report, url);
     reports.push(report);
   }
   const misses = reports.map((r) => (budget ? checkBudget(r, budget) : []));

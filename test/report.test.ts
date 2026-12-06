@@ -26,6 +26,12 @@ const base: Report = {
 afterEach(() => vi.restoreAllMocks());
 
 describe("printReport", () => {
+  it("warns that numbers from a dev server don't count", () => {
+    expect(printed({ ...base, devServer: "Vite dev server (npm run dev)" })).toContain("This page comes from a Vite dev server (npm run dev). Dev servers are slow on purpose");
+    vi.restoreAllMocks();
+    expect(printed(base)).not.toContain("Dev servers");
+  });
+
   it("doesn't send a fast page after an LCP fix", () => {
     const text = printed(base);
     expect(text).toContain("server 5%, drawing 95%");

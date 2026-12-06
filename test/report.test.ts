@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { isNoise, itemLines, itemText, printComparison, printReport, problemName } from "../src/report.js";
+import { formatBytes, isNoise, itemLines, itemText, printComparison, printReport, problemName } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -113,5 +113,29 @@ describe("fixed and new problems in compare", () => {
     expect(text).toContain("Fixed:\n  - The biggest element on screen starts loading too late (lcp-discovery-insight)");
     expect(text).toContain("New problems:\n  - some-new-check");
     expect(problemName("cache-insight")).toBe("Files are not cached, so every visit downloads them again (cache-insight)");
+  });
+});
+
+describe("formatBytes", () => {
+  it("shows one decimal under 100 KB, so small changes don't round away", () => {
+    expect(formatBytes(10.4 * 1024)).toBe("10.4 KB");
+    expect(formatBytes(1.2 * 1024)).toBe("1.2 KB");
+    expect(formatBytes(2048)).toBe("2 KB");
+    expect(formatBytes(300 * 1024 + 300)).toBe("300 KB");
+  });
+
+  it("shows bytes under 1 KB and MB with one decimal", () => {
+    expect(formatBytes(512)).toBe("512 B");
+    expect(formatBytes(2.6 * 1024 * 1024)).toBe("2.6 MB");
+    expect(formatBytes(3 * 1024 * 1024)).toBe("3 MB");
+    expect(formatBytes(undefined)).toBe("");
+  });
+
+  it("reads small page-weight changes in compare", () => {
+    const before = { ...base, metrics: { weight: 10.4 * 1024 } };
+    const after = { ...base, metrics: { weight: 11.6 * 1024 } };
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    printComparison(compare(before, after));
+    expect(log.mock.calls.flat().join("\n")).toMatch(/10\.4 KB ->\s+11\.6 KB\s+.*\+1\.2 KB/);
   });
 });

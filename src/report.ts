@@ -20,9 +20,21 @@ export function formatMs(ms?: number) {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
 }
 
+/**
+ * Sizes for people: MB with one decimal, KB with one decimal under 100 KB (so "10 KB -> 12 KB, +1 KB" reads
+ * "10.4 KB -> 11.6 KB, +1.2 KB"), and bytes under 1 KB. A ".0" is left out.
+ */
 export function formatBytes(bytes?: number) {
   if (bytes === undefined) return "";
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+  const size = Math.abs(bytes);
+  if (size >= 1024 * 1024) return `${trimZero((bytes / 1024 / 1024).toFixed(1))} MB`;
+  if (size >= 100 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  if (size >= 1024) return `${trimZero((bytes / 1024).toFixed(1))} KB`;
+  return `${Math.round(bytes)} B`;
+}
+
+function trimZero(text: string) {
+  return text.replace(/\.0$/, "");
 }
 
 const LABELS: Record<string, string> = {

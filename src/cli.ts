@@ -13,6 +13,7 @@ import { recipeFor } from "./recipes.js";
 import { markLcpInHtml } from "./rendering.js";
 import { readPageList, samePageOnce, samplePages, sitemapPages } from "./pagelist.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
+import { comparisonMarkdown, foldersMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
 import { bold, dim, printBudget, printComparison, printFoldersSummary, printPagesSummary, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,6 +38,7 @@ Usage
       --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json). With several
                        pages, a folder: one report per page, named after its path (home.json, blog.json)
       --json           print JSON instead of the summary
+      --markdown       print Markdown instead, for a pull request comment or a GitHub Actions job summary
       --framework <id> the project's framework, if not detected from this folder
                        (${FRAMEWORK_IDS.join(", ")})
       --budget <limits> exit with code 1 when the page is over budget, for CI: a minimum score ("90") or
@@ -44,6 +46,7 @@ Usage
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower).
                                         Two folders from a several-page audit are compared page by page
+      --json / --markdown   print JSON or Markdown instead of the summary
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
       --framework <id> show the fixes for this framework (detected from this folder when left out)
       --all            show the fixes for every framework
@@ -77,6 +80,7 @@ async function audit(args: string[]) {
       desktop: { type: "boolean" },
       out: { type: "string" },
       json: { type: "boolean" },
+      markdown: { type: "boolean" },
       framework: { type: "string" },
       budget: { type: "string" },
       pages: { type: "string" },
@@ -84,6 +88,8 @@ async function audit(args: string[]) {
       limit: { type: "string" },
     },
   });
+  if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
+  const quiet = values.json || values.markdown;
   const urls = await pagesToAudit(positionals, values);
   if (!urls.length) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
   for (const url of urls) {
@@ -105,7 +111,7 @@ async function audit(args: string[]) {
   const reports: Report[] = [];
   for (const [i, url] of urls.entries()) {
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
-    if (!values.json) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
+    if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
     const report = toReport(await measureMedian(url, runs, { desktop: values.desktop }), device);
     if (framework) report.framework = framework.name;
     await markLcpInHtml(report, url);
@@ -118,8 +124,9 @@ async function audit(args: string[]) {
   if (urls.length === 1) {
     await save(reports[0], values.out);
     if (values.json) console.log(JSON.stringify(withBudget(reports[0], 0), null, 2));
+    else if (values.markdown) console.log(reportMarkdown(reports[0], budget ? misses[0] : undefined));
     else printReport(reports[0]);
-    if (budget && !values.json) printBudget(misses[0]);
+    if (budget && !quiet) printBudget(misses[0]);
     return;
   }
 
@@ -131,6 +138,7 @@ async function audit(args: string[]) {
     console.log(JSON.stringify({ pages: reports.map((r, i) => ({ page: slugs[i], ...withBudget(r, i) })), shared }, null, 2));
     return;
   }
+  if (values.markdown) return console.log(pagesMarkdown(reports, slugs, shared, budget ? misses : undefined));
   for (const [i, report] of reports.entries()) {
     printReport(report);
     if (budget) printBudget(misses[i]);
@@ -195,14 +203,16 @@ async function load(file: string): Promise<Report> {
 }
 
 async function compareCommand(args: string[]) {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" } } });
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" }, markdown: { type: "boolean" } } });
+  if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
   if (positionals.length !== 2) throw new UsageError("Give two saved reports: vitalsfix compare before.json after.json");
   const [before, after] = positionals;
   const folders = [await isFolder(before), await isFolder(after)];
   if (folders[0] !== folders[1]) throw new UsageError("Compare two reports, or two folders of reports, not one of each");
-  if (folders[0]) return compareFolders(before, after, values.json);
+  if (folders[0]) return compareFolders(before, after, values.json, values.markdown);
   const result = compare(await load(before), await load(after));
   if (values.json) console.log(JSON.stringify(result, null, 2));
+  else if (values.markdown) console.log(comparisonMarkdown(result));
   else printComparison(result);
   if (result.regressed) process.exitCode = 1;
 }
@@ -216,7 +226,7 @@ async function isFolder(path: string) {
 }
 
 /** Two folders saved by a several-page audit: compare the reports with the same name, page by page. */
-async function compareFolders(before: string, after: string, json?: boolean) {
+async function compareFolders(before: string, after: string, json?: boolean, markdown?: boolean) {
   const list = async (dir: string) => (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
   const [was, now] = [await list(before), await list(after)];
   const both = was.filter((f) => now.includes(f));
@@ -227,6 +237,7 @@ async function compareFolders(before: string, after: string, json?: boolean) {
   const onlyAfter = now.filter((f) => !was.includes(f)).map((f) => f.slice(0, -5));
   if (pages.some((p) => p.regressed)) process.exitCode = 1;
   if (json) return console.log(JSON.stringify({ pages, onlyBefore, onlyAfter }, null, 2));
+  if (markdown) return console.log(foldersMarkdown(pages, onlyBefore, onlyAfter));
   for (const page of pages) {
     console.log(bold(`\n${page.page}`));
     printComparison(page);

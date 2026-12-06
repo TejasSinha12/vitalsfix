@@ -1,0 +1,121 @@
+import type { BudgetMiss } from "./budget.js";
+import { CHECKS, type Comparison, type Report } from "./findings.js";
+import type { SharedFinding } from "./pages.js";
+import { formatBytes, formatMs, isNoise } from "./report.js";
+
+/**
+ * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
+ * summary ($GITHUB_STEP_SUMMARY). Same facts as the terminal output, without colours.
+ */
+
+const METRICS: [key: keyof Report["metrics"], label: string][] = [
+  ["lcp", "LCP"],
+  ["fcp", "First paint"],
+  ["tbt", "Blocking time"],
+  ["cls", "CLS"],
+  ["weight", "Page weight"],
+];
+
+function value(metric: string, v?: number) {
+  if (v === undefined) return "-";
+  if (metric === "weight") return formatBytes(v);
+  return metric === "cls" ? v.toFixed(3) : formatMs(v);
+}
+
+/** A cell can't hold "|" or a line break, and text from the page (selectors, file names) can contain both. */
+function cell(text: string) {
+  return text.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+}
+
+function scoreBadge(score: number) {
+  return `${score >= 90 ? "🟢" : score >= 50 ? "🟠" : "🔴"} ${score}`;
+}
+
+function budgetLines(misses: BudgetMiss[] | undefined): string[] {
+  if (!misses) return [];
+  if (!misses.length) return ["✅ Within budget.", ""];
+  const lines = ["❌ **Over budget:**", ""];
+  for (const m of misses) {
+    lines.push(m.what === "score" ? `- Score ${m.actual}, needs at least ${m.limit}` : `- ${METRICS.find(([k]) => k === m.what)?.[1] ?? m.what} ${value(m.what, m.actual)}, limit ${value(m.what, m.limit)}`);
+  }
+  return [...lines, ""];
+}
+
+export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
+  const about = [report.device, report.framework].filter(Boolean).join(", ");
+  const lines = [`### vitalsfix: ${report.url}`, "", `**Score ${scoreBadge(report.score)}/100** (${about})`, ""];
+  lines.push(`| ${METRICS.map(([, l]) => l).join(" | ")} |`, `|${METRICS.map(() => "---").join("|")}|`);
+  lines.push(`| ${METRICS.map(([k]) => value(k, report.metrics[k])).join(" | ")} |`, "");
+  lines.push(...budgetLines(misses));
+  if (!report.findings.length) {
+    lines.push("Nothing slow found.", "");
+    return lines.join("\n");
+  }
+  lines.push(`<details><summary>${report.findings.length} ${report.findings.length === 1 ? "thing" : "things"} to fix, biggest first</summary>`, "");
+  lines.push("| # | Problem | Fix |", "|---|---|---|");
+  report.findings.forEach((f, i) => {
+    const fix = f.recipe ? `\`vitalsfix recipe ${f.recipe}\`` : "no recipe yet";
+    lines.push(`| ${i + 1} | ${cell(f.problem)}${f.detail ? ` (${cell(f.detail)})` : ""} | ${fix} |`);
+  });
+  lines.push("", "</details>", "");
+  return lines.join("\n");
+}
+
+/** Several pages: a table of all of them, the problems they share, then each page folded away. */
+export function pagesMarkdown(reports: Report[], slugs: string[], shared: SharedFinding[], misses?: BudgetMiss[][]): string {
+  const lines = [`### vitalsfix: ${reports.length} pages`, ""];
+  lines.push(`| Page | Score | ${METRICS.map(([, l]) => l).join(" | ")} | Problems |${misses ? " Budget |" : ""}`);
+  lines.push(`|---|---|${METRICS.map(() => "---").join("|")}|---|${misses ? "---|" : ""}`);
+  reports.forEach((r, i) => {
+    const budget = misses ? ` ${misses[i].length ? "❌" : "✅"} |` : "";
+    lines.push(`| ${cell(slugs[i])} | ${scoreBadge(r.score)} | ${METRICS.map(([k]) => value(k, r.metrics[k])).join(" | ")} | ${r.findings.length} |${budget}`);
+  });
+  lines.push("");
+  if (shared.length) {
+    lines.push("**On several pages, so probably in the shared layout (one fix covers them all):**", "");
+    for (const s of shared) lines.push(`- ${s.problem} (${s.pages.length} of ${reports.length} pages)${s.recipe ? `: \`vitalsfix recipe ${s.recipe}\`` : ""}`);
+    lines.push("");
+  }
+  reports.forEach((r, i) => lines.push(reportMarkdown(r, misses?.[i]).replace(/^### vitalsfix: /, "#### ")));
+  return lines.join("\n");
+}
+
+function changeCell(metric: string, change: number | undefined, before?: number) {
+  if (change === undefined || isNoise(metric, change, before)) return "same";
+  const text = metric === "cls" ? (change > 0 ? "+" : "") + change.toFixed(3) : (change > 0 ? "+" : "-") + value(metric, Math.abs(change));
+  return `${change < 0 ? "✅" : "❌"} ${text}`;
+}
+
+function problem(check: string) {
+  return CHECKS[check]?.problem ?? check;
+}
+
+export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and after"): string {
+  const diff = c.scoreAfter - c.scoreBefore;
+  const lines = [`### ${title}`, "", `**Score ${c.scoreBefore} → ${scoreBadge(c.scoreAfter)}** (${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff})`, ""];
+  lines.push("| Metric | Before | After | Change |", "|---|---|---|---|");
+  for (const m of c.metrics) {
+    if (m.before === undefined && m.after === undefined) continue;
+    const label = METRICS.find(([k]) => k === m.metric)?.[1] ?? (m.metric === "speedIndex" ? "Speed index" : m.metric);
+    lines.push(`| ${label} | ${value(m.metric, m.before)} | ${value(m.metric, m.after)} | ${changeCell(m.metric, m.change, m.before)} |`);
+  }
+  lines.push("");
+  if (c.fixed.length) lines.push("**Fixed:**", "", ...c.fixed.map((id) => `- ${problem(id)}`), "");
+  if (c.added.length) lines.push("**New problems:**", "", ...c.added.map((id) => `- ${problem(id)}`), "");
+  lines.push(c.regressed ? "❌ **Slower than before.**" : "✅ No regression.", "");
+  return lines.join("\n");
+}
+
+/** Two folders compared page by page: one summary table, then each page's details. */
+export function foldersMarkdown(pages: (Comparison & { page: string })[], onlyBefore: string[], onlyAfter: string[]): string {
+  const lines = [`### vitalsfix: ${pages.length} pages compared`, "", "| Page | Before | After | Change | |", "|---|---|---|---|---|"];
+  for (const p of pages) {
+    const diff = p.scoreAfter - p.scoreBefore;
+    lines.push(`| ${cell(p.page)} | ${p.scoreBefore} | ${scoreBadge(p.scoreAfter)} | ${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff} | ${p.regressed ? "❌ slower" : "✅"} |`);
+  }
+  lines.push("");
+  if (onlyBefore.length) lines.push(`Only before: ${onlyBefore.join(", ")}`, "");
+  if (onlyAfter.length) lines.push(`Only after: ${onlyAfter.join(", ")}`, "");
+  for (const p of pages) lines.push(comparisonMarkdown(p, p.page).replace(/^### /, "#### "));
+  return lines.join("\n");
+}

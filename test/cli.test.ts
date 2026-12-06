@@ -50,6 +50,15 @@ describe("vitalsfix compare with folders", () => {
     expect(json.pages.map((p: { page: string; regressed: boolean }) => [p.page, p.regressed])).toEqual([["blog", true], ["home", false]]);
   });
 
+  it("prints Markdown for a pull request comment, and still fails when a page got slower", () => {
+    const dir = folders({ home: report(90, 2000), blog: report(90, 2000) }, { home: report(95, 1800), blog: report(70, 3500) });
+    const { out, code } = run(["compare", "before", "after", "--markdown"], dir);
+    expect(code).toBe(1);
+    expect(out).toContain("### vitalsfix: 2 pages compared");
+    expect(out).toMatch(/\| blog \| 90 \| 🟠 70 \| -20 \| ❌ slower \|/);
+    expect(out).toContain("| LCP | 2.0 s | 1.8 s | ✅ -200 ms |");
+  });
+
   it("won't compare a folder with a single report", () => {
     const dir = folders({ home: report(90, 2000) }, {});
     const { out, code } = run(["compare", "before", "before/home.json"], dir);
@@ -69,5 +78,20 @@ describe("vitalsfix audit arguments", () => {
     const { out, code } = run(["audit", "http://127.0.0.1:9/", "localhost:3000"], tmpdir());
     expect(code).toBe(2);
     expect(out).toContain('"localhost:3000" is not a web address');
+  });
+
+  it("takes JSON or Markdown, not both", () => {
+    const { out, code } = run(["audit", "http://127.0.0.1:9/", "--json", "--markdown"], tmpdir());
+    expect(code).toBe(2);
+    expect(out).toContain("Choose --json or --markdown");
+  });
+
+  it("needs the site's address for paths in a pages file, and --sitemap for --limit", () => {
+    const dir = mkdtempSync(join(tmpdir(), "vitalsfix-cli-"));
+    dirs.push(dir);
+    writeFileSync(join(dir, "pages.txt"), "/\n/blog/\n");
+    expect(run(["audit", "--pages", "pages.txt"], dir).out).toContain('"/" in the pages file is a path');
+    expect(run(["audit", "--pages", "missing.txt"], dir).out).toContain("Could not read the pages file missing.txt");
+    expect(run(["audit", "http://127.0.0.1:9/", "--limit", "3"], dir).out).toContain("--limit is for --sitemap");
   });
 });

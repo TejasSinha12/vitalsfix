@@ -78,7 +78,7 @@ npx github:TejasSinha12/vitalsfix compare .vitalsfix/before.json .vitalsfix/afte
 | Command | What it does |
 |---|---|
 | `init` | Set up Claude Code, Cursor or Codex in this project |
-| `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--budget` |
+| `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--markdown`, `--budget`, `--pages file`, `--sitemap url` |
 | `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Two folders are compared page by page. Exits 1 if it got slower |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
 
@@ -126,8 +126,28 @@ In GitHub Actions (the runner already has Chrome), build, start the production s
       - run: npm ci && npm run build
       - run: npm run preview -- --port 4321 &
       - run: npx wait-on http://localhost:4321
-      - run: npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s
+      - run: npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
+
+`--markdown` prints the result as a Markdown table instead, so the job summary (or a pull request comment) shows the
+score, Core Web Vitals, the budget and every problem with its recipe. The step still fails when the page is over
+budget. `compare --markdown` does the same for a before and after:
+
+```markdown
+### vitalsfix: http://127.0.0.1:4199/
+
+**Score 🟠 52/100** (mobile)
+
+| LCP | First paint | Blocking time | CLS | Page weight |
+|---|---|---|---|---|
+| 27.8 s | 4.6 s | 11 ms | 0.225 | 5.1 MB |
+
+❌ **Over budget:**
+
+- Score 52, needs at least 90
+```
+
+(The start of a real run on the slow test site in `test/fixtures`.)
 
 Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed index) in milliseconds or with `s`,
 `cls`, and `weight` (everything the page downloads) in bytes or with `kb` / `mb`. Lighthouse varies by a few points between runs, so use `--runs 3` and leave a little room.

@@ -5,39 +5,38 @@ one change at a time, and keeps a fix only when the before and after scores prov
 
 Works with **Claude Code**, **Cursor** and **Codex**, or on its own from the command line.
 
+[![npm](https://img.shields.io/npm/v/vitalsfix.svg)](https://www.npmjs.com/package/vitalsfix)
 [![CI](https://github.com/TejasSinha12/vitalsfix/actions/workflows/ci.yml/badge.svg)](https://github.com/TejasSinha12/vitalsfix/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-> Early days: vitalsfix is new and improves every day. Try it, and open an issue for any slow pattern it misses.
+![vitalsfix finds what makes a page slow, then proves the fix: score 52 to 87, largest paint 12.2 s to 4.1 s](docs/demo.gif)
 
-## What it finds
+*A real run on the deliberately slow test site in `test/fixtures`: audit, fix with the recipes, compare.*
 
+## Try it
+
+```bash
+npx vitalsfix init        # adds the skill for Claude Code (and Cursor / Codex if your project uses them)
 ```
-$ npx github:TejasSinha12/vitalsfix audit http://localhost:4173
-
-vitalsfix http://localhost:4173/ (mobile)
-Score 52/100
-
-  First paint          4.5 s
-  Largest paint (LCP)  12.2 s
-  Blocking time        0 ms
-  Layout shift (CLS)   0.225
-  Speed index          4.5 s
-
-9 things to fix, biggest first
-  1. Images are bigger than they need to be (Est savings of 4,154 KiB)
-       fix: vitalsfix recipe images
-       - body > img.hero 3.4 MB wasted
-  2. Most of the JavaScript sent is never used (Est savings of 435 KiB)
-       fix: vitalsfix recipe unused-code
-  3. Most of the CSS sent is never used (Est savings of 254 KiB)
-       fix: vitalsfix recipe unused-code
-  4. Scripts and styles block the page from showing (Est savings of 3,900 ms)
-       fix: vitalsfix recipe render-blocking
-  ...
+Start your production build and ask your agent *"make this site faster"*. Or run it yourself:
+```bash
+npx vitalsfix audit http://localhost:3000
 ```
 
-(That's the deliberately slow test site in `test/fixtures`.)
+## Real results
+
+Real runs on popular open-source projects, phone settings, measured before and after. Every step is written up.
+
+| Project | What changed |
+|---|---|
+| [3D developer portfolio](examples/3d-portfolio.md) (Vite, React, three.js) | Score 77 → 95, download 22.6 MB → 2.6 MB |
+| [React portfolio](examples/react-portfolio.md) (Create React App) | Score 68 → 83 |
+| [React Router starter](examples/react-router-starter.md) | First paint 1.5 s → 0.76 s; a font preload shown *not* to help |
+| [Gatsby blog starter](examples/gatsby-starter-blog.md) | Every page 150 ms sooner, home page HTML 52 KB → 18 KB |
+| [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
+| [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
+
+> vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
 
 ## How it works
 
@@ -52,7 +51,7 @@ Score 52/100
 
 In your project folder:
 ```bash
-npx github:TejasSinha12/vitalsfix init
+npx vitalsfix init
 ```
 Then start your production build and ask your agent *"make this site faster"*.
 
@@ -68,11 +67,11 @@ To do it by hand instead: copy [`skills/vitalsfix`](skills/vitalsfix) into `.cla
 ## Use it yourself
 
 ```bash
-npx github:TejasSinha12/vitalsfix audit <url> --runs 3 --out .vitalsfix/before.json
-npx github:TejasSinha12/vitalsfix recipe images
+npx vitalsfix audit <url> --runs 3 --out .vitalsfix/before.json
+npx vitalsfix recipe images
 # ...fix, rebuild...
-npx github:TejasSinha12/vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json
-npx github:TejasSinha12/vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
+npx vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json
+npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 ```
 
 | Command | What it does |
@@ -88,9 +87,9 @@ Give `audit` more than one page to see them side by side, and which problems the
 almost always in the shared layout, so one fix covers them all. `--out` is then a folder, with one report per page:
 
 ```bash
-npx github:TejasSinha12/vitalsfix audit http://127.0.0.1:8091/ http://127.0.0.1:8091/blog/fourthpost/ http://127.0.0.1:8091/blog/firstpost/ --runs 5 --out .vitalsfix/before
+npx vitalsfix audit http://127.0.0.1:8091/ http://127.0.0.1:8091/blog/fourthpost/ http://127.0.0.1:8091/blog/firstpost/ --runs 5 --out .vitalsfix/before
 # ...fix, rebuild, audit again with --out .vitalsfix/after...
-npx github:TejasSinha12/vitalsfix compare .vitalsfix/before .vitalsfix/after
+npx vitalsfix compare .vitalsfix/before .vitalsfix/after
 ```
 
 ```
@@ -113,10 +112,10 @@ Too many pages to type? Let the site's sitemap choose them, or list them in a fi
 
 ```bash
 # pages from the sitemap, measured on your local build even if the sitemap lists https://your-site.com
-npx github:TejasSinha12/vitalsfix audit --sitemap http://localhost:4321/sitemap-index.xml --limit 5 --runs 3 --out .vitalsfix/before
+npx vitalsfix audit --sitemap http://localhost:4321/sitemap-index.xml --limit 5 --runs 3 --out .vitalsfix/before
 
 # or a file with one page per line: full addresses, or paths joined to the address given ("#" starts a comment)
-npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --pages pages.txt
+npx vitalsfix audit http://localhost:4321 --pages pages.txt
 ```
 
 `--sitemap` follows sitemap indexes and picks at most `--limit` pages (10 by default), spread over the site's sections:
@@ -132,7 +131,7 @@ Needs Node 20+ and Chrome.
 slower fails its check. Give a minimum score (`--budget 90`) or limits for the score and Core Web Vitals:
 
 ```bash
-npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s,cls=0.1,tbt=200
+npx vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s,cls=0.1,tbt=200
 ```
 
 In GitHub Actions (the runner already has Chrome), build, start the production server, then audit:
@@ -141,7 +140,7 @@ In GitHub Actions (the runner already has Chrome), build, start the production s
       - run: npm ci && npm run build
       - run: npm run preview -- --port 4321 &
       - run: npx wait-on http://localhost:4321
-      - run: npx github:TejasSinha12/vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s --markdown >> "$GITHUB_STEP_SUMMARY"
+      - run: npx vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 `--markdown` prints the result as a Markdown table instead, so the job summary (or a pull request comment) shows the

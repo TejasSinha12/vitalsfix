@@ -14,6 +14,9 @@ renders it) in the code. Fix the biggest ones first.
 3. **Compress.** Quality 70 to 80 is visually the same as 100 for photos.
 4. **Lazy-load images below the fold** with `loading="lazy"`, but **never the main image at the top** (see the
    `lcp-image` recipe).
+5. **Download one version per visitor.** An `<img>` hidden with CSS (a light and a dark logo, a desktop and a mobile
+   hero) is still downloaded. Use `<picture>` with `<source media="(prefers-color-scheme: dark)">` or
+   `<source media="(min-width: 800px)">` so the browser fetches only the one it shows.
 
 ## By framework
 - **Next.js:** use `next/image` (`<Image src=... width=... height=... />`). It makes AVIF/WebP and sizes for you.

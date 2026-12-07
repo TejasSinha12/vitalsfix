@@ -5,7 +5,9 @@
 ## Fix
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away.
 2. **Preload** the one or two fonts used at the top of the page:
-   `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`
+   `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`. With `font-display: swap`
+   text is drawn in a fallback font first, so a preload only helps when the font file is found late (deep in a CSS
+   chain); measure it, and remove it if nothing moves.
 3. **Use WOFF2** and only the weights and character sets you use. Fontsource's default import
    (`import "@fontsource/merriweather"`) brings `@font-face` rules for every language; for an English site import the
    Latin file of each weight you use instead (`@fontsource/merriweather/latin-400.css`).
@@ -27,8 +29,11 @@
   (`gatsby-plugin-google-fonts`) and `<link>` tags added in `gatsby-ssr.js`. Gatsby inlines this CSS into every
   page's HTML, so import only the subsets and weights you use (`@fontsource/merriweather/latin-400.css`): on the blog
   starter that made the HTML 34 KB smaller and LCP 150 ms sooner.
-- **React Router / Remix:** self-host with Fontsource imported in `app/root.tsx`, and preload the main file from the
-  root's `links` export (`{ rel: "preload", as: "font", type: "font/woff2", href, crossOrigin: "anonymous" }`).
+- **React Router / Remix:** the `create-react-router` template links Google Fonts from `app/root.tsx`. Self-host with
+  Fontsource imported there instead and remove the Google `links`: on the starter, first paint went from 1.5 s to
+  0.76 s ([example](../examples/react-router-starter.md)). Fontsource names variable fonts "Inter Variable", so
+  update `--font-sans` too. A preload from the root's `links` export
+  (`{ rel: "preload", as: "font", type: "font/woff2", href, crossOrigin: "anonymous" }`) changed nothing there.
 - **WordPress:** self-host fonts (the Font Library in WordPress 6.5+ downloads Google Fonts to your site) instead of
   linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
 - **Plain HTML / Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with

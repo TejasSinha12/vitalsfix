@@ -64,8 +64,12 @@ export async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string
  * name. Dev servers skip minifying, bundling and caching on purpose, so their numbers say nothing about the real site.
  */
 const DEV_SERVERS: [pattern: RegExp, name: string][] = [
-  [/["'/]@vite\/client["']/, "Vite dev server (npm run dev)"],
-  [/"buildId":"development"|\/_next\/static\/chunks\/webpack\.js["']/, "Next.js dev server (next dev)"],
+  // React Router 7+ dev pages import the HMR runtime as a Vite module and have no /@vite/client tag
+  [/virtual:react-router\/inject-hmr-runtime/, "React Router dev server (react-router dev)"],
+  [/["'/]@vite\/client["']|["']\/@id\/__x00__/, "Vite dev server (npm run dev)"],
+  // webpack (pages router, older Next.js) and Turbopack (next dev's default since Next.js 16)
+  [/"buildId":"development"|\/_next\/static\/chunks\/(webpack\.js["']|[^"']*(next-devtools|hmr-client))/, "Next.js dev server (next dev)"],
+  [/<meta name="note" content="environment=development"|\/socket\.io\/socket\.io\.js["']/, "Gatsby dev server (gatsby develop)"],
   [/\/static\/js\/bundle\.js["']/, "Create React App dev server (npm start)"],
   [/webpack-dev-server/, "webpack dev server"],
   [/\/\.11ty\/reload-client\.js/, "Eleventy dev server (--serve)"],

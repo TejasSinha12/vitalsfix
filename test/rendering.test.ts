@@ -125,6 +125,20 @@ describe("devServerOf", () => {
     expect(devServerOf('<script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload"></script>')).toMatch(/hugo/);
   });
 
+  // real pages saved from each framework's starter: next dev / next start (Next.js 16.5, Turbopack),
+  // react-router dev / react-router-serve (React Router 8.5, Vite 8), gatsby develop / gatsby build (Gatsby 5.14)
+  const page = (name: string) => readFileSync(new URL(`./fixtures/dev-servers/${name}.html`, import.meta.url), "utf8");
+
+  it("knows real dev server pages from Next.js, React Router and Gatsby", () => {
+    expect(devServerOf(page("next-dev"))).toMatch(/^Next\.js/);
+    expect(devServerOf(page("react-router-dev"))).toMatch(/^React Router/);
+    expect(devServerOf(page("gatsby-dev"))).toMatch(/^Gatsby/);
+  });
+
+  it("leaves the same starters' production builds alone", () => {
+    for (const name of ["next-production", "react-router-production", "gatsby-production"]) expect(devServerOf(page(name)), name).toBeUndefined();
+  });
+
   it("leaves production builds alone", () => {
     expect(devServerOf('<script type="module" src="/assets/index-4f2a9c.js"></script>')).toBeUndefined();
     expect(devServerOf('<script src="/_next/static/chunks/webpack-59c5c889f52620d6.js" defer=""></script>{"buildId":"kP3x"}')).toBeUndefined();

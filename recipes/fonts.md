@@ -6,8 +6,14 @@
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away.
 2. **Preload** the one or two fonts used at the top of the page:
    `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`
-3. **Use WOFF2** and only the weights and character sets you use.
-4. **Limit the jump** when the font swaps in: `size-adjust` / `ascent-override` on the fallback, or use the
+3. **Use WOFF2** and only the weights and character sets you use. Fontsource's default import
+   (`import "@fontsource/merriweather"`) brings `@font-face` rules for every language; for an English site import the
+   Latin file of each weight you use instead (`@fontsource/merriweather/latin-400.css`).
+4. **Check each font is really used.** The `font-family` name in your CSS must match the `@font-face` name exactly:
+   Fontsource variable fonts are named with "Variable" and a space (`"Montserrat Variable"`), so CSS asking for
+   `"MontserratVariable"` never loads the font but still ships its `@font-face` rules. In the browser console,
+   `[...document.fonts].filter(f => f.status === "loaded")` lists the fonts that actually loaded.
+5. **Limit the jump** when the font swaps in: `size-adjust` / `ascent-override` on the fallback, or use the
    framework's font tool which does this for you.
 
 ## By framework
@@ -18,7 +24,9 @@
   the entry (`src/main.tsx`, `src/index.js`) or root layout) and preload the main file. Remove the Google Fonts
   `@import` from your CSS, and drop families the CSS never uses.
 - **Gatsby:** self-host with Fontsource and import it in `gatsby-browser.js`; remove Google Fonts plugins
-  (`gatsby-plugin-google-fonts`) and `<link>` tags added in `gatsby-ssr.js`.
+  (`gatsby-plugin-google-fonts`) and `<link>` tags added in `gatsby-ssr.js`. Gatsby inlines this CSS into every
+  page's HTML, so import only the subsets and weights you use (`@fontsource/merriweather/latin-400.css`): on the blog
+  starter that made the HTML 34 KB smaller and LCP 150 ms sooner.
 - **React Router / Remix:** self-host with Fontsource imported in `app/root.tsx`, and preload the main file from the
   root's `links` export (`{ rel: "preload", as: "font", type: "font/woff2", href, crossOrigin: "anonymous" }`).
 - **WordPress:** self-host fonts (the Font Library in WordPress 6.5+ downloads Google Fonts to your site) instead of

@@ -15,7 +15,10 @@ const cli = (args: string[], cwd: string) =>
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "vitalsfix-pack-"));
-  const [{ filename }] = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", dir], { cwd: REPO, encoding: "utf8" }));
+  // --dry-run=false: under `npm publish --dry-run`, prepublishOnly runs these tests with npm_config_dry_run=true set,
+  // and npm pack would then write no file to unpack
+  const args = ["pack", "--json", "--ignore-scripts", "--dry-run=false", "--pack-destination", dir];
+  const [{ filename }] = JSON.parse(execFileSync("npm", args, { cwd: REPO, encoding: "utf8" }));
   execFileSync("tar", ["-xzf", join(dir, filename), "-C", dir]);
   pkg = join(dir, "package");
   // the published package gets its dependencies from npm install; borrow the repo's instead of downloading them

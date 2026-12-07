@@ -1,0 +1,34 @@
+name: Release
+
+# Publishes to npm when a GitHub release is published (tag vX.Y.Z matching package.json).
+# Uses npm trusted publishing (OIDC): no npm token is stored anywhere. The package's npm settings
+# trust only this repository and this workflow file.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify this run came from this repo's release workflow
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # no registry-url here: it would set a token that overrides trusted publishing
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: npm 11.5.1 or newer (needed for trusted publishing)
+        run: npm install -g npm@latest
+      - name: The release tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Release tag ${GITHUB_REF_NAME} does not match package.json version v${version}" >&2
+            exit 1
+          fi
+      - run: npm ci
+      # prepublishOnly builds and runs the tests (the end-to-end test uses the runner's Chrome) before publishing
+      - run: npm publish

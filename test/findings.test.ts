@@ -106,6 +106,21 @@ describe("checks the slow site doesn't have", () => {
     expect(report.findings).toEqual([]);
   });
 
+  it("says when unused CSS is inlined in the page instead of showing it as an address", () => {
+    const report = toReport(withAudit("unused-css-rules", {
+      type: "table",
+      items: [
+        { url: "@font-face{font-display:swap;font-family:Montserrat Variable;font-style:normal; … } …", totalBytes: 24479, wastedBytes: 22342 },
+        { url: "http://127.0.0.1:9000/styles.css", totalBytes: 9000, wastedBytes: 8000 },
+      ],
+    }));
+    const [inline, file] = report.findings[0].items;
+    expect(inline.url).toBeUndefined();
+    expect(inline.note).toMatch(/^CSS inlined in the page's <style> tag, sent again with every page: @font-face\{/);
+    expect(inline.wastedBytes).toBe(22342);
+    expect(file.url).toBe("http://127.0.0.1:9000/styles.css");
+  });
+
   it("knows web app manifests by name", () => {
     expect(isManifest("http://x/manifest.webmanifest")).toBe(true);
     expect(isManifest("http://x/site.webmanifest?v=2")).toBe(true);

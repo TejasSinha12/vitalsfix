@@ -191,6 +191,11 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
   return out;
 }
 
+/** Lighthouse's label for a <style> tag (its CSS text, e.g. "@font-face{font-display:swap;…} …"), not an address. */
+function isInlineCss(url: string): boolean {
+  return url.includes("{") && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url);
+}
+
 function itemsOf(details: unknown): FindingItem[] {
   const d = details as { type?: string; items?: unknown[] } | undefined;
   // a checklist can be the whole details (document-latency) or one entry of a list (lcp-discovery)
@@ -220,7 +225,11 @@ function itemsOf(details: unknown): FindingItem[] {
     if (row.url === "Unattributable") continue;
     const node = row.node as { type?: string; selector?: string; snippet?: string } | undefined;
     const item: FindingItem = {};
-    if (typeof row.url === "string") item.url = row.url;
+    if (typeof row.url === "string") {
+      // unused-css-rules names a <style> tag in the HTML by its first characters instead of a file address
+      if (isInlineCss(row.url)) item.note = `CSS inlined in the page's <style> tag, sent again with every page: ${row.url}`;
+      else item.url = row.url;
+    }
     // forced-reflow rows point at the function that caused it
     const source = row.source as { type?: string; url?: string; line?: number } | undefined;
     if (!item.url && source?.type === "source-location" && source.url) {

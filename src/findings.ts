@@ -159,17 +159,30 @@ function round(n: number, digits: number) {
 interface ChainNode {
   url?: string;
   isLongest?: boolean;
+  navStartToEndTime?: number;
   children?: Record<string, ChainNode>;
 }
 
-/** The longest chain of requests in a network-tree, as the URLs that wait on each other (the page itself left out). */
+/**
+ * A web app manifest (manifest.webmanifest, manifest.json, site.webmanifest). Chrome fetches it after the page, but
+ * nothing waits for it to draw, so a chain that ends in one is nothing to fix (Gatsby's starter only had that one).
+ */
+export function isManifest(url: string | undefined): boolean {
+  return !!url && /(\.webmanifest|\/manifest\.json)(\?|#|$)/i.test(url);
+}
+
+/**
+ * The longest chain of requests in a network-tree, as the URLs that wait on each other (the page itself left out).
+ * Web app manifests are skipped: when Lighthouse marks one as the longest chain, the longest of the others is used.
+ */
 function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
   const out: FindingItem[] = [];
   let level: Record<string, ChainNode> | undefined = chains;
   let depth = 0;
   while (level) {
-    const nodes: ChainNode[] = Object.values(level);
-    const next: ChainNode | undefined = nodes.find((n) => n.isLongest) ?? nodes[0];
+    const nodes: ChainNode[] = Object.values(level).filter((n) => !isManifest(n.url));
+    const next: ChainNode | undefined =
+      nodes.find((n) => n.isLongest) ?? [...nodes].sort((a, b) => (b.navStartToEndTime ?? 0) - (a.navStartToEndTime ?? 0))[0];
     if (!next) break;
     if (depth > 0 && next.url) out.push({ url: next.url });
     level = next.children && Object.keys(next.children).length ? next.children : undefined;
@@ -308,6 +321,9 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       if (audit.scoreDisplayMode === "informative" || audit.scoreDisplayMode === "notApplicable") continue;
     }
     const known = CHECKS[ref.id];
+    const items = itemsOf(audit.details);
+    // the only chain was a web app manifest (see isManifest): nothing waits on anything that matters
+    if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
     findings.push({
       check: ref.id,
@@ -316,7 +332,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       detail: audit.displayValue || undefined,
       savings,
       impact: listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score),
-      items: itemsOf(audit.details),
+      items,
     });
   }
   findings.sort((a, b) => b.impact - a.impact || Number(b.recipe !== null) - Number(a.recipe !== null));

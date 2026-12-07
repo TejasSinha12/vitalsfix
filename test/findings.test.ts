@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, HINT_RECIPES, compare, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, HINT_RECIPES, compare, isManifest, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -84,6 +84,36 @@ function withAudit(id: string, details: unknown, savings: Record<string, number>
 }
 
 describe("checks the slow site doesn't have", () => {
+  /** A network-tree like Gatsby's blog starter gave: the page, then its manifest (marked longest) and a font. */
+  function chainAudit(children: Record<string, unknown>) {
+    return withAudit("network-dependency-tree-insight", {
+      type: "list",
+      items: [{ type: "list-section", value: { type: "network-tree", longestChain: { duration: 20 }, chains: { root: { url: "http://127.0.0.1:9000/", isLongest: true, children } } } }],
+    });
+  }
+
+  it("skips the web app manifest in a request chain and shows the longest real one", () => {
+    const report = toReport(chainAudit({
+      a: { url: "http://127.0.0.1:9000/manifest.webmanifest", navStartToEndTime: 20, isLongest: true, children: {} },
+      b: { url: "http://127.0.0.1:9000/static/merriweather-latin-400.woff2", navStartToEndTime: 18, children: {} },
+      c: { url: "http://127.0.0.1:9000/favicon.ico", navStartToEndTime: 12, children: {} },
+    }));
+    expect(report.findings[0].items).toEqual([{ url: "http://127.0.0.1:9000/static/merriweather-latin-400.woff2" }]);
+  });
+
+  it("leaves out the request-chain problem when the only chain is the manifest", () => {
+    const report = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/manifest.json", navStartToEndTime: 20, isLongest: true, children: {} } }));
+    expect(report.findings).toEqual([]);
+  });
+
+  it("knows web app manifests by name", () => {
+    expect(isManifest("http://x/manifest.webmanifest")).toBe(true);
+    expect(isManifest("http://x/site.webmanifest?v=2")).toBe(true);
+    expect(isManifest("http://x/manifest.json")).toBe(true);
+    expect(isManifest("http://x/asset-manifest.json")).toBe(false);
+    expect(isManifest("http://x/app.js")).toBe(false);
+  });
+
   it("says how long each script keeps the main thread busy, leaving out time tied to no file", () => {
     // rows shaped like Lighthouse 13 bootup-time rows, with the "Unattributable" row it adds
     const result = withAudit("bootup-time", {

@@ -25,7 +25,7 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
   default, put all global CSS into every page's HTML, so unused rules are downloaded again on every page and never
   cached. Look first at font packages: `@fontsource/<font>` imports every language subset. On Gatsby's blog starter,
   `@font-face` rules were 34 KB of the 52 KB home page HTML; importing only the Latin file and removing a font the CSS
-  never used made the HTML 18 KB and LCP 150 ms sooner (see the fonts recipe).
+  never used made the HTML 18 KB and LCP 150 ms sooner ([example](../examples/gatsby-starter-blog.md)).
 
 ## By framework
 - **Next.js:** `next/dynamic` for heavy client components; `experimental.optimizePackageImports` in next.config for

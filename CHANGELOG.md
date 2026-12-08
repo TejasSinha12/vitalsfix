@@ -10,6 +10,9 @@ What changed in each version of vitalsfix. Newest first.
 - Seventh real example: [Next.js blog starter](examples/nextjs-blog-starter.md). The render-blocking recipe names
   Next.js's `inlineCss` option and the images recipe says to give `next/image` a `sizes`, both with the measured
   numbers.
+- The dev-server warning now catches SvelteKit's dev server (its pages have no `/@vite/client` tag, so it slipped
+  through), and names Astro's and Nuxt's instead of calling them "Vite". Checked on real dev and production pages of
+  each starter, saved as test fixtures.
 
 ## 0.1.0 (2026-12-07)
 

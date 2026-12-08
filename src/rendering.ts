@@ -67,6 +67,11 @@ export async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string
 const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   // React Router 7+ dev pages import the HMR runtime as a Vite module and have no /@vite/client tag
   [/virtual:react-router\/inject-hmr-runtime/, "React Router dev server (react-router dev)"],
+  // Astro, Nuxt and SvelteKit run on Vite too, but are named so the advice ("astro dev") matches the project
+  [/__astro_dev_toolbar__|\/@id\/astro\/runtime\/client\/dev-toolbar\//, "Astro dev server (astro dev)"],
+  [/["']\/_nuxt\/@vite\/client["']/, "Nuxt dev server (nuxt dev)"],
+  // SvelteKit dev pages start the app from an inline script, with no /@vite/client tag in the HTML
+  [/__sveltekit_dev\s*=|\/@sveltejs\/kit\/src\/runtime\/client\/entry\.js/, "SvelteKit dev server (vite dev)"],
   [/["'/]@vite\/client["']|["']\/@id\/__x00__/, "Vite dev server (npm run dev)"],
   // webpack (pages router, older Next.js) and Turbopack (next dev's default since Next.js 16)
   [/"buildId":"development"|\/_next\/static\/chunks\/(webpack\.js["']|[^"']*(next-devtools|hmr-client))/, "Next.js dev server (next dev)"],

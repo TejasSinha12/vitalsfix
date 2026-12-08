@@ -20,8 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: npm 11.5.1 or newer (needed for trusted publishing)
-        run: npm install -g npm@latest
+      # trusted publishing needs npm 11.5.1 or newer; stay on 11 so a new major npm can't change a release by surprise
+      - name: npm 11 (11.5.1 or newer, needed for trusted publishing)
+        run: npm install -g npm@11
       - name: The release tag matches package.json
         run: |
           version="$(node -p "require('./package.json').version")"

@@ -2,7 +2,13 @@
 
 What changed in each version of vitalsfix. Newest first.
 
-## 0.1.1 (2026-12-08)
+## 0.1.2 (2026-12-08)
+
+0.1.1 was tagged but never reached npm: its release check failed on the newest npm (see the last item). 0.1.2 has
+everything below.
+
+- The package test reads `npm pack --json` from npm 12 too (an object instead of a list), and the release workflow
+  stays on npm 11, so a new major npm version can't break a release by surprise.
 
 - New check `font-family-mismatch`: the audit reads the page's CSS and warns when a `font-family` name almost
   matches an `@font-face` name ("MontserratVariable" for "Montserrat Variable"). The browser then never loads the

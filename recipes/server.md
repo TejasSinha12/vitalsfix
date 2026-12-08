@@ -35,7 +35,11 @@ on a dev server means nothing.
 ## By framework
 - **Next.js:** make pages static where possible (no `cookies()`/`headers()`/uncached `fetch` in pages that don't need
   them); use `export const revalidate = 60` for pages that change sometimes; `loading.tsx` for streaming.
-- **Nuxt:** `routeRules` with `prerender: true` or `swr: 60`.
+- **Nuxt:** Nuxt's own server (`node .output/server/index.mjs`) sends files uncompressed. Add
+  `nitro: { compressPublicAssets: true }` so the build writes `.br` and `.gz` copies it can send, and prerender pages
+  that are the same for everyone with `routeRules: { "/": { prerender: true } }` so the HTML is compressed too: on the
+  starter, 183 KB became 62 KB and first paint went from 800 to 660 ms ([example](../examples/nuxt-starter.md)). Use
+  `swr: 60` for pages that change, and compress their HTML in front of Nuxt (most hosts and CDNs do).
 - **Astro:** static output by default; for server pages, cache with `Astro.response.headers.set("Cache-Control", ...)`.
 - **SvelteKit:** `export const prerender = true`; `setHeaders({ "cache-control": ... })` in load functions.
 - **Vite / Create React App / plain HTML:** the site is static files, so a slow response comes from the host or server config: use a

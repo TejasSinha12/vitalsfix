@@ -176,7 +176,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 | [`unused-code`](recipes/unused-code.md) | JavaScript and CSS that's sent but never used |
 | [`layout-shift`](recipes/layout-shift.md) | Content jumping while the page loads |
 | [`caching`](recipes/caching.md) | Files re-downloaded on every visit |
-| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load |
+| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load, font names that miss their `@font-face` |
 | [`main-thread`](recipes/main-thread.md) | Long JavaScript tasks, slow taps and clicks (INP), forced reflows |
 | [`dom-size`](recipes/dom-size.md) | Too many elements: long lists, hidden menus, `content-visibility` |
 | [`modern-javascript`](recipes/modern-javascript.md) | Old-browser polyfills, duplicated libraries, unminified files |

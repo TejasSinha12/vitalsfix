@@ -1,6 +1,7 @@
 # Recipe: fonts
 
-**Fixes:** `font-display-insight` (text stays invisible while web fonts download).
+**Fixes:** `font-display-insight` (text stays invisible while web fonts download) and `font-family-mismatch`
+(vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads).
 
 ## Fix
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away.
@@ -14,7 +15,9 @@
 4. **Check each font is really used.** The `font-family` name in your CSS must match the `@font-face` name exactly:
    Fontsource variable fonts are named with "Variable" and a space (`"Montserrat Variable"`), so CSS asking for
    `"MontserratVariable"` never loads the font but still ships its `@font-face` rules. In the browser console,
-   `[...document.fonts].filter(f => f.status === "loaded")` lists the fonts that actually loaded.
+   `[...document.fonts].filter(f => f.status === "loaded")` lists the fonts that actually loaded. The audit reports
+   names that differ only in spaces, dashes or case as `font-family-mismatch`. Fix the name in the CSS (keep the font)
+   or remove the `@font-face` and its import (drop the font), then look at the page: the text will change look.
 5. **Limit the jump** when the font swaps in: `size-adjust` / `ascent-override` on the fallback, or use the
    framework's font tool which does this for you.
 

@@ -1,4 +1,5 @@
 import type { LcpBreakdown, Report } from "./findings.js";
+import { fontNameFinding, fontNameProblems, pageCss } from "./fontnames.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -82,14 +83,19 @@ export function devServerOf(html: string): string | undefined {
 }
 
 /**
- * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), and
- * whether a dev server sent it.
+ * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
+ * dev server sent it, and whether a font name in its CSS misses its @font-face (see fontNameProblems).
  */
 export async function checkPageHtml(report: Report, url: string): Promise<void> {
   const html = await fetchHtml(url);
   if (html === undefined) return;
   const dev = devServerOf(html);
   if (dev) report.devServer = dev;
+  const fonts = fontNameFinding(fontNameProblems(await pageCss(html, url), html));
+  if (fonts) {
+    report.findings.push(fonts);
+    report.findings.sort((a, b) => b.impact - a.impact);
+  }
   if (!report.lcp) return;
   const inHtml = lcpInHtml(html, report.lcp);
   if (inHtml !== undefined) report.lcp.inHtml = inHtml;

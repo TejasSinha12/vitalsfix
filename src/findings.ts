@@ -36,6 +36,8 @@ export const CHECKS: Record<string, Check> = {
   "network-dependency-tree-insight": { recipe: "request-chains", problem: "Files wait on other files before they start loading" },
   "non-composited-animations": { recipe: "animations", problem: "Animations make the browser redraw the page on every frame" },
   "total-byte-weight": { recipe: "page-weight", problem: "The page downloads too much in total" },
+  // vitalsfix's own check, from the page's HTML and CSS (fontnames.ts): Lighthouse can't see a font that never loads
+  "font-family-mismatch": { recipe: "fonts", problem: "A font name in the CSS doesn't match its @font-face, so the font never loads" },
 };
 
 /** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */

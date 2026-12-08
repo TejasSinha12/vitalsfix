@@ -1,0 +1,152 @@
+import type { Finding, FindingItem } from "./findings.js";
+
+/** Names CSS can ask for that never need an @font-face: generic families and fonts every system has or picks. */
+const BUILT_IN = new Set([
+  "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace",
+  "ui-rounded", "math", "emoji", "fangsong", "-apple-system", "blinkmacsystemfont", "inherit", "initial", "unset",
+  "revert", "revert-layer", "var",
+]);
+
+/** A family name as the browser compares it: no quotes, spaces squashed, case ignored. */
+function clean(name: string): string {
+  return name.trim().replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** The same name with spaces, dashes and underscores removed: "Montserrat Variable" and "MontserratVariable" meet. */
+function squash(name: string): string {
+  return name.replace(/[\s_-]+/g, "");
+}
+
+function stripComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/** Family names declared with @font-face, as written (first spelling kept). */
+export function declaredFamilies(css: string): string[] {
+  const out = new Map<string, string>();
+  for (const block of stripComments(css).matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+    const name = /font-family\s*:\s*([^;]+)/i.exec(block[1])?.[1];
+    if (name) out.set(clean(name), name.trim().replace(/^["']|["']$/g, ""));
+  }
+  return [...out.values()];
+}
+
+/**
+ * Family names the CSS asks for: every `font-family` and `font` value outside @font-face, and custom properties whose
+ * value is a font list (`--font-sans: "Inter Variable", sans-serif`, as Tailwind and most themes write them).
+ * Generic and system names are left out.
+ */
+export function usedFamilies(css: string): string[] {
+  const text = stripComments(css).replace(/@font-face\s*\{[^}]*\}/gi, "");
+  const out = new Map<string, string>();
+  const add = (list: string) => {
+    for (const part of list.split(",")) {
+      const name = part.trim().replace(/^["']|["']$/g, "").trim();
+      if (!name || BUILT_IN.has(name.toLowerCase()) || /[(){}]/.test(name)) continue;
+      out.set(clean(name), name);
+    }
+  };
+  for (const m of text.matchAll(/(?:^|[;{\s"'])font-family\s*:\s*([^;}]+)/gi)) add(m[1].replace(/!important/i, ""));
+  // `font: 700 1rem/1.5 "Inter", sans-serif`: the family list starts after the size
+  for (const m of text.matchAll(/(?:^|[;{\s])font\s*:\s*([^;}]+)/gi)) {
+    const families = /(?:[\d.]+(?:px|r?em|%|pt|vw|vh|ch)|(?:xx?-)?(?:small|large)|medium|larger|smaller)(?:\s*\/\s*[\w.%]+)?\s+(.+)$/.exec(m[1].trim())?.[1];
+    if (families) add(families);
+  }
+  // custom properties that hold a font list (they mention a generic family or a quoted name and a comma)
+  for (const m of text.matchAll(/--[\w-]*font[\w-]*\s*:\s*([^;}]+)/gi)) {
+    if (/,/.test(m[1]) || /["']/.test(m[1])) add(m[1]);
+  }
+  return [...out.values()];
+}
+
+export interface FontNameProblems {
+  /** CSS asks for one name, the @font-face is called something almost the same: the font never loads. */
+  misspelled: { asked: string; declared: string }[];
+  /** @font-face rules no CSS on the page asks for: sent and parsed for nothing (unless another page uses them). */
+  unused: string[];
+}
+
+/**
+ * Compare the @font-face names with the names the CSS asks for. A name that only differs in spaces, dashes or case
+ * ("MontserratVariable" for "Montserrat Variable") is a typo that silently drops the font: the browser keeps the
+ * fallback and nothing warns. Found on Gatsby's blog starter, where the unused font's CSS was inlined in every page.
+ */
+export function fontNameProblems(css: string, html = ""): FontNameProblems {
+  const declared = declaredFamilies(css);
+  const used = usedFamilies(css + "\n" + inlineStyles(html));
+  const usedClean = new Set(used.map(clean));
+  const misspelled: FontNameProblems["misspelled"] = [];
+  const unused: string[] = [];
+  for (const name of declared) {
+    if (usedClean.has(clean(name))) continue;
+    const near = used.find((u) => squash(clean(u)) === squash(clean(name)));
+    if (near) misspelled.push({ asked: near, declared: name });
+    else unused.push(name);
+  }
+  return { misspelled, unused };
+}
+
+/** The style="" attributes of an HTML page, joined as CSS declarations. */
+function inlineStyles(html: string): string {
+  return [...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) => (m[1] ?? m[2]).replace(/&quot;/g, '"')).join(";\n");
+}
+
+/** The CSS in an HTML page's <style> tags. */
+export function styleTags(html: string): string {
+  return [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
+}
+
+/** Addresses of the stylesheets an HTML page links, resolved against the page address. */
+export function stylesheetLinks(html: string, pageUrl: string): string[] {
+  const out: string[] = [];
+  for (const tag of html.matchAll(/<link\b[^>]*>/gi)) {
+    const attrs = tag[0];
+    const rel = /\srel\s*=\s*["']?([^"'>]+)/i.exec(attrs)?.[1] ?? "";
+    // a preload with onload="this.rel='stylesheet'" is a stylesheet too
+    if (!/\bstylesheet\b/i.test(rel) && !(/\bpreload\b/i.test(rel) && /\sas\s*=\s*["']?style/i.test(attrs))) continue;
+    const href = /\shref\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1];
+    if (!href) continue;
+    try {
+      out.push(new URL(href.replace(/&amp;/g, "&"), pageUrl).href);
+    } catch {
+      // not an address
+    }
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * The page's own CSS: its <style> tags and the stylesheets it links from the same site (at most 15 files, each
+ * under 2 MB). Font CSS from other sites (Google Fonts) is fetched too, since it holds the @font-face rules.
+ */
+export async function pageCss(html: string, pageUrl: string, timeoutMs = 10_000): Promise<string> {
+  const parts = [styleTags(html)];
+  for (const href of stylesheetLinks(html, pageUrl).slice(0, 15)) {
+    try {
+      const res = await fetch(href, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (text.length < 2_000_000) parts.push(text);
+    } catch {
+      // a stylesheet that doesn't load is not this check's business
+    }
+  }
+  return parts.join("\n");
+}
+
+/** A finding for the font names that don't match, or undefined when they all do. */
+export function fontNameFinding(problems: FontNameProblems): Finding | undefined {
+  if (!problems.misspelled.length) return undefined;
+  const items: FindingItem[] = problems.misspelled.map(({ asked, declared }) => ({
+    note: `CSS asks for "${asked}" but the @font-face is called "${declared}", so the font never loads`,
+  }));
+  for (const name of problems.unused) items.push({ note: `@font-face "${name}" is not used by this page's CSS` });
+  return {
+    check: "font-family-mismatch",
+    recipe: "fonts",
+    problem: "A font name in the CSS doesn't match its @font-face, so the font never loads",
+    savings: {},
+    impact: 150,
+    items,
+  };
+}

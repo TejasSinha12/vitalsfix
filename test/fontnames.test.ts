@@ -1,0 +1,120 @@
+import { createServer, type Server } from "node:http";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Report } from "../src/findings.js";
+import { declaredFamilies, fontNameFinding, fontNameProblems, pageCss, stylesheetLinks, usedFamilies } from "../src/fontnames.js";
+import { checkPageHtml } from "../src/rendering.js";
+
+// the shape of Gatsby's blog starter on day 8: Fontsource names the font "Montserrat Variable", the theme asked for
+// "MontserratVariable", so the browser fell back to system fonts and nothing warned
+const GATSBY_CSS = `
+@font-face{font-family:'Montserrat Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(/static/montserrat-latin-wght-normal.woff2) format('woff2-variations')}
+@font-face{font-family:"Merriweather";font-weight:400;src:url(/static/merriweather-latin-400-normal.woff2) format("woff2")}
+:root{--fontFamily-sans:"MontserratVariable",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fontFamily-serif:"Merriweather","Georgia",Cambria,serif}
+body{font-family:var(--fontFamily-sans)}`;
+
+describe("declaredFamilies / usedFamilies", () => {
+  it("reads @font-face names with either quote", () => {
+    expect(declaredFamilies(GATSBY_CSS)).toEqual(["Montserrat Variable", "Merriweather"]);
+  });
+
+  it("reads font lists from font-family, the font shorthand and custom properties, without generic names", () => {
+    const css = `h1{font:700 2rem/1.2 "Inter Display", sans-serif} p{font-family: 'Source Serif 4' , serif !important}
+      :root{--font-mono: "JetBrains Mono", ui-monospace, monospace} /* font-family: "Commented Out" */`;
+    expect(usedFamilies(css)).toEqual(["Source Serif 4", "Inter Display", "JetBrains Mono"]);
+  });
+
+  it("ignores names inside @font-face blocks", () => {
+    expect(usedFamilies(`@font-face{font-family:"Only Declared";src:url(a.woff2)}`)).toEqual([]);
+  });
+});
+
+describe("fontNameProblems", () => {
+  it("finds a font asked for by a name that only differs in spaces", () => {
+    const problems = fontNameProblems(GATSBY_CSS);
+    expect(problems.misspelled).toEqual([{ asked: "MontserratVariable", declared: "Montserrat Variable" }]);
+    expect(problems.unused).toEqual([]);
+  });
+
+  it("is happy when every name matches, ignoring case and quotes", () => {
+    const css = `@font-face{font-family:"Inter Variable";src:url(i.woff2)} body{font-family:inter variable,sans-serif}`;
+    expect(fontNameProblems(css)).toEqual({ misspelled: [], unused: [] });
+  });
+
+  it("counts a font used only in a style attribute in the HTML", () => {
+    const css = `@font-face{font-family:"Brand Sans";src:url(b.woff2)}`;
+    expect(fontNameProblems(css, `<h1 style="font-family: &quot;Brand Sans&quot;">Hi</h1>`).unused).toEqual([]);
+    expect(fontNameProblems(css, `<h1 style="font-family: BrandSans">Hi</h1>`).misspelled).toHaveLength(1);
+  });
+
+  it("lists fonts nobody asks for, but only reports a problem when a name is misspelled", () => {
+    const css = `@font-face{font-family:"Unused Font";src:url(u.woff2)} body{font-family:Georgia,serif}`;
+    const problems = fontNameProblems(css);
+    expect(problems.unused).toEqual(["Unused Font"]);
+    // another page may use it, or JavaScript may set it: too unsure to call it a problem on its own
+    expect(fontNameFinding(problems)).toBeUndefined();
+  });
+});
+
+describe("fontNameFinding", () => {
+  it("says which name is asked for and which one exists, and points to the fonts recipe", () => {
+    const finding = fontNameFinding({ misspelled: [{ asked: "MontserratVariable", declared: "Montserrat Variable" }], unused: ["Old Font"] })!;
+    expect(finding.check).toBe("font-family-mismatch");
+    expect(finding.recipe).toBe("fonts");
+    expect(finding.items.map((i) => i.note)).toEqual([
+      'CSS asks for "MontserratVariable" but the @font-face is called "Montserrat Variable", so the font never loads',
+      '@font-face "Old Font" is not used by this page\'s CSS',
+    ]);
+  });
+});
+
+describe("stylesheetLinks", () => {
+  it("finds stylesheets and preloaded styles, resolved against the page", () => {
+    const html = `<link rel="stylesheet" href="/css/site.css"><link rel=preload as=style href="fonts.css?a=1&amp;b=2" onload="this.rel='stylesheet'">
+      <link rel="preload" as="font" href="/f.woff2"><link rel="icon" href="/favicon.ico">`;
+    expect(stylesheetLinks(html, "http://127.0.0.1:4173/blog/")).toEqual([
+      "http://127.0.0.1:4173/css/site.css",
+      "http://127.0.0.1:4173/blog/fonts.css?a=1&b=2",
+    ]);
+  });
+});
+
+describe("checking a real page", () => {
+  let server: Server;
+  let base = "";
+  const files: Record<string, [string, string]> = {
+    "/": ["text/html", `<!doctype html><html><head><link rel="stylesheet" href="/theme.css"><style>${GATSBY_CSS.split(":root")[0]}</style></head><body><h1>Blog</h1></body></html>`],
+    "/theme.css": ["text/css", ":root" + GATSBY_CSS.split(":root")[1]],
+    "/fine": ["text/html", `<!doctype html><style>@font-face{font-family:Lora;src:url(l.woff2)} body{font-family:Lora,serif}</style><h1>Fine</h1>`],
+  };
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const file = files[req.url ?? ""];
+      if (!file) return res.writeHead(404).end();
+      res.writeHead(200, { "content-type": file[0] }).end(file[1]);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  });
+  afterAll(() => server.close());
+
+  it("joins the <style> tags and linked stylesheets", async () => {
+    const css = await pageCss(files["/"][1], base + "/");
+    expect(declaredFamilies(css)).toContain("Montserrat Variable");
+    expect(usedFamilies(css)).toContain("MontserratVariable");
+  });
+
+  const blank = (): Report => ({ url: base, measuredAt: "", device: "mobile", lighthouseVersion: "13.6.0", score: 90, metrics: {}, findings: [] });
+
+  it("adds the finding to the audit when a name doesn't match", async () => {
+    const report = blank();
+    await checkPageHtml(report, base + "/");
+    expect(report.findings.map((f) => f.check)).toEqual(["font-family-mismatch"]);
+  });
+
+  it("adds nothing when the names match", async () => {
+    const report = blank();
+    await checkPageHtml(report, base + "/fine");
+    expect(report.findings).toEqual([]);
+  });
+});

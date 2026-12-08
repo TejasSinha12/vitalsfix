@@ -2,7 +2,7 @@
 
 What changed in each version of vitalsfix. Newest first.
 
-## Unreleased
+## 0.1.1 (2026-12-08)
 
 - New check `font-family-mismatch`: the audit reads the page's CSS and warns when a `font-family` name almost
   matches an `@font-face` name ("MontserratVariable" for "Montserrat Variable"). The browser then never loads the

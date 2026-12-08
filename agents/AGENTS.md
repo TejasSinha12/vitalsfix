@@ -15,4 +15,6 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    file with `--pages pages.txt`; use the same command for before and after.
 4. Stop at 90+ or when what's left needs the user's decision. Report before and after numbers and every kept change.
 
-Never change how the page looks or works, and never claim a speed-up you didn't measure.
+Never change how the page looks or works, and never claim a speed-up you didn't measure. When the only fix would
+change the look (a font the audit says never loads: fixing its name brings it in, removing it keeps today's look),
+ask the user which they want.

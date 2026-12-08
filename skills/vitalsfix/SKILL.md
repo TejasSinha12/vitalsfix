@@ -39,6 +39,10 @@ speed-up you didn't measure.
   and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.
+- Some problems can't be fixed without a visible change. **A font name that doesn't match its `@font-face`**
+  (`font-family-mismatch`) means visitors see the fallback font today: fixing the name brings in the font the CSS
+  meant to use, removing the `@font-face` and its import keeps today's look and drops dead CSS. Ask the user which
+  they want instead of choosing.
 
 ## 3. Prove it
 - Rebuild, then: `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json`

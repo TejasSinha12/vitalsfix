@@ -190,13 +190,16 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 ## Roadmap
 
 - [x] `vitalsfix init` to install the skill or rules into a project in one step
-- [ ] Publish to npm (`npx vitalsfix`)
+- [x] Publish to npm (`npx vitalsfix`)
 - [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
 - [x] Framework detection, so recipes show only the fixes for your stack
 - [x] More frameworks: React Router / Remix, Gatsby, Eleventy
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [ ] Before and after results on real open-source sites ([AstroPaper](examples/astro-paper.md): 30% less to download; [a React portfolio](examples/react-portfolio.md): score 68 → 83; [a 3D portfolio](examples/3d-portfolio.md): score 77 → 95, 22.6 MB → 2.6 MB; [the Eleventy blog starter](examples/eleventy-base-blog.md): LCP 1.05 s → 0.90 s on a post; [the Gatsby blog starter](examples/gatsby-starter-blog.md): LCP 150 ms sooner on every page, home page HTML 52 KB → 18 KB; [the React Router starter](examples/react-router-starter.md): first paint 1.5 s → 0.76 s)
+- [x] Before and after results on real open-source sites (six so far, see [Real results](#real-results))
+- [ ] More real results: Next.js, Nuxt, SvelteKit
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 

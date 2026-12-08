@@ -1,0 +1,28 @@
+# Changelog
+
+What changed in each version of vitalsfix. Newest first.
+
+## Unreleased
+
+- New check `font-family-mismatch`: the audit reads the page's CSS and warns when a `font-family` name almost
+  matches an `@font-face` name ("MontserratVariable" for "Montserrat Variable"). The browser then never loads the
+  font and nothing else warns about it.
+
+## 0.1.0 (2026-12-07)
+
+First release on npm.
+
+- **Commands:** `audit` (Lighthouse 13, median of `--runs`, phone or `--desktop`), `compare` (before and after,
+  exit code 1 when slower), `recipe` (how to fix each problem) and `init` (sets up Claude Code, Cursor or Codex).
+- **16 recipes:** images, lcp-image, render-blocking, unused-code, layout-shift, caching, fonts, request-chains,
+  third-parties, server, main-thread, dom-size, modern-javascript, page-weight, animations, client-rendering.
+- **Frameworks:** Next.js, Nuxt, Astro, SvelteKit, Gatsby, React Router / Remix, Vite with React, Vue or Svelte,
+  Create React App, Eleventy, WordPress and plain HTML are detected, and recipes show only their fixes.
+- **Several pages:** `audit url1 url2`, `--pages file` and `--sitemap url`, with a summary of problems shared by
+  several pages; `compare` takes two folders.
+- **CI:** `--budget` (exit code 1 when over), `--markdown` for GitHub job summaries and pull request comments,
+  `--json`.
+- **Hints:** where the LCP time goes and which recipe shortens it, a warning when the LCP element is drawn by
+  JavaScript, a warning when the page comes from a dev server, and a warning in `compare` when two reports were
+  measured differently.
+- **Real results:** six open-source sites measured before and after, in [`examples/`](examples/).

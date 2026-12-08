@@ -31,6 +31,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 |---|---|
 | [3D developer portfolio](examples/3d-portfolio.md) (Vite, React, three.js) | Score 77 → 95, download 22.6 MB → 2.6 MB |
 | [React portfolio](examples/react-portfolio.md) (Create React App) | Score 68 → 83 |
+| [Next.js blog starter](examples/nextjs-blog-starter.md) | First paint 905 → 649 ms on a post, 755 → 606 ms on the home page, 28 to 41 KB less |
 | [React Router starter](examples/react-router-starter.md) | First paint 1.5 s → 0.76 s; a font preload shown *not* to help |
 | [Gatsby blog starter](examples/gatsby-starter-blog.md) | Every page 150 ms sooner, home page HTML 52 KB → 18 KB |
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
@@ -196,8 +197,8 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] More frameworks: React Router / Remix, Gatsby, Eleventy
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [x] Before and after results on real open-source sites (six so far, see [Real results](#real-results))
-- [ ] More real results: Next.js, Nuxt, SvelteKit
+- [x] Before and after results on real open-source sites (seven so far, see [Real results](#real-results))
+- [ ] More real results: Nuxt, SvelteKit
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 

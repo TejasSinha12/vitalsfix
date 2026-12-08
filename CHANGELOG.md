@@ -7,6 +7,9 @@ What changed in each version of vitalsfix. Newest first.
 - New check `font-family-mismatch`: the audit reads the page's CSS and warns when a `font-family` name almost
   matches an `@font-face` name ("MontserratVariable" for "Montserrat Variable"). The browser then never loads the
   font and nothing else warns about it.
+- Seventh real example: [Next.js blog starter](examples/nextjs-blog-starter.md). The render-blocking recipe names
+  Next.js's `inlineCss` option and the images recipe says to give `next/image` a `sizes`, both with the measured
+  numbers.
 
 ## 0.1.0 (2026-12-07)
 

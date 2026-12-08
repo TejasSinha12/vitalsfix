@@ -20,6 +20,10 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 ## By framework
 - **Next.js:** its own bundles are already deferred. What blocks is usually a `<script>` or `<link>` added by hand in
   the root layout or `_document`: use `next/script` with `strategy="afterInteractive"` or `"lazyOnload"`.
+  Its own CSS files do block the first paint. `experimental: { inlineCss: true }` in `next.config` puts the CSS in the
+  HTML instead: on the blog starter, first paint went from 755 to 603 ms on the home page and 905 to 602 ms on a post,
+  for about 4 KB more per page ([example](../examples/nextjs-blog-starter.md)). Worth it for small CSS (Tailwind);
+  measure it when the CSS is big, since it is then sent with every page instead of cached.
 - **Nuxt / Astro / SvelteKit / Vite:** their own bundles are already deferred. Look for tags added by hand in
   `app.head` (nuxt.config), a layout's `<head>` (Astro), `src/app.html` (SvelteKit) or `index.html` (Vite).
 - **Create React App:** the bundle is already deferred. Look in `public/index.html` for tags added by hand, and in

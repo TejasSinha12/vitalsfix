@@ -20,7 +20,10 @@ renders it) in the code. Fix the biggest ones first.
 
 ## By framework
 - **Next.js:** use `next/image` (`<Image src=... width=... height=... />`). It makes AVIF/WebP and sizes for you.
-  Add `sizes` when the image isn't full width. For remote images, add the host to `images.remotePatterns`.
+  Add `sizes` whenever the image is wider than a phone screen, even a full-width one (`sizes="100vw"`): without it,
+  Next.js only offers 1x and 2x of the `width` you gave, so a phone downloads the 2x of `width={1300}`. On the blog
+  starter that and `next/image` for the avatars made each page 32 to 45 KB smaller
+  ([example](../examples/nextjs-blog-starter.md)). For remote images, add the host to `images.remotePatterns`.
 - **Astro:** use `<Image />` or `<Picture formats={["avif", "webp"]} />` from `astro:assets`. Images in Markdown
   and MDX get no `srcset` by default: set `image: { layout: "constrained" }` in `astro.config` so they do.
 - **SvelteKit:** use `<enhanced:img>` from `@sveltejs/enhanced-img`, which makes AVIF/WebP and sizes at build time.

@@ -1,6 +1,6 @@
 {
   "name": "vitalsfix",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Make any website fast. Your AI coding agent measures it with Lighthouse, fixes what's slow, and proves every fix with a before and after score.",
   "type": "module",
   "bin": {

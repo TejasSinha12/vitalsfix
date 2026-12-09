@@ -51,6 +51,21 @@ export const HINT_RECIPES = ["client-rendering"];
  */
 const SHOW_WHEN_LISTED = new Set(["non-composited-animations"]);
 
+/**
+ * Whether every listed animation is a cheap one: a `visibility` change (flips once, not every frame) or a `color`
+ * transition (a link's text changing color on hover: it repaints only that text, and only while the state changes).
+ * A transition is named after its property in Chrome, so "color: Unsupported CSS Property: color" is a transition;
+ * a `@keyframes` animation of color has its own name and still counts.
+ */
+export function onlyCheapAnimations(items: FindingItem[]): boolean {
+  const reasons = items.flatMap((i) => (i.note ?? "").split("; ")).filter(Boolean);
+  return reasons.length > 0 && reasons.every((reason) => {
+    const m = /^(?:([^:]+): )?Unsupported CSS Propert(?:y|ies): (.+)$/.exec(reason);
+    if (!m) return false;
+    return m[2].split(/,\s*/).every((prop) => prop === "visibility" || (prop === "color" && m[1] === "color"));
+  });
+}
+
 /** Core Web Vitals and other headline numbers, in milliseconds except CLS (unitless) and weight (bytes). */
 export interface Metrics {
   fcp?: number;
@@ -338,13 +353,14 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     // the only chain was a web app manifest (see isManifest): nothing waits on anything that matters
     if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
+    const cheap = ref.id === "non-composited-animations" && onlyCheapAnimations(items);
     findings.push({
       check: ref.id,
       recipe: known?.recipe ?? null,
       problem: known?.problem ?? audit.title,
-      detail: audit.displayValue || undefined,
+      detail: cheap ? "only color or visibility changes: cheap, fix last" : audit.displayValue || undefined,
       savings,
-      impact: listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score),
+      impact: cheap ? 10 : listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score),
       items,
     });
   }

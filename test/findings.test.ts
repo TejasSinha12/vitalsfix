@@ -179,6 +179,26 @@ describe("checks the slow site doesn't have", () => {
     }] });
   });
 
+  it("ranks color transitions and visibility changes last, as cheap", () => {
+    const animations = (reasons: { failureReason: string; animation?: string }[]) => {
+      const result = withAudit("non-composited-animations", {
+        type: "table",
+        items: [{ node: { type: "node", selector: "a.VPLink > p.text" }, subItems: { type: "subitems", items: reasons } }],
+      }, { CLS: 0 });
+      result.audits["non-composited-animations"].score = 1;
+      result.audits["non-composited-animations"].scoreDisplayMode = "informative";
+      return toReport(result).findings[0];
+    };
+    // a VitePress sidebar link fading its text color on hover
+    expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "color" }])).toMatchObject({
+      impact: 10, detail: "only color or visibility changes: cheap, fix last",
+    });
+    expect(animations([{ failureReason: "Unsupported CSS Properties: color, visibility", animation: "color" }]).impact).toBe(10);
+    // a @keyframes animation of color runs on and on, and height changes the layout: both still count
+    expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "pulse" }]).impact).toBe(200);
+    expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "color" }, { failureReason: "Unsupported CSS Property: height", animation: "grow" }]).impact).toBe(200);
+  });
+
   it("doesn't show an informative animations check with nothing listed", () => {
     const result = withAudit("non-composited-animations", { type: "table", items: [] });
     result.audits["non-composited-animations"].score = 1;

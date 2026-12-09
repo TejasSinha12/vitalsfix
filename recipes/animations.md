@@ -14,6 +14,9 @@ Search the CSS for the `@keyframes` or `transition` that animates that property 
 If the only reason is **`visibility`** (often from `transition-all` or a fade-in/out that also sets `visibility`),
 it's cheap: `visibility` flips once instead of changing every frame. Fix it only if it's a one-word change, such as
 listing `opacity` instead of `all` in the transition; otherwise move on to bigger problems.
+The same goes for a **`color` transition** ("color: Unsupported CSS Property: color"), like a link whose text fades
+to another color on hover: it repaints only that text, only while the hover lasts. The audit marks both as "cheap,
+fix last". A `@keyframes` animation of color runs all the time and is not cheap.
 
 ## Fix
 1. **Move with `transform`, not position.** `left`/`top`/`margin` → `transform: translate(...)`.

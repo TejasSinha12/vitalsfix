@@ -54,6 +54,11 @@ describe("detectFramework", () => {
     expect(framework).toEqual({ id: "eleventy", name: "Eleventy", labels: ["Eleventy", "plain HTML"] });
   });
 
+  it("finds Docusaurus and gives it the React fixes", () => {
+    const framework = detectFramework(project({ "package.json": pkg({ "@docusaurus/core": "3.10.2", "@docusaurus/preset-classic": "3.10.2", react: "^19.0.0" }) }));
+    expect(framework).toEqual({ id: "docusaurus", name: "Docusaurus", labels: ["Docusaurus", "React"] });
+  });
+
   it("finds VitePress before Vite, and gives it the Vue fixes but not the single-page app ones", () => {
     const framework = detectFramework(project({ "package.json": pkg({ vue: "^3.5.25" }, { vitepress: "2.0.0-alpha.12", vite: "7.1.10" }) }));
     expect(framework).toEqual({ id: "vitepress", name: "VitePress", labels: ["VitePress", "Vue"] });
@@ -99,6 +104,10 @@ describe("productionServe", () => {
 
   it("builds Eleventy and serves its _site folder", () => {
     expect(productionServe(frameworkById("eleventy")!)).toEqual({ command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" });
+  });
+
+  it("serves a Docusaurus build with a server that compresses, not docusaurus serve", () => {
+    expect(productionServe(frameworkById("docusaurus")!)).toEqual({ command: "npm run build && npx serve build", url: "http://localhost:3000" });
   });
 
   it("builds VitePress from the project or from its docs/ folder", () => {

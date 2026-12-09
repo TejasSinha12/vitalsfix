@@ -18,6 +18,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "sveltekit", name: "SvelteKit", packages: ["@sveltejs/kit"], labels: ["SvelteKit", "Svelte"] },
   // prerenders every page as HTML, then React takes over; React fixes (React.lazy and so on) apply too
   { id: "gatsby", name: "Gatsby", packages: ["gatsby"], labels: ["Gatsby", "React"] },
+  // a static docs site: every page is prerendered to HTML, then React takes over, like Gatsby
+  { id: "docusaurus", name: "Docusaurus", packages: ["@docusaurus/core"], labels: ["Docusaurus", "React"] },
   // React Router v7 framework mode and Remix v2, which it replaced; both server-render and are built with Vite
   { id: "react-router", name: "React Router", packages: ["@react-router/dev", "@remix-run/dev", "@remix-run/react"], labels: ["React Router", "Remix", "React"] },
   // Eleventy writes static HTML, so the plain HTML fixes apply too; checked before Vite, which some Eleventy sites use
@@ -83,6 +85,9 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   gatsby: { command: "npm run build && npx gatsby serve", url: "http://localhost:9000" },
   "react-router": { command: "npm run build && npm start", url: "http://localhost:3000" },
   eleventy: { command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" },
+  // `docusaurus serve` sends files with no compression and no cache header (checked), so its numbers look worse
+  // than any real host's; `serve` compresses
+  docusaurus: { command: "npm run build && npx serve build", url: "http://localhost:3000" },
   vitepress: { command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };

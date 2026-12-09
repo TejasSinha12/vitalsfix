@@ -55,6 +55,9 @@ on a dev server means nothing.
   `vitepress preview` sends files uncompressed (checked), so a compression problem measured there may already be
   fixed by your host (Netlify, Vercel, Cloudflare Pages and GitHub Pages compress); measure with a server that
   compresses to see the real numbers.
+- **Docusaurus:** the site is static files in `build/`, so the host decides compression and caching.
+  `docusaurus serve` sends everything uncompressed (checked: the 486 KB `main.js` went out as is), so measure with
+  `npx serve build` or your host instead.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

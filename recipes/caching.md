@@ -38,6 +38,9 @@ usually stay short or `no-cache`, so updates show right away.
 - **VitePress:** hashed files are in `/assets/` of `.vitepress/dist`: give `/assets/*` a one-year `immutable`
   header on your host. `vitepress preview` already does (checked), so a caching problem measured there means files
   outside `/assets/`, like images in `public/`, which keep their names.
+- **Docusaurus:** hashed files are in `/assets/` of `build/` (`assets/js`, `assets/css`, `assets/images`): give
+  `/assets/*` a one-year `immutable` header on your host. `docusaurus serve` sends no `Cache-Control` at all
+  (checked), so caching problems measured there may not be real. Files in `static/` keep their names.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

@@ -40,6 +40,8 @@ Common chains:
 - **VitePress:** page scripts are already preloaded with `modulepreload`. Chains come from `@import` or font URLs
   in the theme's CSS, and from components that fetch data in `onMounted`; load that data at build time with a
   data loader (`*.data.ts`) instead.
+- **Docusaurus:** on the classic starter the only chain is the HTML, then its CSS file. An `@import` in
+  `src/css/custom.css` or a Google Fonts link in `stylesheets` adds one or two more steps: self-host instead.
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.

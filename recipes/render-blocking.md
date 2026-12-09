@@ -40,6 +40,9 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - **VitePress:** its scripts are deferred modules and its CSS is one file. Blocking tags come from `head` in
   `.vitepress/config` or from `transformHead`. VitePress also links `/vp-icons.css` (the social link icons, about
   5 KB) in every page; it is small, so leave it.
+- **Docusaurus:** its scripts are deferred; the CSS is one file (`styles.<hash>.css`) with the theme and every
+  page's CSS. On the classic starter it was the only blocking file (150 to 300 ms of a 0.9 s first paint), so keep
+  `src/css/custom.css` small, and add `async` or `defer` to anything in `scripts` or `headTags` in the config.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

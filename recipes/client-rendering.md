@@ -52,6 +52,8 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
   (`document.createElement`, `innerHTML`, a template library) after load.
 - **VitePress:** every page is prerendered to HTML at build time, then Vue takes over. What sits in `<ClientOnly>`,
   or is filled in `onMounted`, is missing from that HTML: keep the hero and the first screen out of them.
+- **Docusaurus:** every page is prerendered to HTML at build time, then React takes over. What sits in
+  `<BrowserOnly>`, or only appears after a `useEffect`, is missing from that HTML: keep the first screen out of them.
 
 ## Don't
 - Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the

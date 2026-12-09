@@ -45,6 +45,9 @@
   `vitepress/theme-without-fonts` in `.vitepress/theme/index.ts` instead of `vitepress/theme`, self-host yours with
   Fontsource and set `--vp-font-family-base`. Fonts added with `head` or `transformHead` load on every page: add
   them only to pages that use them.
+- **Docusaurus:** the classic theme uses the system font, so nothing is downloaded until you add one. Self-host it
+  with Fontsource (import it in a file listed in `clientModules`) instead of a Google Fonts link in `stylesheets`, and
+  set `--ifm-font-family-base` in `src/css/custom.css`.
 
 ## Don't
 - Don't drop a font format the build itself uses. Social preview images made with Satori / `@vercel/og` (Open Graph

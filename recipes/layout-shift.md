@@ -24,6 +24,9 @@ The audit names the elements that moved or caused movement. The usual causes:
 - **WordPress:** images in post content get sizes from WordPress; check images in the theme, sliders, ads and
   embeds, and reserve space for them with `aspect-ratio` or `min-height`.
 - **Markdown / CMS content:** add sizes in the renderer, or set `aspect-ratio` in CSS for content images.
+- **Docusaurus:** give the navbar logo a size in `docusaurus.config.js`
+  (`navbar: { logo: { src: 'img/logo.svg', width: 32, height: 32 } }`); without it every page lists the logo as an
+  image with no size.
 
 ## Check
 Re-audit. CLS should be under 0.1 and the culprits gone.

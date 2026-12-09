@@ -40,6 +40,9 @@ asking is make them load later and lighter, without changing what they do.
 - **VitePress:** add the script with `head` in `.vitepress/config`, as
   `['script', { async: '', src: 'https://...' }]`, so it doesn't block the page; for scripts only some pages need,
   add them in `transformHead` for those pages only.
+- **Docusaurus:** add scripts with `scripts: [{ src, async: true }]` in `docusaurus.config.js`, and use
+  `@docusaurus/plugin-google-gtag` or `plugin-google-tag-manager` (in the classic preset) instead of pasting the
+  snippet.
 
 ## Don't
 - Don't delete tracking, ads or consent code without the user's OK.

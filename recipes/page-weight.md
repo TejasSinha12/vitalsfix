@@ -61,6 +61,10 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   `rel="prefetch"` links: each one downloads a file while the page loads. On a real VitePress site, removing four
   prefetched images (two never shown, two already on the page) and lazy-loading the team avatars took the home page
   from 234 KB to 187 KB and LCP from 2.7 s to 2.2 s.
+- **Docusaurus:** blog `authors.yml` with `image_url: https://github.com/<name>.png` downloads the full-size GitHub
+  photo for a small circle: add `?size=96`. On the classic starter that took a blog post from 633 KB to 361 KB (one
+  photo was 283 KB). Images in Markdown are copied as they are: converting the starter's 1500 px, 94 KB JPEG banner
+  to a 1000 px WebP (20 KB) took the post to 283 KB.
 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.

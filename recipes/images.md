@@ -46,6 +46,9 @@ renders it) in the code. Fix the biggest ones first.
 - **React Router / Remix:** there is no image component. The app is built with Vite, so `vite-imagetools`
   (`import hero from "./hero.jpg?w=800;1600&format=avif;webp&as=picture"`) or the `<picture>` markup above works.
 - **WordPress:** an image optimisation plugin, or serve WebP through the CDN.
+- **Docusaurus:** Markdown images already get `width`, `height` and `loading="lazy"` (checked), so only their files
+  need work: convert them to WebP or AVIF at the width they are shown. For author photos from GitHub, add
+  `?size=96` to `image_url` in `authors.yml` (283 KB -> 19 KB for one photo on the starter).
 
 ## Don't
 - Don't delete or replace images the design needs. Make them smaller, not different.

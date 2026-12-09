@@ -47,6 +47,9 @@ The audit names the LCP element and lists which of these failed:
   VitePress site it changed nothing (LCP 2.6 s before and after). What did help: fewer files requested while the
   page loads (no `rel="prefetch"` in `transformHead`, `loading="lazy"` on images below the fold): LCP 2.7 s -> 2.2 s.
   A light and a dark hero are two `<img>` tags, and both are downloaded.
+- **Docusaurus:** images in Markdown get `loading="lazy"` automatically (checked), which is wrong for an image at the
+  top of a page. Write that one as JSX in MDX:
+  `<img src={require('./hero.webp').default} width="1000" height="334" fetchPriority="high" alt="..." />`.
 
 ## Don't
 - Don't put `fetchpriority="high"` on many images: only the one LCP element.

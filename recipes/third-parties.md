@@ -37,6 +37,9 @@ asking is make them load later and lighter, without changing what they do.
   own tracking.
 - **Plain HTML / Vite / Create React App:** move the snippet (`index.html`, or `public/index.html` in CRA) to the end of `<body>` with `async`, or load it inside
   `requestIdleCallback(() => { ... })`.
+- **VitePress:** add the script with `head` in `.vitepress/config`, as
+  `['script', { async: '', src: 'https://...' }]`, so it doesn't block the page; for scripts only some pages need,
+  add them in `transformHead` for those pages only.
 
 ## Don't
 - Don't delete tracking, ads or consent code without the user's OK.

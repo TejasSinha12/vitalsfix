@@ -61,6 +61,14 @@ describe("recipeFor", () => {
     expect(recipeFor(read("dom-size"), frameworkById("gatsby")!, "dom-size")).toContain("**React / Next.js:**");
   });
 
+  it("gives VitePress its own and the Vue fixes, not the single-page app ones", () => {
+    const lcp = recipeFor(read("lcp-image"), frameworkById("vitepress")!, "lcp-image");
+    expect(lcp).toContain("**VitePress:**");
+    expect(lcp).not.toContain("client-rendered React or Vue (SPA)");
+    expect(recipeFor(read("main-thread"), frameworkById("vitepress")!, "main-thread")).toContain("defineAsyncComponent");
+    expect(recipeFor(read("third-parties"), frameworkById("vitepress")!, "third-parties")).not.toContain("index.html");
+  });
+
   it("shows bullets that aren't for any framework to every framework", () => {
     for (const id of FRAMEWORK_IDS) expect(recipeFor(read("layout-shift"), frameworkById(id)!, "layout-shift"), id).toContain("Markdown / CMS content");
   });

@@ -51,6 +51,10 @@ on a dev server means nothing.
   slow data (return the promise and render it with `<Await>`), set `Cache-Control` with the route's `headers`
   export, and list static routes in `prerender` in react-router.config.ts.
 - **WordPress:** a page cache plugin, PHP 8+, and an object cache (Redis) for slow database queries.
+- **VitePress:** the site is static files in `.vitepress/dist`, so the host decides compression and caching.
+  `vitepress preview` sends files uncompressed (checked), so a compression problem measured there may already be
+  fixed by your host (Netlify, Vercel, Cloudflare Pages and GitHub Pages compress); measure with a server that
+  compresses to see the real numbers.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

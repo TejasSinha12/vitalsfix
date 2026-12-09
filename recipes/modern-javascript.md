@@ -45,6 +45,8 @@ bundler handles it).
   own copy of a library WordPress already has (a second jQuery), and for the same library loaded by two plugins.
 - **Plain HTML:** use the `.min.js` / `.min.css` builds of libraries, and their modern (ES module) builds where they
   have one.
+- **VitePress:** set Vite options under `vite` in `.vitepress/config` (`vite: { build: { target } }`); the default
+  target is already modern. Old-browser code usually comes from a dependency of a theme component.
 
 ## Don't
 - Don't drop support for browsers the user's visitors use. If unsure, ask, or keep a legacy build.

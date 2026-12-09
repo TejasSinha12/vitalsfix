@@ -54,6 +54,11 @@ describe("detectFramework", () => {
     expect(framework).toEqual({ id: "eleventy", name: "Eleventy", labels: ["Eleventy", "plain HTML"] });
   });
 
+  it("finds VitePress before Vite, and gives it the Vue fixes but not the single-page app ones", () => {
+    const framework = detectFramework(project({ "package.json": pkg({ vue: "^3.5.25" }, { vitepress: "2.0.0-alpha.12", vite: "7.1.10" }) }));
+    expect(framework).toEqual({ id: "vitepress", name: "VitePress", labels: ["VitePress", "Vue"] });
+  });
+
   it("finds WordPress sites and themes", () => {
     expect(detectFramework(project({ "wp-config.php": "<?php" }))!.id).toBe("wordpress");
     expect(detectFramework(project({ "style.css": "/* Theme Name: x */", "functions.php": "<?php" }))!.id).toBe("wordpress");
@@ -94,6 +99,13 @@ describe("productionServe", () => {
 
   it("builds Eleventy and serves its _site folder", () => {
     expect(productionServe(frameworkById("eleventy")!)).toEqual({ command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" });
+  });
+
+  it("builds VitePress from the project or from its docs/ folder", () => {
+    const vitepress = frameworkById("vitepress")!;
+    expect(productionServe(vitepress)).toEqual({ command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" });
+    expect(productionServe(vitepress, project({ ".vitepress/config.ts": "export default {}" }))?.command).toBe("npx vitepress build && npx vitepress preview");
+    expect(productionServe(vitepress, project({ "docs/.vitepress/config.ts": "export default {}" }))?.command).toBe("npx vitepress build docs && npx vitepress preview docs");
   });
 
   it("serves plain HTML as files and leaves WordPress to its own server", () => {

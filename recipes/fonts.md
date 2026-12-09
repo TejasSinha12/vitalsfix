@@ -41,6 +41,10 @@
   linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
 - **Plain HTML / Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with
   Fontsource.
+- **VitePress:** the default theme bundles Inter and preloads it. To use another font, import
+  `vitepress/theme-without-fonts` in `.vitepress/theme/index.ts` instead of `vitepress/theme`, self-host yours with
+  Fontsource and set `--vp-font-family-base`. Fonts added with `head` or `transformHead` load on every page: add
+  them only to pages that use them.
 
 ## Don't
 - Don't drop a font format the build itself uses. Social preview images made with Satori / `@vercel/og` (Open Graph

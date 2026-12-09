@@ -31,7 +31,7 @@ speed-up you didn't measure.
 - The audit lists problems biggest first, each with a recipe. Read the recipe before changing anything:
   `npx vitalsfix recipe <name>`
   Run it from the project folder: it detects the framework and shows only its fixes. If it guesses wrong, add
-  `--framework <next|nuxt|astro|sveltekit|gatsby|react-router|vite|cra|eleventy|wordpress|html>`, or `--all` to see
+  `--framework <next|nuxt|astro|sveltekit|gatsby|react-router|vitepress|vite|cra|eleventy|wordpress|html>`, or `--all` to see
   every framework.
 - If LCP is the problem, the audit also says where the LCP time goes (server, waiting to start, downloading,
   drawing) and which recipe shortens the longest part. Start there.

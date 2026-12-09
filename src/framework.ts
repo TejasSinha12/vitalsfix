@@ -22,6 +22,9 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "react-router", name: "React Router", packages: ["@react-router/dev", "@remix-run/dev", "@remix-run/react"], labels: ["React Router", "Remix", "React"] },
   // Eleventy writes static HTML, so the plain HTML fixes apply too; checked before Vite, which some Eleventy sites use
   { id: "eleventy", name: "Eleventy", packages: ["@11ty/eleventy"], labels: ["Eleventy", "plain HTML"] },
+  // a static docs site: every page is prerendered to HTML at build time, then Vue takes over. Not given the Vite
+  // labels, whose bullets are written for single-page apps that draw everything with JavaScript
+  { id: "vitepress", name: "VitePress", packages: ["vitepress"], labels: ["VitePress", "Vue"] },
   { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
   // a client-rendered React app like a Vite one, so the React fixes apply; builds to build/, not dist/
   { id: "cra", name: "Create React App", packages: ["react-scripts"], labels: ["Create React App", "React"] },
@@ -80,13 +83,20 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   gatsby: { command: "npm run build && npx gatsby serve", url: "http://localhost:9000" },
   "react-router": { command: "npm run build && npm start", url: "http://localhost:3000" },
   eleventy: { command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" },
+  vitepress: { command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 
 /**
  * The command that builds and serves a production version of the project, and the page to measure. Dev servers are
  * slow on purpose, so measuring one gives meaningless numbers. Null for WordPress, which runs on its own server.
+ * Given the project folder, a VitePress site kept in docs/ (where `vitepress init` suggests) is built from there.
  */
-export function productionServe(framework: Framework): { command: string; url: string } | null {
-  return PRODUCTION[framework.id] ?? null;
+export function productionServe(framework: Framework, dir?: string): { command: string; url: string } | null {
+  const serve = PRODUCTION[framework.id];
+  if (!serve) return null;
+  if (framework.id === "vitepress" && dir && !existsSync(join(dir, ".vitepress")) && existsSync(join(dir, "docs", ".vitepress"))) {
+    return { ...serve, command: "npx vitepress build docs && npx vitepress preview docs" };
+  }
+  return serve;
 }

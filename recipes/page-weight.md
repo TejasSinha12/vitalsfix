@@ -50,6 +50,11 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   turn off plugins that add scripts and styles to every page.
 - **Plain HTML:** convert images with `npx sharp-cli` or Squoosh, add `width`/`height` and `loading="lazy"` below the
   fold, and use `<video>` instead of GIFs.
+- **VitePress:** images in `public/` are copied as they are; images linked from Markdown with a relative path are
+  hashed but not compressed, so convert them before committing. Check `transformHead` and `head` for
+  `rel="prefetch"` links: each one downloads a file while the page loads. On a real VitePress site, removing four
+  prefetched images (two never shown, two already on the page) and lazy-loading the team avatars took the home page
+  from 234 KB to 187 KB and LCP from 2.7 s to 2.2 s.
 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.

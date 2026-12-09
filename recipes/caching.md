@@ -35,6 +35,9 @@ usually stay short or `no-cache`, so updates show right away.
   `?ver=` query change URL on update, so they can be cached long.
 - **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it
   (`styles.v2.css`) and cache for a year.
+- **VitePress:** hashed files are in `/assets/` of `.vitepress/dist`: give `/assets/*` a one-year `immutable`
+  header on your host. `vitepress preview` already does (checked), so a caching problem measured there means files
+  outside `/assets/`, like images in `public/`, which keep their names.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

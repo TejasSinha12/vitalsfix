@@ -37,6 +37,9 @@ Common chains:
 - **React Router / Remix:** route files are already preloaded with `modulepreload`. A chain usually means data comes
   from a `clientLoader` (HTML, then JavaScript, then the data): fetch it in `loader` so it arrives with the HTML.
 - **Plain HTML / WordPress:** look for `@import` in the theme's CSS and for `<script>` tags that inject more scripts.
+- **VitePress:** page scripts are already preloaded with `modulepreload`. Chains come from `@import` or font URLs
+  in the theme's CSS, and from components that fetch data in `onMounted`; load that data at build time with a
+  data loader (`*.data.ts`) instead.
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.

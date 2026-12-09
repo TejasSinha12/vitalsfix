@@ -278,7 +278,7 @@ async function initCommand(args: string[]) {
   const steps = await init(project, ROOT, { ...targets, globalSkills: values.global ? join(homedir(), ".claude", "skills") : undefined });
   for (const step of steps) console.log(`  ${step.result.padEnd(9)} ${step.file}  (${step.what})`);
   const framework = detectFramework(project);
-  const serve = framework && productionServe(framework);
+  const serve = framework && productionServe(framework, project);
   console.log("");
   if (framework) console.log(`Framework: ${framework.name}. Recipes will show its fixes.`);
   else console.log("No framework found in this folder. Add --framework <id> to audit and recipe if you use one.");

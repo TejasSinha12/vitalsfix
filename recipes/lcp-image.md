@@ -42,6 +42,11 @@ The audit names the LCP element and lists which of these failed:
   bandwidth. On a real Create React App site it lowered the score from 85 to 79-81 (LCP 2.9 s -> 3.2 s), and the
   "drawing" part of the LCP time went to 90%. Only keep a preload if a 3-run compare shows it helps; the lasting fix
   is putting the hero in the static HTML (prerendering).
+- **VitePress:** the home page's `hero.image` is in the prerendered HTML, so it is found early. Extra attributes in
+  its frontmatter reach the `<img>` (`fetchpriority: high` under `image:` or `light:` / `dark:`), but on a real
+  VitePress site it changed nothing (LCP 2.6 s before and after). What did help: fewer files requested while the
+  page loads (no `rel="prefetch"` in `transformHead`, `loading="lazy"` on images below the fold): LCP 2.7 s -> 2.2 s.
+  A light and a dark hero are two `<img>` tags, and both are downloaded.
 
 ## Don't
 - Don't put `fetchpriority="high"` on many images: only the one LCP element.

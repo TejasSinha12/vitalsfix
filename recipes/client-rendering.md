@@ -50,6 +50,8 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
   block renders it with JavaScript; use a core Cover or Image block for the first screen instead.
 - **Plain HTML:** write the first screen into the HTML file itself instead of building it with JavaScript
   (`document.createElement`, `innerHTML`, a template library) after load.
+- **VitePress:** every page is prerendered to HTML at build time, then Vue takes over. What sits in `<ClientOnly>`,
+  or is filled in `onMounted`, is missing from that HTML: keep the hero and the first screen out of them.
 
 ## Don't
 - Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the

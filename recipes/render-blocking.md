@@ -37,6 +37,9 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - **React Router / Remix:** its `<Scripts />` are deferred modules. Each stylesheet in a `links` export blocks while
   its route shows, so keep the root's CSS small and import page CSS in the route that uses it.
 - **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head.
+- **VitePress:** its scripts are deferred modules and its CSS is one file. Blocking tags come from `head` in
+  `.vitepress/config` or from `transformHead`. VitePress also links `/vp-icons.css` (the social link icons, about
+  5 KB) in every page; it is small, so leave it.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

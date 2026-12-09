@@ -35,6 +35,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Nuxt starter](examples/nuxt-starter.md) | Page weight 183 KB → 62 KB, first paint 800 → 660 ms |
 | [React Router starter](examples/react-router-starter.md) | First paint 1.5 s → 0.76 s; a font preload shown *not* to help |
 | [Gatsby blog starter](examples/gatsby-starter-blog.md) | Every page 150 ms sooner, home page HTML 52 KB → 18 KB |
+| [Vite PWA docs](examples/vitepress-docs.md) (VitePress) | Score 97 → 99, LCP 2.7 s → 2.2 s, 47 KB less |
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
 

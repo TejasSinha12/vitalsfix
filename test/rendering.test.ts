@@ -127,7 +127,8 @@ describe("devServerOf", () => {
 
   // real pages saved from each framework's starter: next dev / next start (Next.js 16.5, Turbopack),
   // react-router dev / react-router-serve (React Router 8.5, Vite 8), gatsby develop / gatsby build (Gatsby 5.14),
-  // astro dev / astro preview (Astro 7.4), nuxt dev / nuxt build (Nuxt 4.7), vite dev / vite preview (SvelteKit 3.2)
+  // astro dev / astro preview (Astro 7.4), nuxt dev / nuxt build (Nuxt 4.7), vite dev / vite preview (SvelteKit 3.2),
+  // docusaurus start / docusaurus build (Docusaurus 3.10)
   const page = (name: string) => readFileSync(new URL(`./fixtures/dev-servers/${name}.html`, import.meta.url), "utf8");
 
   it("knows real dev server pages from Next.js, React Router and Gatsby", () => {
@@ -143,8 +144,12 @@ describe("devServerOf", () => {
     expect(devServerOf(page("sveltekit-dev"))).toMatch(/^SvelteKit/);
   });
 
+  it("knows a real Docusaurus dev server page, which has no live-reload tag in its HTML", () => {
+    expect(devServerOf(page("docusaurus-dev"))).toMatch(/^Docusaurus/);
+  });
+
   it("leaves the same starters' production builds alone", () => {
-    for (const name of ["next-production", "react-router-production", "gatsby-production", "astro-production", "nuxt-production", "sveltekit-production"]) expect(devServerOf(page(name)), name).toBeUndefined();
+    for (const name of ["next-production", "react-router-production", "gatsby-production", "astro-production", "nuxt-production", "sveltekit-production", "docusaurus-production"]) expect(devServerOf(page(name)), name).toBeUndefined();
   });
 
   it("leaves production builds alone", () => {

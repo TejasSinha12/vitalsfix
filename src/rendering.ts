@@ -77,6 +77,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   // webpack (pages router, older Next.js) and Turbopack (next dev's default since Next.js 16)
   [/"buildId":"development"|\/_next\/static\/chunks\/(webpack\.js["']|[^"']*(next-devtools|hmr-client))/, "Next.js dev server (next dev)"],
   [/<meta name="note" content="environment=development"|\/socket\.io\/socket\.io\.js["']/, "Gatsby dev server (gatsby develop)"],
+  // Docusaurus's dev pages load unhashed bundles from the root; its builds load /assets/js/runtime~main.<hash>.js
+  [/["']\/runtime~main\.js["']/, "Docusaurus dev server (docusaurus start)"],
   [/\/static\/js\/bundle\.js["']/, "Create React App dev server (npm start)"],
   [/webpack-dev-server/, "webpack dev server"],
   [/\/\.11ty\/reload-client\.js/, "Eleventy dev server (--serve)"],

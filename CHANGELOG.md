@@ -2,6 +2,10 @@
 
 What changed in each version of vitalsfix. Newest first.
 
+## Unreleased
+
+- The npm package now includes this changelog, so `npm` users can see what changed without opening GitHub.
+
 ## 0.1.2 (2026-12-08)
 
 0.1.1 was tagged but never reached npm: its release check failed on the newest npm (see the last item). 0.1.2 has

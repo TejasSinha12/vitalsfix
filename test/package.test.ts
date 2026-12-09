@@ -32,7 +32,7 @@ describe("the npm package", () => {
   it("ships the CLI, every recipe, the skill and the agent rules, and no tests or sources", () => {
     const recipes = readdirSync(join(pkg, "recipes")).map((f) => f.replace(/\.md$/, ""));
     for (const name of new Set([...Object.values(CHECKS).map((c) => c.recipe), ...HINT_RECIPES])) expect(recipes).toContain(name);
-    for (const file of ["dist/cli.js", "skills/vitalsfix/SKILL.md", "agents/AGENTS.md", "agents/cursor/vitalsfix.mdc", "README.md", "LICENSE"]) {
+    for (const file of ["dist/cli.js", "skills/vitalsfix/SKILL.md", "agents/AGENTS.md", "agents/cursor/vitalsfix.mdc", "README.md", "CHANGELOG.md", "LICENSE"]) {
       expect(existsSync(join(pkg, file)), file).toBe(true);
     }
     for (const left of ["test", "src", "examples", ".github", "tsconfig.json"]) expect(existsSync(join(pkg, left)), left).toBe(false);

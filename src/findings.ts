@@ -38,6 +38,8 @@ export const CHECKS: Record<string, Check> = {
   "total-byte-weight": { recipe: "page-weight", problem: "The page downloads too much in total" },
   // vitalsfix's own check, from the page's HTML and CSS (fontnames.ts): Lighthouse can't see a font that never loads
   "font-family-mismatch": { recipe: "fonts", problem: "A font name in the CSS doesn't match its @font-face, so the font never loads" },
+  // vitalsfix's own check, from the page's HTML and the measured requests (prefetch.ts): Lighthouse doesn't flag them
+  "early-prefetch": { recipe: "page-weight", problem: "Files for later pages are prefetched while this page is still loading" },
 };
 
 /** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */

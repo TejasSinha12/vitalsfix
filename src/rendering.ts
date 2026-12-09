@@ -1,5 +1,6 @@
 import type { LcpBreakdown, Report } from "./findings.js";
 import { fontNameFinding, fontNameProblems, pageCss } from "./fontnames.js";
+import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -89,16 +90,18 @@ export function devServerOf(html: string): string | undefined {
 
 /**
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
- * dev server sent it, and whether a font name in its CSS misses its @font-face (see fontNameProblems).
+ * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), and which of its
+ * prefetch links were downloaded while the page loaded (see prefetchFinding; needs the measured requests).
  */
-export async function checkPageHtml(report: Report, url: string): Promise<void> {
+export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = []): Promise<void> {
   const html = await fetchHtml(url);
   if (html === undefined) return;
   const dev = devServerOf(html);
   if (dev) report.devServer = dev;
-  const fonts = fontNameFinding(fontNameProblems(await pageCss(html, url), html));
-  if (fonts) {
-    report.findings.push(fonts);
+  const found = [fontNameFinding(fontNameProblems(await pageCss(html, url), html)), prefetchFinding(prefetchLinks(html, url), requests)];
+  for (const finding of found) {
+    if (!finding) continue;
+    report.findings.push(finding);
     report.findings.sort((a, b) => b.impact - a.impact);
   }
   if (!report.lcp) return;

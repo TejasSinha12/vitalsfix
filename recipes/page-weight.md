@@ -1,6 +1,7 @@
 # Recipe: page-weight
 
-**Fixes:** `total-byte-weight` (the page downloads too much in total).
+**Fixes:** `total-byte-weight` (the page downloads too much in total) and `early-prefetch` (files for later pages
+are prefetched while this page is still loading).
 Lighthouse adds up every file the page downloads. Over about 2.6 MB the check starts failing; the typical page is
 about 4 MB. A heavy page is slow on phones and costs visitors mobile data, even when each file looks fine by itself.
 
@@ -32,6 +33,11 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 6. **Split JavaScript** so each page loads only its own code, and remove libraries you don't need. Load a 3D canvas
    with a lazy `import()` so three.js doesn't hold up the text on the first screen.
 7. **Turn on compression** (Brotli or gzip) for HTML, CSS, JS, JSON and SVG: `vitalsfix recipe server`.
+8. **Remove `<link rel="prefetch">` tags that start during the page load** (`early-prefetch`). A prefetch in the
+   HTML downloads at once and shares the connection with the page's own files. Delete the ones for files no page
+   shows, and the ones for files this page already loads (they are downloaded twice). Keep a prefetch only for the
+   page most visitors open next, and add it after load instead (framework link prefetching on hover or in view does
+   this). On a real VitePress site, removing four prefetched images (12 KB) moved LCP from 2.3 s to 2.0 s.
 
 ## By framework
 - **Next.js:** `next/image` resizes and serves AVIF/WebP; `next/font` subsets and self-hosts fonts. Check

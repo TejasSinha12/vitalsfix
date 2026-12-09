@@ -4,6 +4,17 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- **VitePress and Docusaurus** are detected. Every recipe has fixes for both, `init` prints how to build and serve
+  them for measuring, and VitePress gets the Vue fixes instead of single-page app advice. Docusaurus is served with
+  `npx serve build`, because `docusaurus serve` sends files with no compression or caching.
+- New check `early-prefetch`: lists files that `<link rel="prefetch">` downloads while the page is still loading,
+  and says when the page downloads one of them twice. Found on a real VitePress site, where removing four of them
+  moved LCP from 2.3 s to 2.0 s.
+- Color transitions (a link changing color on hover) and visibility-only animations are ranked last and marked
+  "cheap, fix last".
+- The dev-server warning now catches Docusaurus's dev server, checked on real pages.
+- Ninth and tenth real examples: [Vite PWA docs](examples/vitepress-docs.md) (VitePress, home page 97 to 99, LCP
+  2.7 s to 2.2 s) and the [Docusaurus starter](examples/docusaurus-starter.md) (blog post 633 KB to 283 KB).
 - The npm package now includes this changelog, so `npm` users can see what changed without opening GitHub.
 
 ## 0.1.2 (2026-12-08)

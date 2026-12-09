@@ -47,8 +47,8 @@ Real runs on popular open-source projects, phone settings, measured before and a
 1. **Measure** a production build with Lighthouse 13, three runs for a stable number.
 2. **Rank** what's slow, biggest win first, in plain words, with the exact elements and files.
 3. **Fix** one problem at a time. Each problem links to a recipe. vitalsfix detects your framework (Next.js, Nuxt,
-   Astro, SvelteKit, Gatsby, React Router / Remix, Vite with React or Vue, Create React App, Eleventy, WordPress,
-   plain HTML) and shows only the fixes for it.
+   Astro, SvelteKit, Gatsby, React Router / Remix, Vite with React or Vue, Create React App, Eleventy, VitePress,
+   Docusaurus, WordPress, plain HTML) and shows only the fixes for it.
 4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
 
 ## Use it with your AI agent
@@ -188,7 +188,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 | [`third-parties`](recipes/third-parties.md) | Analytics, tag managers, chat and embeds: load later, facades, Partytown |
 | [`request-chains`](recipes/request-chains.md) | Files that wait on other files: `@import`, loader scripts, late fonts, preconnect |
 | [`animations`](recipes/animations.md) | Janky animations: use `transform` and `opacity` instead of size and position |
-| [`page-weight`](recipes/page-weight.md) | A page that downloads too much in total: what to cut first, 3D models |
+| [`page-weight`](recipes/page-weight.md) | A page that downloads too much in total: what to cut first, 3D models, prefetch links that start too early |
 | [`client-rendering`](recipes/client-rendering.md) | The main content only appears after JavaScript runs (single-page apps): prerendering, lazy-loading the rest |
 
 ## Roadmap
@@ -197,10 +197,10 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] Publish to npm (`npx vitalsfix`)
 - [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
 - [x] Framework detection, so recipes show only the fixes for your stack
-- [x] More frameworks: React Router / Remix, Gatsby, Eleventy
+- [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, Docusaurus
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [x] Before and after results on real open-source sites (eight so far, see [Real results](#real-results))
+- [x] Before and after results on real open-source sites (ten so far, see [Real results](#real-results))
 - [ ] More real results: SvelteKit, and bigger real-world sites
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

@@ -37,6 +37,9 @@ speed-up you didn't measure.
   drawing) and which recipe shortens the longest part. Start there.
 - If it says the LCP element is **not in the HTML the server sends**, JavaScript draws it (a single-page app). Image
   and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first.
+- **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already
+  loads (it downloads them twice). Keep a prefetch for the next page only if `compare` shows it doesn't slow this one.
+  Problems the audit marks "cheap, fix last" (a link's hover color) come after everything else.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.
 - Some problems can't be fixed without a visible change. **A font name that doesn't match its `@font-face`**

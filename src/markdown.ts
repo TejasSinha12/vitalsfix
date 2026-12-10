@@ -1,7 +1,7 @@
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, type Comparison, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
-import { formatBytes, formatMs, isNoise } from "./report.js";
+import { formatBytes, formatMs, isNoise, unsteadyLines } from "./report.js";
 
 /**
  * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
@@ -47,6 +47,8 @@ export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   if (report.devServer) lines.push(`⚠️ Measured on a ${report.devServer}: these numbers don't count. Measure a production build.`, "");
   lines.push(`| ${METRICS.map(([, l]) => l).join(" | ")} |`, `|${METRICS.map(() => "---").join("|")}|`);
   lines.push(`| ${METRICS.map(([k]) => value(k, report.metrics[k])).join(" | ")} |`, "");
+  const unsteady = unsteadyLines(report);
+  if (unsteady.length) lines.push(`⚠️ ${unsteady.map((l) => l.trim()).join(" ")}`, "");
   lines.push(...budgetLines(misses));
   if (!report.findings.length) {
     lines.push("Nothing slow found.", "");
@@ -95,7 +97,7 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
   const diff = c.scoreAfter - c.scoreBefore;
   const lines = [`### ${title}`, "", `**Score ${c.scoreBefore} → ${scoreBadge(c.scoreAfter)}** (${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff})`, ""];
   if (c.mismatches?.length) {
-    lines.push("⚠️ These reports were not measured the same way, so the change may not come from the fix:", "", ...c.mismatches.map((m) => `- ${m}`), "");
+    lines.push("⚠️ Careful, the change may not come from the fix:", "", ...c.mismatches.map((m) => `- ${m}`), "");
   }
   lines.push("| Metric | Before | After | Change |", "|---|---|---|---|");
   for (const m of c.metrics) {

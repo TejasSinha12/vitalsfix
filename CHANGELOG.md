@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- With `--runs 3` or more, the audit warns when the runs disagreed a lot on first paint or LCP (the slowest at least
+  40% and 300 ms slower), and `compare` says a change that size can be noise. On a SvelteKit blog post, 5 runs of the
+  same build gave a first paint of 753 ms in some and 1.4 s in others. Reports save the lowest and
+  highest values as `runs`.
 - On a dev server's page the audit no longer says the LCP element "is not in the HTML": VitePress's dev server sends
   an empty page and draws everything with JavaScript, while its build has the text in the HTML. Found on a real
   VitePress dev page, where the audit pointed at the client-rendering recipe by mistake.

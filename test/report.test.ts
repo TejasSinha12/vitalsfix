@@ -127,7 +127,7 @@ describe("itemLines", () => {
 describe("compare of reports measured differently", () => {
   it("warns before showing the numbers", () => {
     const text = printed({ ...base, device: "desktop" }, (after) => printComparison(compare(base, after)));
-    expect(text).toContain("not measured the same way");
+    expect(text).toContain("Careful, the change may not come from your fix:");
     expect(text).toContain("measured as mobile before and desktop after");
   });
 });

@@ -68,13 +68,18 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
   }
 }
 
-/**
- * Measure a page several times and keep the run with the median score. Single Lighthouse runs vary by a few
- * points, so comparing before and after on one run each can call a real improvement a regression.
- */
-export async function measureMedian(url: string, runs: number, options: RunOptions = {}): Promise<LighthouseResult> {
+/** Measure a page `runs` times (at least once) and return every result, in the order they ran. */
+export async function measureRuns(url: string, runs: number, options: RunOptions = {}): Promise<LighthouseResult[]> {
   const results: LighthouseResult[] = [];
   for (let i = 0; i < Math.max(1, runs); i++) results.push(await measure(url, options));
-  results.sort((a, b) => (a.categories.performance.score ?? 0) - (b.categories.performance.score ?? 0));
-  return results[Math.floor(results.length / 2)];
+  return results;
+}
+
+/**
+ * The run with the median performance score. Single Lighthouse runs vary by a few points, so comparing before and
+ * after on one run each can call a real improvement a regression.
+ */
+export function medianRun(results: LighthouseResult[]): LighthouseResult {
+  const sorted = [...results].sort((a, b) => (a.categories.performance.score ?? 0) - (b.categories.performance.score ?? 0));
+  return sorted[Math.floor(sorted.length / 2)];
 }

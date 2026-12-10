@@ -5,10 +5,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
-import { compare, toReport, type Report } from "./findings.js";
+import { compare, runSpreadOf, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
-import { measureMedian } from "./lighthouse.js";
+import { measureRuns, medianRun } from "./lighthouse.js";
 import { recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml } from "./rendering.js";
@@ -113,8 +113,11 @@ async function audit(args: string[]) {
   for (const [i, url] of urls.entries()) {
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
     if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
-    const lhr = await measureMedian(url, runs, { desktop: values.desktop });
+    const results = await measureRuns(url, runs, { desktop: values.desktop });
+    const lhr = medianRun(results);
     const report = toReport(lhr, device);
+    const spread = runSpreadOf(results);
+    if (spread) report.runs = spread;
     if (framework) report.framework = framework.name;
     await checkPageHtml(report, url, requestsOf(lhr));
     reports.push(report);

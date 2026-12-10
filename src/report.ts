@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import { CHECKS, type Comparison, type FindingItem, type Report } from "./findings.js";
+import { CHECKS, unsteadyMetrics, type Comparison, type FindingItem, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -99,6 +99,21 @@ export function sharesMayMislead(report: Report) {
   return real > 0 && report.metrics.lcp > real * 3;
 }
 
+/**
+ * A warning when the runs of this report disagreed a lot on first paint or LCP (see unsteadyMetrics): the median can
+ * then move by that much between two reports with nothing changed.
+ */
+export function unsteadyLines(report: Report): string[] {
+  const unsteady = unsteadyMetrics(report);
+  if (!unsteady.length) return [];
+  const what = unsteady.map((u) => `${u.metric === "fcp" ? "first paint" : "LCP"} ${formatMs(u.min)} to ${formatMs(u.max)}`).join(", ");
+  return [
+    `  The ${report.runs!.count} runs disagreed: ${what}. Lighthouse simulates a slow phone from the real load on`,
+    `  this machine, so how busy the machine is can move it. Compare only with a report measured right before or`,
+    `  after this one, with more runs (--runs 5).`,
+  ];
+}
+
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
@@ -110,6 +125,7 @@ export function printReport(report: Report) {
   for (const [key, label] of Object.entries(LABELS)) {
     lines.push(`  ${label.padEnd(20)} ${metricText(key, report.metrics[key as keyof typeof report.metrics])}`);
   }
+  for (const line of unsteadyLines(report)) lines.push(yellow(line));
   if (report.lcp) {
     const lcp = report.lcp;
     const top = lcp.phases.find((p) => p.phase === lcp.biggest)!;
@@ -193,7 +209,7 @@ export function printComparison(c: Comparison) {
   const arrow = diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
   lines.push(`Score ${scoreColor(c.scoreBefore)(c.scoreBefore)} -> ${bold(scoreColor(c.scoreAfter)(c.scoreAfter))} ${arrow}`);
   if (c.mismatches?.length) {
-    lines.push(yellow("These reports were not measured the same way, so the change may not come from your fix:"));
+    lines.push(yellow("Careful, the change may not come from your fix:"));
     for (const m of c.mismatches) lines.push(yellow(`  - ${m}`));
   }
   lines.push("");

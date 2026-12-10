@@ -146,7 +146,41 @@ export interface Report {
   devServer?: string;
   /** Where the LCP time goes (left out when Lighthouse found no LCP element). */
   lcp?: LcpBreakdown;
+  /** With several runs: how many, and the lowest and highest first paint and LCP among them. */
+  runs?: RunSpread;
   findings: Finding[];
+}
+
+export interface RunSpread {
+  count: number;
+  fcp?: [min: number, max: number];
+  lcp?: [min: number, max: number];
+}
+
+/** The lowest and highest first paint and LCP over several runs of the same page (undefined for one run). */
+export function runSpreadOf(results: LighthouseResult[]): RunSpread | undefined {
+  if (results.length < 2) return undefined;
+  const out: RunSpread = { count: results.length };
+  for (const key of ["fcp", "lcp"] as const) {
+    const values = results.map((r) => metricsOf(r)[key]).filter((v): v is number => v !== undefined);
+    if (values.length) out[key] = [Math.min(...values), Math.max(...values)];
+  }
+  return out;
+}
+
+/**
+ * Metrics whose runs disagreed a lot: the slowest run at least 40% and 300 ms slower than the fastest. Lighthouse
+ * simulates a slow phone from the real load on this machine, so a font that the real load happened to fetch before
+ * the first paint can add half a second to some runs and not others (seen on a SvelteKit blog post: 753 ms in some of
+ * 5 runs of the same build, 1.4 s in others). A median of such runs can move that much between two reports with no fix made.
+ */
+export function unsteadyMetrics(report: Report): { metric: "fcp" | "lcp"; min: number; max: number }[] {
+  const out: { metric: "fcp" | "lcp"; min: number; max: number }[] = [];
+  for (const metric of ["fcp", "lcp"] as const) {
+    const range = report.runs?.[metric];
+    if (range && range[1] >= range[0] * 1.4 && range[1] - range[0] >= 300) out.push({ metric, min: range[0], max: range[1] });
+  }
+  return out;
 }
 
 const METRIC_IDS: Record<keyof Metrics, string> = {
@@ -421,7 +455,17 @@ export function mismatchesOf(before: Report, after: Report): string[] {
   for (const [when, r] of [["before", before], ["after", after]] as const) {
     if (r.devServer) out.push(`the ${when} report was measured on a ${r.devServer}`);
   }
+  for (const [when, r] of [["before", before], ["after", after]] as const) {
+    for (const u of unsteadyMetrics(r)) {
+      out.push(`the ${when} report's ${r.runs!.count} runs disagreed on ${u.metric === "fcp" ? "first paint" : "LCP"} (${spreadText(u.min, u.max)}), so a change that size can be noise`);
+    }
+  }
   return out;
+}
+
+function spreadText(min: number, max: number) {
+  const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`);
+  return `${ms(min)} to ${ms(max)}`;
 }
 
 /** Score noise between two Lighthouse runs of an unchanged page is usually within a few points. */

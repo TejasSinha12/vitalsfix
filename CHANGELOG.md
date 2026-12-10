@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The "LCP time goes to" hint warns when its shares can't be trusted. They come from the real page load on your
+  machine, but the score's LCP is simulated on a slow phone network. On the slow test site the real LCP was 75 ms and
+  the simulated one 12.2 s: the shares said "mostly drawing" while the biggest problem was a 4 MB image download.
 - **VitePress and Docusaurus** are detected. Every recipe has fixes for both, `init` prints how to build and serve
   them for measuring, and VitePress gets the Vue fixes instead of single-page app advice. Docusaurus is served with
   `npx serve build`, because `docusaurus serve` sends files with no compression or caching.

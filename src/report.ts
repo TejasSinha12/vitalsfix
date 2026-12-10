@@ -82,6 +82,23 @@ function changeText(metric: string, change: number) {
   return (change > 0 ? "+" : "-") + (metric === "weight" ? formatBytes(Math.abs(change)) : formatMs(Math.abs(change)));
 }
 
+/** The LCP time of the real (unthrottled) page load, from the breakdown's phases. */
+function realLoadMs(lcp: NonNullable<Report["lcp"]>) {
+  return lcp.phases.reduce((sum, p) => sum + p.ms, 0);
+}
+
+/**
+ * Lighthouse's LCP breakdown is measured on the real page load, but the LCP metric (and the score) is simulated on a
+ * slow phone and network. On a fast local server the real load can be 30 times quicker (365 ms vs 12.2 s on the slow
+ * test site), and then the shares mostly show drawing even when the simulated time goes to downloading a big image.
+ * True when the simulated LCP is more than 3 times the real one, so the longest phase is only a hint.
+ */
+export function sharesMayMislead(report: Report) {
+  if (!report.lcp || report.metrics.lcp === undefined) return false;
+  const real = realLoadMs(report.lcp);
+  return real > 0 && report.metrics.lcp > real * 3;
+}
+
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
@@ -105,9 +122,15 @@ export function printReport(report: Report) {
       if (lcpIsSlow(report) && recipe !== "client-rendering") lines.push(dim(`                       put it in the HTML (prerender or server-render): vitalsfix recipe client-rendering`));
     }
     lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
+    const real = realLoadMs(lcp);
     // only point at a fix when LCP is slow: a fast page still has a longest phase, but nothing to fix there
-    if (lcpIsSlow(report)) lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${recipe}`));
-    else lines.push(dim(`                       LCP is already good (under ${formatMs(GOOD_LCP)})`));
+    if (!lcpIsSlow(report)) lines.push(dim(`                       LCP is already good (under ${formatMs(GOOD_LCP)})`));
+    else if (sharesMayMislead(report)) {
+      lines.push(yellow(`                       these shares come from the real load on this machine (LCP ${formatMs(real)}), but the score's LCP`));
+      lines.push(yellow(`                       (${formatMs(report.metrics.lcp)}) is simulated on a slow phone network, where waiting for and downloading files`));
+      lines.push(yellow(`                       take far longer. The slow part there may be different: start with the biggest problems below.`));
+      lines.push(dim(`                       on this machine mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${recipe}`));
+    } else lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${recipe}`));
   }
   lines.push("");
   if (!report.findings.length) {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { formatBytes, isNoise, itemLines, itemText, printComparison, printReport, problemName } from "../src/report.js";
+import { formatBytes, isNoise, itemLines, itemText, printComparison, printReport, problemName, sharesMayMislead } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -40,8 +40,21 @@ describe("printReport", () => {
   });
 
   it("names the recipe for the longest phase when LCP is slow", () => {
-    const text = printed({ ...base, score: 60, metrics: { lcp: 4200 } });
+    const slowPhases = lcp.phases.map((p) => ({ ...p, ms: p.ms * 4 }));
+    const text = printed({ ...base, score: 60, metrics: { lcp: 4200 }, lcp: { ...lcp, phases: slowPhases } });
     expect(text).toContain("mostly drawing (Element render delay): vitalsfix recipe render-blocking");
+    expect(text).not.toContain("simulated");
+  });
+
+  it("says the shares may mislead when the simulated LCP is far slower than the real load", () => {
+    const report = { ...base, score: 40, metrics: { lcp: 12_154 } };
+    expect(sharesMayMislead(report)).toBe(true);
+    const text = printed(report);
+    expect(text).toContain("real load on this machine (LCP 800 ms)");
+    expect(text).toContain("(12.2 s) is simulated on a slow phone network");
+    expect(text).toContain("on this machine mostly drawing (Element render delay): vitalsfix recipe render-blocking");
+    expect(sharesMayMislead({ ...base, metrics: { lcp: 2400 } })).toBe(false);
+    expect(sharesMayMislead({ ...base, lcp: undefined })).toBe(false);
   });
 
   it("says thing, not things, for one finding", () => {

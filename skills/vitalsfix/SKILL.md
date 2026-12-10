@@ -34,7 +34,8 @@ speed-up you didn't measure.
   `--framework <next|nuxt|astro|sveltekit|gatsby|docusaurus|react-router|vitepress|vite|cra|eleventy|wordpress|html>`, or `--all` to see
   every framework.
 - If LCP is the problem, the audit also says where the LCP time goes (server, waiting to start, downloading,
-  drawing) and which recipe shortens the longest part. Start there.
+  drawing) and which recipe shortens the longest part. Start there, unless it warns that the shares come from the
+  real load on this machine and the simulated LCP is far slower: then start with the biggest problems in the list.
 - If it says the LCP element is **not in the HTML the server sends**, JavaScript draws it (a single-page app). Image
   and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first.
 - **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already

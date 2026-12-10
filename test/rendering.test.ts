@@ -148,8 +148,13 @@ describe("devServerOf", () => {
     expect(devServerOf(page("docusaurus-dev"))).toMatch(/^Docusaurus/);
   });
 
+  it("knows real VitePress 1.6 and 2.0 alpha dev server pages by name", () => {
+    expect(devServerOf(page("vitepress-dev"))).toBe("VitePress dev server (vitepress dev)");
+    expect(devServerOf(page("vitepress2-dev"))).toBe("VitePress dev server (vitepress dev)");
+  });
+
   it("leaves the same starters' production builds alone", () => {
-    for (const name of ["next-production", "react-router-production", "gatsby-production", "astro-production", "nuxt-production", "sveltekit-production", "docusaurus-production"]) expect(devServerOf(page(name)), name).toBeUndefined();
+    for (const name of ["vitepress-production", "next-production", "react-router-production", "gatsby-production", "astro-production", "nuxt-production", "sveltekit-production", "docusaurus-production"]) expect(devServerOf(page(name)), name).toBeUndefined();
   });
 
   it("leaves production builds alone", () => {

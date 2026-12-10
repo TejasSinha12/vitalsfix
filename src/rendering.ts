@@ -73,6 +73,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/["']\/_nuxt\/@vite\/client["']/, "Nuxt dev server (nuxt dev)"],
   // SvelteKit dev pages start the app from an inline script, with no /@vite/client tag in the HTML
   [/__sveltekit_dev\s*=|\/@sveltejs\/kit\/src\/runtime\/client\/entry\.js/, "SvelteKit dev server (vite dev)"],
+  // VitePress dev pages are an empty <div id="app"> filled by its client entry (1.6 and 2.0 alpha alike)
+  [/\/vitepress\/dist\/client\/app\/index\.js["']/, "VitePress dev server (vitepress dev)"],
   [/["'/]@vite\/client["']|["']\/@id\/__x00__/, "Vite dev server (npm run dev)"],
   // webpack (pages router, older Next.js) and Turbopack (next dev's default since Next.js 16)
   [/"buildId":"development"|\/_next\/static\/chunks\/(webpack\.js["']|[^"']*(next-devtools|hmr-client))/, "Next.js dev server (next dev)"],

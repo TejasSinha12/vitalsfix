@@ -14,6 +14,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    slower, start with the biggest problems in the list instead.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat.
+   If it says the runs disagreed, the change can be noise: measure before and after again, one right after the
+   other, with `--runs 5`.
    For several pages, give `audit` all of them with `--out .vitalsfix/before` (a folder), fix the problems found
    on several pages first (they're in the shared layout), and `compare` the two folders. To pick pages from the
    build's sitemap use `--sitemap <url>/sitemap.xml --limit 5` (measured on the local server), or list paths in a

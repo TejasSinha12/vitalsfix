@@ -55,6 +55,9 @@ speed-up you didn't measure.
 - If it helped (or held steady while removing real bytes), keep it, copy after.json over before.json, and go to the
   next problem.
 - Lighthouse varies by a few points between runs. Don't chase a 1 to 2 point change.
+- If the audit or `compare` says **the runs disagreed** (first paint or LCP far apart between runs), a change that
+  size can be noise. Before believing it, keep a copy of the old build (or `git stash` the change), serve both, and
+  measure before and after again one right after the other with `--runs 5`.
 
 ## 4. Stop and report
 Stop when the score is 90+ or the remaining problems need decisions only the user can make (removing a third-party

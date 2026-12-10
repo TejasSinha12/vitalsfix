@@ -26,6 +26,12 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   measure it when the CSS is big, since it is then sent with every page instead of cached.
 - **Nuxt / Astro / SvelteKit / Vite:** their own bundles are already deferred. Look for tags added by hand in
   `app.head` (nuxt.config), a layout's `<head>` (Astro), `src/app.html` (SvelteKit) or `index.html` (Vite).
+- **SvelteKit:** stylesheets in `static/` linked from `<svelte:head>` are not bundled or hashed: each one blocks
+  the page and can't be cached for long. Move them to `src/lib/` and `import '$lib/.../file.css'` in
+  `+layout.svelte`, so Vite makes one hashed file in `/_app/immutable/`. On a SvelteKit blog starter with 12 such
+  files, first paint went from 1680 to 753 ms on the blog list and from 1533 to 1365 ms on the home page
+  (5 runs each). Then the main image became the slow part (fix it next, see `vitalsfix recipe images`)
+  ([example](../examples/sveltekit-blog-starter.md)).
 - **Create React App:** the bundle is already deferred. Look in `public/index.html` for tags added by hand, and in
   `src/*.css` for `@import url(https://fonts.googleapis.com/...)`, which blocks the page until Google answers:
   self-host the font instead (see `vitalsfix recipe fonts`).

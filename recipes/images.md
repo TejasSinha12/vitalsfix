@@ -27,6 +27,11 @@ renders it) in the code. Fix the biggest ones first.
 - **Astro:** use `<Image />` or `<Picture formats={["avif", "webp"]} />` from `astro:assets`. Images in Markdown
   and MDX get no `srcset` by default: set `image: { layout: "constrained" }` in `astro.config` so they do.
 - **SvelteKit:** use `<enhanced:img>` from `@sveltejs/enhanced-img`, which makes AVIF/WebP and sizes at build time.
+  The images must be imported, so move them from `static/` to `src/lib/`. For paths that come from Markdown
+  frontmatter, import them all with `import.meta.glob('/src/lib/images/*.jpg', { eager: true, import: 'default',
+  query: { enhanced: true, w: '1344;1008;672;480' } })` and look the path up, and give the tag a `sizes` (e.g.
+  `"(min-width: 42rem) 42rem, 100vw"`). On a SvelteKit blog starter with 1920 px photos: blog list 427 KB to 139 KB,
+  LCP 3.2 s to 2.1 s; post 287 KB to 199 KB, LCP 3.0 s to 2.4 s ([example](../examples/sveltekit-blog-starter.md)).
 - **Nuxt:** use `<NuxtImg>` / `<NuxtPicture>` from `@nuxt/image`.
 - **Vite / React / Vue / plain HTML:** convert the files themselves and use `<picture>`:
   ```html

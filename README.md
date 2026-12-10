@@ -37,6 +37,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Gatsby blog starter](examples/gatsby-starter-blog.md) | Every page 150 ms sooner, home page HTML 52 KB → 18 KB |
 | [Vite PWA docs](examples/vitepress-docs.md) (VitePress) | Score 97 → 99, LCP 2.7 s → 2.2 s, 47 KB less |
 | [Docusaurus starter](examples/docusaurus-starter.md) | Blog post 633 KB → 283 KB (author photos and banner) |
+| [SvelteKit blog starter](examples/sveltekit-blog-starter.md) | Post 95 → 97, LCP 2.9 s → 2.4 s; blog list 432 KB → 139 KB |
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
 
@@ -200,7 +201,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, Docusaurus
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [x] Before and after results on real open-source sites (ten so far, see [Real results](#real-results))
+- [x] Before and after results on real open-source sites (eleven so far, see [Real results](#real-results))
 - [ ] More real results: SvelteKit, and bigger real-world sites
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

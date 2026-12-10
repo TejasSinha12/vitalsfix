@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Eleventh real example: [SvelteKit blog starter](examples/sveltekit-blog-starter.md). The render-blocking recipe
+  tells SvelteKit sites to import their CSS instead of linking it from `static/` (blog list first paint 1680 to
+  753 ms), and the images recipe shows `<enhanced:img>` with image paths from frontmatter (blog list 427 to 139 KB).
 - Fixed: the audit said the LCP element was "not in the HTML" on prerendered pages in two cases, found on a real
   SvelteKit blog: an image whose long address Lighthouse shortens with "…", and text that runs into a tag
   (`<strong>hydration</strong>.`).

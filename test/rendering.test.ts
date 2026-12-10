@@ -101,6 +101,17 @@ describe("checkPageHtml against a real server", () => {
     expect(report.lcp!.inHtml).toBe(false);
   });
 
+  it("doesn't judge the LCP element by a dev server's HTML, which the build doesn't share", async () => {
+    // a real VitePress dev page: an empty <div id="app">, while `vitepress build` puts the heading in the HTML
+    const devPage = readFileSync(new URL("./fixtures/dev-servers/vitepress-dev.html", import.meta.url), "utf8");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(devPage, { headers: { "content-type": "text/html" } }));
+    const report = reportWith({ snippet: '<h1 id="getting-started" tabindex="-1">', text: "Getting started with the demo site" });
+    await checkPageHtml(report, "http://localhost:5173/guide");
+    expect(report.devServer).toMatch(/^VitePress/);
+    expect(report.lcp!.inHtml).toBeUndefined();
+    vi.restoreAllMocks();
+  });
+
   it("doesn't call the slow test site a dev server", async () => {
     const report = reportWith({});
     await checkPageHtml(report, base + "/");

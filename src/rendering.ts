@@ -108,7 +108,8 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     report.findings.push(finding);
     report.findings.sort((a, b) => b.impact - a.impact);
   }
-  if (!report.lcp) return;
+  // a dev server's HTML says nothing about the build's: VitePress's dev page is an empty shell, its build is not
+  if (!report.lcp || dev) return;
   const inHtml = lcpInHtml(html, report.lcp);
   if (inHtml !== undefined) report.lcp.inHtml = inHtml;
 }

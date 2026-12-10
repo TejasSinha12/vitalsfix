@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- On a dev server's page the audit no longer says the LCP element "is not in the HTML": VitePress's dev server sends
+  an empty page and draws everything with JavaScript, while its build has the text in the HTML. Found on a real
+  VitePress dev page, where the audit pointed at the client-rendering recipe by mistake.
 - The dev-server warning names VitePress's dev server (it was called "Vite dev server"), checked on real VitePress
   1.6 and 2.0 alpha dev pages.
 - The "LCP time goes to" hint warns when its shares can't be trusted. They come from the real page load on your

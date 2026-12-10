@@ -20,9 +20,13 @@ export function textOf(html: string): string {
     .toLowerCase();
 }
 
-/** The path part of an image address in an LCP snippet, e.g. "/static/media/hero.4f2a.png". */
+/**
+ * The path part of an image address in an LCP snippet, e.g. "/static/media/hero.4f2a.png". Lighthouse shortens long
+ * addresses with "…" ("/_app/immutable/assets/jefferson-santos-fCEJGBzAkrU-u…"): then only the part before it is
+ * returned, which is still found in the HTML.
+ */
 function imagePath(snippet: string): string | undefined {
-  const src = /\ssrc="([^"]+)"/.exec(snippet)?.[1];
+  const src = /\ssrc="([^"]+)"/.exec(snippet)?.[1]?.split("…")[0];
   if (!src || src.startsWith("data:")) return undefined;
   try {
     return new URL(src, "http://x").pathname;
@@ -44,7 +48,10 @@ export function lcpInHtml(html: string, lcp: Pick<LcpBreakdown, "snippet" | "tex
   }
   const words = lcp.text?.replace(/…$/, "").replace(/\s+/g, " ").trim().toLowerCase();
   if (!words || words.length < 8) return undefined;
-  return textOf(html).includes(words.slice(0, 60));
+  // compared without spaces: a tag turns "<strong>hydration</strong>." into "hydration ." in textOf, while
+  // Lighthouse reads "hydration."; VitePress adds a zero-width space after headings
+  const squash = (text: string) => text.replace(/[\s\u200b]+/g, "");
+  return squash(textOf(html)).includes(squash(words).slice(0, 50));
 }
 
 /**

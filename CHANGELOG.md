@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: the audit said the LCP element was "not in the HTML" on prerendered pages in two cases, found on a real
+  SvelteKit blog: an image whose long address Lighthouse shortens with "…", and text that runs into a tag
+  (`<strong>hydration</strong>.`).
 - With `--runs 3` or more, the audit warns when the runs disagreed a lot on first paint or LCP (the slowest at least
   40% and 300 ms slower), and `compare` says a change that size can be noise. On a SvelteKit blog post, 5 runs of the
   same build gave a first paint of 753 ms in some and 1.4 s in others. Reports save the lowest and

@@ -29,6 +29,20 @@ describe("lcpInHtml", () => {
     expect(lcpInHtml(SPA, lcp)).toBe(false);
   });
 
+  it("finds text next to a tag, as Lighthouse reads it (a real SvelteKit README home page)", () => {
+    const lcp = { snippet: "<li>", text: "⚡️ Super fast static site generation with hydration. Every route is compiled dow…" };
+    const html = "<ul><li>⚡️ <strong>Super fast static site generation with hydration</strong>. Every route is compiled down to static HTML</li></ul>";
+    expect(lcpInHtml(html, lcp)).toBe(true);
+    expect(lcpInHtml(SPA, lcp)).toBe(false);
+  });
+
+  it("finds an image whose address Lighthouse shortened with an ellipsis", () => {
+    const lcp = { snippet: '<img src="http://127.0.0.1:4301/_app/immutable/assets/jefferson-santos-fCEJGBzAkrU-u…" alt="" fetchpriority="high">' };
+    const html = '<picture><source srcset="/_app/immutable/assets/jefferson-santos-fCEJGBzAkrU-unsplash.Bx.avif 672w"><img src="/_app/immutable/assets/jefferson-santos-fCEJGBzAkrU-unsplash.D4cBBBos.jpg" alt=""></picture>';
+    expect(lcpInHtml(html, lcp)).toBe(true);
+    expect(lcpInHtml(SPA, lcp)).toBe(false);
+  });
+
   it("ignores text that only appears inside a script, like a JSON blob for hydration", () => {
     const lcp = { snippet: "<h1>", text: "Welcome to my portfolio site" };
     expect(lcpInHtml(`${SPA}<script>window.__DATA__={"title":"Welcome to my portfolio site"}</script>`, lcp)).toBe(false);

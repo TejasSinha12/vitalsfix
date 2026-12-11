@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { pageAddress } from "./address.js";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { compare, runSpreadOf, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
@@ -91,11 +92,9 @@ async function audit(args: string[]) {
   });
   if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
   const quiet = values.json || values.markdown;
-  const urls = await pagesToAudit(positionals, values);
+  const urls = await pagesToAudit(positionals.map(address), { ...values, sitemap: values.sitemap && address(values.sitemap) });
   if (!urls.length) throw new UsageError("Give the page to measure, e.g. vitalsfix audit http://localhost:3000");
-  for (const url of urls) {
-    if (!/^https?:\/\//.test(url)) throw new UsageError(`"${url}" is not a web address. Start it with http:// or https://`);
-  }
+  for (const url of urls) address(url);
   const runs = values.runs ? Number(values.runs) : 1;
   if (!Number.isInteger(runs) || runs < 1 || runs > 9) throw new UsageError("--runs takes a number from 1 to 9");
   if (values.out && urls.length > 1 && /\.json$/i.test(values.out)) {
@@ -173,7 +172,6 @@ async function pagesToAudit(positionals: string[], values: { pages?: string; sit
     }
   }
   if (values.sitemap) {
-    if (!/^https?:\/\//.test(values.sitemap)) throw new UsageError(`--sitemap takes the sitemap's address, e.g. http://localhost:4321/sitemap.xml`);
     const found = await sitemapPages(values.sitemap);
     const picked = samplePages(found, limit);
     console.error(`Sitemap: ${found.length} page${found.length === 1 ? "" : "s"}, auditing ${picked.length}${picked.length < found.length ? " spread over the site's sections (change with --limit)" : ""}`);
@@ -188,6 +186,15 @@ async function savePages(reports: Report[], slugs: string[], out?: string) {
   for (const folder of folders) {
     await mkdir(folder, { recursive: true });
     for (const [i, report] of reports.entries()) await writeFile(join(folder, slugs[i] + ".json"), JSON.stringify(report, null, 2) + "\n");
+  }
+}
+
+/** A page address from the command line ("localhost:3000" becomes http://localhost:3000), or a usage error. */
+function address(text: string): string {
+  try {
+    return pageAddress(text);
+  } catch (error) {
+    throw new UsageError((error as Error).message);
   }
 }
 

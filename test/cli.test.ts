@@ -75,9 +75,10 @@ describe("vitalsfix audit arguments", () => {
   });
 
   it("checks every address before measuring", () => {
-    const { out, code } = run(["audit", "http://127.0.0.1:9/", "localhost:3000"], tmpdir());
+    const { out, code } = run(["audit", "http://127.0.0.1:9/", "report.json"], tmpdir());
     expect(code).toBe(2);
-    expect(out).toContain('"localhost:3000" is not a web address');
+    expect(out).toContain('"report.json" is not a web address');
+    expect(out).not.toContain("Measuring");
   });
 
   it("takes JSON or Markdown, not both", () => {
@@ -93,5 +94,15 @@ describe("vitalsfix audit arguments", () => {
     expect(run(["audit", "--pages", "pages.txt"], dir).out).toContain('"/" in the pages file is a path');
     expect(run(["audit", "--pages", "missing.txt"], dir).out).toContain("Could not read the pages file missing.txt");
     expect(run(["audit", "http://127.0.0.1:9/", "--limit", "3"], dir).out).toContain("--limit is for --sitemap");
+  });
+});
+
+describe("vitalsfix audit addresses", () => {
+  it("explains an address with no http:// that isn't a local server", () => {
+    const dir = mkdtempSync(join(tmpdir(), "vitalsfix-cli-"));
+    dirs.push(dir);
+    const { out, code } = run(["audit", "example.com"], dir);
+    expect(code).toBe(2);
+    expect(out).toContain('"example.com" needs http:// or https:// in front, e.g. https://example.com');
   });
 });

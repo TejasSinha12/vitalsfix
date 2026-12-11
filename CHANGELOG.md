@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `audit localhost:4321` works: a local address with no `http://` (as many dev and preview servers print it) gets
+  `http://` added, and `:3000` means `http://localhost:3000`. For other sites the error shows how to write the
+  address (`https://example.com`) instead of only saying it is wrong.
 - Eleventh real example: [SvelteKit blog starter](examples/sveltekit-blog-starter.md). The render-blocking recipe
   tells SvelteKit sites to import their CSS instead of linking it from `static/` (blog list first paint 1680 to
   753 ms), and the images recipe shows `<enhanced:img>` with image paths from frontmatter (blog list 427 to 139 KB).

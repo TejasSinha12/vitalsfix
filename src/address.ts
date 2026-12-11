@@ -18,3 +18,35 @@ export function pageAddress(text: string): string {
       : `"${text}" is not a web address. Start it with http:// or https://, e.g. http://localhost:3000`,
   );
 }
+
+/**
+ * Whether the page answers before Chrome starts, so a server that isn't running gives a plain message instead of
+ * Lighthouse's "Chrome prevented page load with an interstitial". Returns the problem in plain words (`down` when no
+ * server is listening at all), or undefined when the page answered (or was only slow: then Lighthouse gets its own,
+ * longer try).
+ */
+export async function pageProblem(url: string, timeoutMs = 15_000): Promise<{ message: string; down?: boolean } | undefined> {
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(timeoutMs) });
+  } catch (error) {
+    const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+    const code = cause?.code ?? "";
+    // browsers refuse a short list of ports (6000, 6665-6669, 5060...); Node's fetch uses the same list
+    if (cause?.message === "bad port") {
+      return { message: `Browsers refuse to open port ${new URL(url).port}, so Chrome can't load ${url}. Serve the site on another port, e.g. 3000.` };
+    }
+    if (code === "ECONNREFUSED") return { message: `Nothing is answering at ${url}. Is the server running, on this port?`, down: true };
+    if (code === "ENOTFOUND" || code === "EAI_AGAIN") return { message: `The host in ${url} was not found. Check the address.` };
+    if (code.startsWith("CERT_") || code.includes("SELF_SIGNED") || code.includes("TLS")) {
+      return { message: `${url} has a certificate the browser won't trust (${code}). Use http:// for a local server.` };
+    }
+    return undefined;
+  }
+  await res.body?.cancel();
+  if (res.status >= 400) {
+    const reason = res.statusText ? ` ${res.statusText}` : "";
+    return { message: `${url} answered ${res.status}${reason}, so there is no page to measure. Check the address.` };
+  }
+  return undefined;
+}

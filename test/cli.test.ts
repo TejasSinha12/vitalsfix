@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -104,5 +106,20 @@ describe("vitalsfix audit addresses", () => {
     const { out, code } = run(["audit", "example.com"], dir);
     expect(code).toBe(2);
     expect(out).toContain('"example.com" needs http:// or https:// in front, e.g. https://example.com');
+  });
+
+  it("gives the command to start the production build when nothing answers on a local port", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vitalsfix-cli-"));
+    dirs.push(dir);
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ dependencies: { astro: "5" } }));
+    const closed = createServer();
+    await new Promise<void>((done) => closed.listen(0, "127.0.0.1", done));
+    const port = (closed.address() as AddressInfo).port;
+    await new Promise((done) => closed.close(done));
+    const { out, code } = run(["audit", `127.0.0.1:${port}`], dir);
+    expect(code).toBe(2);
+    expect(out).toContain(`Nothing is answering at http://127.0.0.1:${port}. Is the server running, on this port?`);
+    expect(out).toContain("Start the Astro production build first (not the dev server):\n  npm run build && npx astro preview");
+    expect(out).not.toContain("Measuring");
   });
 });

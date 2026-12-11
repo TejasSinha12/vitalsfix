@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Before Chrome starts, the audit checks that the page answers. When no server is running it says so and prints
+  the command that starts your framework's production build (it used to fail with Lighthouse's "Chrome prevented
+  page load with an interstitial"). A 404 or 500 page, an unknown host and a port browsers refuse (6000, 5060...) get
+  their own plain message.
 - `audit localhost:4321` works: a local address with no `http://` (as many dev and preview servers print it) gets
   `http://` added, and `:3000` means `http://localhost:3000`. For other sites the error shows how to write the
   address (`https://example.com`) instead of only saying it is wrong.

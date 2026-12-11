@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { pageAddress } from "./address.js";
+import { pageAddress, pageProblem } from "./address.js";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { compare, runSpreadOf, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
@@ -108,6 +108,11 @@ async function audit(args: string[]) {
   }
   const device = values.desktop ? "desktop" : "mobile";
   const framework = pickFramework(values.framework);
+  // before Chrome starts: a server that isn't running gets a plain message and the command to start it
+  for (const url of urls) {
+    const problem = await pageProblem(url);
+    if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, framework) : ""));
+  }
   const reports: Report[] = [];
   for (const [i, url] of urls.entries()) {
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
@@ -187,6 +192,14 @@ async function savePages(reports: Report[], slugs: string[], out?: string) {
     await mkdir(folder, { recursive: true });
     for (const [i, report] of reports.entries()) await writeFile(join(folder, slugs[i] + ".json"), JSON.stringify(report, null, 2) + "\n");
   }
+}
+
+/** For a local page: how to start the project's production build, when the framework says. */
+function startHint(url: string, framework: Framework | null): string {
+  if (!/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(url)) return "";
+  const serve = framework && productionServe(framework, process.cwd());
+  if (!serve) return "\nStart the site's production build first (not the dev server), then run the audit again.";
+  return `\nStart the ${framework.name} production build first (not the dev server):\n  ${serve.command}\n  npx vitalsfix audit ${serve.url}`;
 }
 
 /** A page address from the command line ("localhost:3000" becomes http://localhost:3000), or a usage error. */

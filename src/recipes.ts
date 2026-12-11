@@ -48,3 +48,52 @@ export function recipeFor(markdown: string, framework: Framework, recipeName: st
   const section = `## For ${framework.name}\n${keep.join("\n")}\n\n(Other frameworks: vitalsfix recipe ${recipeName} --all)\n\n`;
   return markdown.slice(0, match.index) + section + markdown.slice(end);
 }
+
+/** Metric and plain-word names people (and agents) try before they know the recipe names. */
+const ALIASES: Record<string, string> = {
+  lcp: "lcp-image",
+  cls: "layout-shift",
+  inp: "main-thread",
+  tbt: "main-thread",
+  javascript: "main-thread",
+  ttfb: "server",
+  compression: "server",
+  cache: "caching",
+  "cache-control": "caching",
+  font: "fonts",
+  image: "images",
+  prefetch: "page-weight",
+  spa: "client-rendering",
+  "third-party": "third-parties",
+};
+
+/** Edit distance between two short names (insertions, deletions, substitutions). */
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/**
+ * Which recipe a name means: a recipe name, a check id from the audit's JSON (`image-delivery-insight`, also without
+ * "-insight"), or a metric or plain word (`lcp`, `cache`). When it means none, `suggestions` lists close names
+ * (typos, or a recipe whose name contains the word).
+ */
+export function findRecipe(
+  input: string,
+  names: string[],
+  checks: Record<string, { recipe: string }>,
+): { name?: string; via?: string; suggestions: string[] } {
+  const wanted = input.trim().toLowerCase();
+  if (names.includes(wanted)) return { name: wanted, suggestions: [] };
+  const check = checks[wanted] ?? checks[wanted + "-insight"];
+  if (check && names.includes(check.recipe)) return { name: check.recipe, via: "check", suggestions: [] };
+  const alias = ALIASES[wanted];
+  if (alias && names.includes(alias)) return { name: alias, via: "alias", suggestions: [] };
+  const close = names.filter((n) => distance(wanted, n) <= Math.max(2, Math.floor(n.length / 4)) || (wanted.length >= 3 && n.includes(wanted)));
+  return { suggestions: close };
+}

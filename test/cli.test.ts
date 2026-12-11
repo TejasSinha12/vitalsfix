@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -121,5 +121,22 @@ describe("vitalsfix audit addresses", () => {
     expect(out).toContain(`Nothing is answering at http://127.0.0.1:${port}. Is the server running, on this port?`);
     expect(out).toContain("Start the Astro production build first (not the dev server):\n  npm run build && npx astro preview");
     expect(out).not.toContain("Measuring");
+  });
+});
+
+describe("vitalsfix recipe names", () => {
+  it("opens the recipe for a check id and says which one it is", () => {
+    // the note goes to stderr, so `vitalsfix recipe x > fix.md` saves only the recipe
+    const result = spawnSync("node", [CLI, "recipe", "image-delivery-insight", "--framework", "html"], { cwd: tmpdir(), encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('"image-delivery-insight" is covered by the images recipe.');
+    expect(result.stdout).toMatch(/^# /);
+    expect(result.stdout).toContain("## For plain HTML");
+  });
+
+  it("suggests a close name for a typo", () => {
+    const { out, code } = run(["recipe", "imgaes"], tmpdir());
+    expect(code).toBe(2);
+    expect(out).toContain('No recipe called "imgaes". Did you mean images?');
   });
 });

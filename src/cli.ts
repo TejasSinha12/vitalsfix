@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pageAddress, pageProblem } from "./address.js";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
-import { compare, runSpreadOf, toReport, type Report } from "./findings.js";
+import { CHECKS, compare, runSpreadOf, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureRuns, medianRun } from "./lighthouse.js";
-import { recipeFor } from "./recipes.js";
+import { findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml } from "./rendering.js";
 import { readPageList, samePageOnce, samplePages, sitemapPages } from "./pagelist.js";
@@ -49,7 +49,8 @@ Usage
                                         Show what changed between two saved reports (exit code 1 if slower).
                                         Two folders from a several-page audit are compared page by page
       --json / --markdown   print JSON or Markdown instead of the summary
-  vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes)
+  vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes). Also takes a check
+                                        id from the audit's JSON (image-delivery-insight) or a metric (lcp, inp)
       --framework <id> show the fixes for this framework (detected from this folder when left out)
       --all            show the fixes for every framework
 
@@ -277,12 +278,17 @@ async function recipe(args: string[]) {
     options: { framework: { type: "string" }, all: { type: "boolean" } },
   });
   const names = (await readdir(RECIPES)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
-  const name = positionals[0];
-  if (!name) {
+  if (!positionals[0]) {
     console.log("Recipes:\n" + names.map((n) => "  " + n).join("\n") + "\n\nShow one with: vitalsfix recipe <name>");
     return;
   }
-  if (!names.includes(name)) throw new UsageError(`No recipe called "${name}". There are: ${names.join(", ")}`);
+  const found = findRecipe(positionals[0], names, CHECKS);
+  if (!found.name) {
+    const close = found.suggestions.length ? `Did you mean ${found.suggestions.join(" or ")}? ` : "";
+    throw new UsageError(`No recipe called "${positionals[0]}". ${close}There are: ${names.join(", ")}`);
+  }
+  const name = found.name;
+  if (found.via) console.error(dim(`"${positionals[0]}" is covered by the ${name} recipe.\n`));
   const text = await readFile(join(RECIPES, name + ".md"), "utf8");
   const framework = values.all ? null : pickFramework(values.framework);
   console.log(framework ? recipeFor(text, framework, name) : text);

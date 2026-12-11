@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `vitalsfix recipe` also takes a check id from the audit's JSON (`recipe image-delivery-insight`, or without
+  `-insight`) and metric names (`recipe lcp`, `recipe inp`, `recipe ttfb`), and suggests the closest recipe for a
+  typo ("Did you mean images?").
 - Before Chrome starts, the audit checks that the page answers. When no server is running it says so and prints
   the command that starts your framework's production build (it used to fail with Lighthouse's "Chrome prevented
   page load with an interstitial"). A 404 or 500 page, an unknown host and a port browsers refuse (6000, 5060...) get

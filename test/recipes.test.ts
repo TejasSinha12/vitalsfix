@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRAMEWORK_IDS, frameworkById } from "../src/framework.js";
-import { recipeFor } from "../src/recipes.js";
+import { CHECKS } from "../src/findings.js";
+import { findRecipe, recipeFor } from "../src/recipes.js";
 
 const read = (name: string) => readFileSync(new URL(`../recipes/${name}.md`, import.meta.url), "utf8");
 
@@ -85,5 +86,33 @@ describe("recipeFor", () => {
       const missing = names.filter((n) => recipeFor(read(n), frameworkById(id)!, n) === read(n));
       expect(missing, `recipes with no fix for ${id}`).toEqual([]);
     }
+  });
+});
+
+describe("findRecipe", () => {
+  const names = readdirSync(new URL("../recipes/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+
+  it("finds a recipe by its name, ignoring case", () => {
+    expect(findRecipe("images", names, CHECKS)).toEqual({ name: "images", suggestions: [] });
+    expect(findRecipe("Fonts", names, CHECKS).name).toBe("fonts");
+  });
+
+  it("finds the recipe for every check id the audit can report, also without -insight", () => {
+    for (const [id, check] of Object.entries(CHECKS)) expect(findRecipe(id, names, CHECKS)).toMatchObject({ name: check.recipe, via: "check" });
+    expect(findRecipe("cache", names, CHECKS).name).toBe("caching");
+    expect(findRecipe("cls-culprits", names, CHECKS)).toMatchObject({ name: "layout-shift", via: "check" });
+  });
+
+  it("finds a recipe by metric or plain word", () => {
+    expect(findRecipe("lcp", names, CHECKS)).toMatchObject({ name: "lcp-image", via: "alias" });
+    expect(findRecipe("INP", names, CHECKS).name).toBe("main-thread");
+    expect(findRecipe("ttfb", names, CHECKS).name).toBe("server");
+  });
+
+  it("suggests close names for a typo or part of a name, and nothing for an unrelated word", () => {
+    expect(findRecipe("imgaes", names, CHECKS)).toEqual({ suggestions: ["images"] });
+    expect(findRecipe("layout", names, CHECKS).suggestions).toEqual(["layout-shift"]);
+    expect(findRecipe("thread", names, CHECKS).suggestions).toEqual(["main-thread"]);
+    expect(findRecipe("nope", names, CHECKS)).toEqual({ suggestions: [] });
   });
 });

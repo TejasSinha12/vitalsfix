@@ -52,6 +52,30 @@ Real runs on popular open-source projects, phone settings, measured before and a
    Docusaurus, WordPress, plain HTML) and shows only the fixes for it.
 4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
 
+## What it tells you that a Lighthouse report doesn't
+
+vitalsfix runs Lighthouse, then reads the page's HTML and CSS itself. That finds things a Lighthouse report can't
+show, all found on real sites first:
+
+- **A font that never loads.** `font-family: "MontserratVariable"` next to an `@font-face` called
+  `"Montserrat Variable"`: the font is downloaded (or inlined) but never used, and nothing in Lighthouse says so. Found
+  in the [Gatsby blog starter](examples/gatsby-starter-blog.md), where every page carried the unused font's CSS.
+- **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
+  loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
+  moved LCP from 2.3 s to 2.0 s.
+- **Runs that disagree.** With `--runs 3` or more it warns when the runs differ a lot, and `compare` says a change that
+  size can be noise. Five runs of one [SvelteKit blog post](examples/sveltekit-blog-starter.md) gave a first paint of
+  753 ms in some and 1.4 s in others.
+- **When Lighthouse's LCP breakdown can't be trusted.** The shares come from the real load on your machine, the score's
+  LCP from a simulated slow phone. On the slow test site they were 75 ms and 12.2 s, and the shares pointed at
+  drawing while a 4 MB image was the real problem.
+- **Content that JavaScript draws.** It checks whether the LCP element is in the HTML the server sends. If not, the
+  page is client-rendered, and image and CSS fixes won't help much until that changes.
+- **A dev server.** Measuring `npm run dev` gives meaningless numbers. vitalsfix recognises the dev servers of
+  Next.js, Vite, Astro, Nuxt, SvelteKit, React Router, Gatsby, Docusaurus, VitePress, Eleventy and more, and says so.
+- **Problems shared by every page.** Audit several pages and it lists what they have in common: that's the shared
+  layout, so one fix covers them all.
+
 ## Use it with your AI agent
 
 In your project folder:
@@ -202,7 +226,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
 - [x] Before and after results on real open-source sites (eleven so far, see [Real results](#real-results))
-- [ ] More real results: SvelteKit, and bigger real-world sites
+- [ ] More real results on bigger real-world sites
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 

@@ -50,6 +50,9 @@ The audit names the LCP element and lists which of these failed:
 - **Docusaurus:** images in Markdown get `loading="lazy"` automatically (checked), which is wrong for an image at the
   top of a page. Write that one as JSX in MDX:
   `<img src={require('./hero.webp').default} width="1000" height="334" fetchPriority="high" alt="..." />`.
+- **Hugo:** a Markdown render hook or theme partial that adds `loading="lazy"` to every image also lazy-loads the
+  hero. Print the hero from the template instead (`{{ with .Resources.GetMatch "cover.*" }}`), with
+  `fetchpriority="high"` and no `loading="lazy"`, and `.Process "resize 1200x webp"` so it isn't the full-size file.
 
 ## Don't
 - Don't put `fetchpriority="high"` on many images: only the one LCP element.

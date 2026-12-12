@@ -27,6 +27,10 @@ The audit names the elements that moved or caused movement. The usual causes:
 - **Docusaurus:** give the navbar logo a size in `docusaurus.config.js`
   (`navbar: { logo: { src: 'img/logo.svg', width: 32, height: 32 } }`); without it every page lists the logo as an
   image with no size.
+- **Hugo:** Hugo knows the size of every image it processes. Print `width="{{ .Width }}" height="{{ .Height }}"` in
+  the image render hook and in shortcodes; for a filtered image ask the result, not the original, since filters
+  like `images.Padding` change the size. On the [Hugo docs](../examples/hugo-docs.md) one change to the `img`
+  shortcode sized the images on 29 pages.
 
 ## Check
 Re-audit. CLS should be under 0.1 and the culprits gone.

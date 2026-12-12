@@ -49,6 +49,9 @@ bundler handles it).
   target is already modern. Old-browser code usually comes from a dependency of a theme component.
 - **Docusaurus:** `browserslist.production` in package.json decides how much old-browser code is added (the
   starter has `>0.5%, not dead, not op_mini all`). Narrow it if your visitors use recent browsers.
+- **Hugo:** `hugo --minify` minifies HTML, CSS, JS and SVG in the build. Bundle scripts with `js.Build` (esbuild)
+  and `"minify" true`, with a modern `"target"` such as `"es2020"`, instead of copying ready-made files from
+  `static/`.
 
 ## Don't
 - Don't drop support for browsers the user's visitors use. If unsure, ask, or keep a legacy build.

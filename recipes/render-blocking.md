@@ -49,6 +49,9 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - **Docusaurus:** its scripts are deferred; the CSS is one file (`styles.<hash>.css`) with the theme and every
   page's CSS. On the classic starter it was the only blocking file (150 to 300 ms of a 0.9 s first paint), so keep
   `src/css/custom.css` small, and add `async` or `defer` to anything in `scripts` or `headTags` in the config.
+- **Hugo:** build CSS with Hugo Pipes (`{{ $css := resources.Get "css/main.css" | minify | fingerprint }}`, plus
+  `css.TailwindCSS` or `css.Sass` first if the site uses them). When the file is small, inline it instead of
+  linking it: `<style>{{ $css.Content | safeCSS }}</style>`. Measure both: inlining adds the CSS to every page's HTML.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

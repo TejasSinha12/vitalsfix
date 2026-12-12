@@ -14,7 +14,8 @@ What changed in each version of vitalsfix. Newest first.
 - **Hugo** is detected from its config (`hugo.toml`, `config/_default/`, or an older `config.toml` next to
   `content/` and a theme), even when the site has a package.json for Tailwind. Recipes show it the plain HTML fixes,
   and `init` prints `hugo --gc --minify && npx serve public` to measure the build instead of `hugo server`. Checked
-  on the real Hugo docs site.
+  on the real Hugo docs site. Ten recipes have Hugo fixes (image render hooks with `.Process` and sizes, Hugo Pipes
+  CSS and `js.Build`, fingerprinted files and caching, `buildStats` for Tailwind), each snippet checked on Hugo 0.171.
 - The dev-server warning names `hugo server` (it said "live-reload server"), checked on a real Hugo dev page and its
   minified build.
 - A `--pages` file can list local addresses the way servers print them (`localhost:3000/blog/`, `:4321/about/`).

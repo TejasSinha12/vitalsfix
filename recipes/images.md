@@ -54,6 +54,11 @@ renders it) in the code. Fix the biggest ones first.
 - **Docusaurus:** Markdown images already get `width`, `height` and `loading="lazy"` (checked), so only their files
   need work: convert them to WebP or AVIF at the width they are shown. For author photos from GitHub, add
   `?size=96` to `image_url` in `authors.yml` (283 KB -> 19 KB for one photo on the starter).
+- **Hugo:** put images in the page bundle (next to `index.md`) or `assets/`, not `static/`, so Hugo can process
+  them. For Markdown images, a render hook `layouts/_markup/render-image.html` (Hugo 0.146+; older sites:
+  `layouts/_default/_markup/render-image.html`) can print each one as WebP with its size:
+  `{{ with .PageInner.Resources.Get .Destination }}{{ $i := cond (gt .Width 800) (.Process "resize 800x webp") (.Process "webp") }}<img src="{{ $i.RelPermalink }}" width="{{ $i.Width }}" height="{{ $i.Height }}" alt="{{ $.PlainText }}" loading="lazy" decoding="async">{{ end }}`
+  (checked on Hugo 0.171). Shortcodes that print `<img>` can use the same `.Process`, `.Width` and `.Height`.
 
 ## Don't
 - Don't delete or replace images the design needs. Make them smaller, not different.

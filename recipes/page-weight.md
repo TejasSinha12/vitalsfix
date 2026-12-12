@@ -65,6 +65,9 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   photo for a small circle: add `?size=96`. On the classic starter that took a blog post from 633 KB to 361 KB (one
   photo was 283 KB). Images in Markdown are copied as they are: converting the starter's 1500 px, 94 KB JPEG banner
   to a 1000 px WebP (20 KB) took the post to 283 KB.
+- **Hugo:** images in page bundles or `assets/` can be resized and converted with `.Process "resize 800x webp"`
+  (`static/` files can't), and fonts in `static/fonts/` should be WOFF2. On the [Hugo docs](../examples/hugo-docs.md),
+  WOFF2 fonts and dropping an italic font preload took the home page from 463 KB to 341 KB.
 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.

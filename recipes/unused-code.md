@@ -42,6 +42,9 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
   (`wp_dequeue_script` / `wp_dequeue_style` in the theme's functions.php, with a page condition).
 - **Plain HTML:** load page-specific scripts only on the page that uses them, and drop libraries the page no longer
   calls (old jQuery plugins, sliders).
+- **Hugo:** with Tailwind or PurgeCSS, turn on `build.buildStats` so Hugo writes the classes it used to
+  `hugo_stats.json`, and point the CSS tool at that file. Load page-specific JavaScript only on the page types that
+  use it (`{{ if eq .Section "docs" }}`), with `js.Build` per entry.
 
 ## Don't
 - Don't delete code you haven't confirmed is unused on every page and in every state (logged in, mobile menu open,

@@ -41,6 +41,10 @@ usually stay short or `no-cache`, so updates show right away.
 - **Docusaurus:** hashed files are in `/assets/` of `build/` (`assets/js`, `assets/css`, `assets/images`): give
   `/assets/*` a one-year `immutable` header on your host. `docusaurus serve` sends no `Cache-Control` at all
   (checked), so caching problems measured there may not be real. Files in `static/` keep their names.
+- **Hugo:** files piped through `fingerprint` (`resources.Get ... | fingerprint`) get a hash in their name, so
+  they can be cached for a year with `immutable`; set it in the host's config (Netlify: `[[headers]]` in
+  `netlify.toml` or `static/_headers`). Files in `static/` keep their names: cache them for hours, or move them to
+  `assets/` and fingerprint them. When you change a file type (TTF to WOFF2), add a header rule for the new one.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

@@ -56,6 +56,9 @@ and `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF ins
 - **Docusaurus:** the classic theme uses the system font, so nothing is downloaded until you add one. Self-host it
   with Fontsource (import it in a file listed in `clientModules`) instead of a Google Fonts link in `stylesheets`, and
   set `--ifm-font-family-base` in `src/css/custom.css`.
+- **Hugo:** fonts usually live in `static/fonts/` and their `@font-face` rules in the theme's CSS. Convert TTF/OTF
+  files to WOFF2, and preload only the regular font from the head partial: on the
+  [Hugo docs](../examples/hugo-docs.md) that took the home page from 463 KB to 341 KB.
 
 ## Don't
 - Don't drop a font format the build itself uses. Social preview images made with Satori / `@vercel/og` (Open Graph

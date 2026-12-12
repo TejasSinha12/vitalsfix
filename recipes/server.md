@@ -58,6 +58,8 @@ on a dev server means nothing.
 - **Docusaurus:** the site is static files in `build/`, so the host decides compression and caching.
   `docusaurus serve` sends everything uncompressed (checked: the 486 KB `main.js` went out as is), so measure with
   `npx serve build` or your host instead.
+- **Hugo:** the site is static files in `public/`, so the host decides compression and caching. `hugo server` is
+  a dev server with live reload: measure `hugo --gc --minify` served from `public/` (for example `npx serve public`).
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

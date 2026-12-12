@@ -61,6 +61,9 @@ show, all found on real sites first:
 - **A font that never loads.** `font-family: "MontserratVariable"` next to an `@font-face` called
   `"Montserrat Variable"`: the font is downloaded (or inlined) but never used, and nothing in Lighthouse says so. Found
   in the [Gatsby blog starter](examples/gatsby-starter-blog.md), where every page carried the unused font's CSS.
+- **Fonts in an old format.** Lighthouse 13 no longer checks whether fonts are WOFF2. The
+  [Hugo docs](examples/hugo-docs.md) scored 100 on every page while sending two TTF fonts: 202 KB gzipped, 161 KB as
+  WOFF2.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.

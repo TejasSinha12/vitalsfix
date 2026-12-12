@@ -18,6 +18,13 @@ describe("readPageList", () => {
     expect(readPageList("http://a:1/x\n")).toEqual(["http://a:1/x"]);
     expect(() => readPageList("/blog/\n")).toThrow(/is a path/);
   });
+
+  it("reads local addresses typed without http:// as addresses, not as paths", () => {
+    const text = "localhost:3000/blog/\n127.0.0.1:8080/docs/\n:4321/about/\nblog.test/x\n";
+    const want = ["http://localhost:3000/blog/", "http://127.0.0.1:8080/docs/", "http://localhost:4321/about/", "http://blog.test/x"];
+    expect(readPageList(text, "http://localhost:3000")).toEqual(want);
+    expect(readPageList(text)).toEqual(want);
+  });
 });
 
 describe("samePageOnce", () => {

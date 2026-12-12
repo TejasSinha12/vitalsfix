@@ -1,6 +1,11 @@
 /** Hosts that only exist on this machine or a local network name: a dev or preview server, never https by default. */
 const LOCAL_HOST = /^(localhost|127(\.\d{1,3}){3}|0\.0\.0\.0|\[::1\]|[\w-]+(\.[\w-]+)*\.(localhost|test|local))(:\d{1,5})?([/?#]|$)/i;
 
+/** Whether the text is a local address typed without http:// ("localhost:4321/blog", "127.0.0.1:8080", ":3000"). */
+export function isBareLocalAddress(text: string): boolean {
+  return /^:\d{1,5}([/?#]|$)/.test(text) || LOCAL_HOST.test(text);
+}
+
 /**
  * The address to measure. People type what their server prints, and many print "localhost:4321" with no
  * "http://": for a local host that is turned into http://localhost:4321 (local servers don't use https). Anything

@@ -1,3 +1,5 @@
+import { isBareLocalAddress, pageAddress } from "./address.js";
+
 /**
  * Where the pages to audit come from when there are more than fit on a command line: a text file with one page per
  * line (--pages), or the site's own sitemap.xml (--sitemap).
@@ -5,7 +7,8 @@
 
 /**
  * Pages from a text file: one per line, blank lines and "#" comments skipped. A line can be a full address or a path
- * ("/blog/"), which is joined to `base` (the first address given on the command line).
+ * ("/blog/"), which is joined to `base` (the first address given on the command line). A local address with no http:// ("localhost:3000/blog", as servers
+ * print it) is read like on the command line, not as a path.
  */
 export function readPageList(text: string, base?: string): string[] {
   const out: string[] = [];
@@ -13,6 +16,7 @@ export function readPageList(text: string, base?: string): string[] {
     const line = raw.replace(/\s+#.*$/, "").trim();
     if (!line || line.startsWith("#")) continue;
     if (/^https?:\/\//i.test(line)) out.push(line);
+    else if (isBareLocalAddress(line)) out.push(pageAddress(line));
     else if (base) out.push(new URL(line, base).href);
     else throw new Error(`"${line}" in the pages file is a path. Give the site's address too, e.g. vitalsfix audit http://localhost:3000 --pages pages.txt`);
   }

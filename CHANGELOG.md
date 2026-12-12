@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A `--pages` file can list local addresses the way servers print them (`localhost:3000/blog/`, `:4321/about/`).
+  They used to be joined to the site's address as if they were paths, which made an address Chrome can't open.
 - `vitalsfix recipe` also takes a check id from the audit's JSON (`recipe image-delivery-insight`, or without
   `-insight`) and metric names (`recipe lcp`, `recipe inp`, `recipe ttfb`), and suggests the closest recipe for a
   typo ("Did you mean images?").

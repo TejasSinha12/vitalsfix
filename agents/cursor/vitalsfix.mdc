@@ -20,7 +20,9 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    on several pages first (they're in the shared layout), and `compare` the two folders. To pick pages from the
    build's sitemap use `--sitemap <url>/sitemap.xml --limit 5` (measured on the local server), or list paths in a
    file with `--pages pages.txt`; use the same command for before and after.
-4. Stop at 90+ or when what's left needs the user's decision. Report before and after numbers and every kept change.
+4. Stop at 90+ or when what's left needs the user's decision, but first fix problems that only make pages smaller
+   and change nothing visible (fonts to WOFF2, oversized images): a site at 100 can still send 100 KB too much.
+   Report before and after numbers (and KB saved) and every kept change.
 
 Never change how the page looks or works, and never claim a speed-up you didn't measure. When the only fix would
 change the look (a font the audit says never loads: fixing its name brings it in, removing it keeps today's look),

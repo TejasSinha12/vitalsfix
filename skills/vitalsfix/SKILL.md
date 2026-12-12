@@ -64,7 +64,10 @@ speed-up you didn't measure.
 
 ## 4. Stop and report
 Stop when the score is 90+ or the remaining problems need decisions only the user can make (removing a third-party
-widget, changing hosting, dropping a library the product relies on, dropping support for old browsers). Then tell the user:
+widget, changing hosting, dropping a library the product relies on, dropping support for old browsers). A score of
+90+ is not the end when the list still has problems that only make pages smaller and change nothing visible (fonts to
+WOFF2, a font preloaded on pages that don't use it, oversized images): fix those too, and report the KB saved. On
+the Hugo docs site every page already scored 100 and the home page still dropped from 463 KB to 341 KB. Then tell the user:
 - the score and Core Web Vitals before and after (from compare),
 - each change you kept, in one line, and anything you tried and undid,
 - what's left and what it would take.

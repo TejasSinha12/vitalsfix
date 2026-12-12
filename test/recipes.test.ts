@@ -42,6 +42,18 @@ describe("recipeFor", () => {
     expect(recipeFor(read("lcp-image"), frameworkById("html")!, "lcp-image")).not.toContain("eleventy-img");
   });
 
+  it("shows a Hugo site its own fixes and the plain HTML ones, and keeps Hugo's out of other projects", () => {
+    const text = recipeFor(read("images"), frameworkById("hugo")!, "images");
+    expect(text).toContain("## For Hugo");
+    expect(text).toContain("render-image.html");
+    expect(text).toContain("<picture>");
+    expect(text).not.toContain("eleventyImageTransformPlugin");
+    // Hugo is a known framework label, so its bullets don't count as advice for everyone
+    for (const id of ["html", "eleventy", "next"]) {
+      expect(recipeFor(read("images"), frameworkById(id)!, "images"), id).not.toContain("render-image.html");
+    }
+  });
+
   it("doesn't show another framework's bullet because its name contains a library name", () => {
     const vite = recipeFor(read("caching"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "caching");
     expect(vite).toContain("/assets/*");

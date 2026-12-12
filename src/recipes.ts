@@ -20,7 +20,7 @@ function labelsOf(bullet: string): string[] {
 
 /** Every framework and UI library name a bullet can be for, lower case. */
 const KNOWN_LABELS = new Set(
-  [...FRAMEWORKS.flatMap((f) => [f.name, ...f.labels]), "React", "Vue", "Svelte", "WordPress", "plain HTML"].map((n) => n.toLowerCase()),
+  [...FRAMEWORKS.flatMap((f) => [f.name, ...f.labels]), "React", "Vue", "Svelte", "Hugo", "WordPress", "plain HTML"].map((n) => n.toLowerCase()),
 );
 
 /**

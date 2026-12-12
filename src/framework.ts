@@ -32,6 +32,20 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "cra", name: "Create React App", packages: ["react-scripts"], labels: ["Create React App", "React"] },
 ];
 
+/**
+ * A Hugo site: its config file (hugo.toml since Hugo 0.110, or in config/_default/), or the older config.toml next
+ * to the content/ and layouts/ or themes/ folders. Many Hugo sites have a package.json only for Tailwind or
+ * PostCSS, so Hugo is checked first.
+ */
+function isHugo(dir: string): boolean {
+  const names = ["hugo.toml", "hugo.yaml", "hugo.yml", "hugo.json"];
+  if (names.some((n) => existsSync(join(dir, n)) || existsSync(join(dir, "config", "_default", n)))) return true;
+  const oldConfig = ["config.toml", "config.yaml", "config.yml"].some((n) => existsSync(join(dir, n)));
+  return oldConfig && existsSync(join(dir, "content")) && (existsSync(join(dir, "layouts")) || existsSync(join(dir, "themes")));
+}
+
+const HUGO: Framework = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML"] };
+
 const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
 
 function readJson(file: string): Record<string, unknown> | null {
@@ -46,18 +60,20 @@ function readJson(file: string): Record<string, unknown> | null {
 export function frameworkById(id: string): Framework | null {
   const known = FRAMEWORKS.find((f) => f.id === id);
   if (known) return { id: known.id, name: known.name, labels: known.labels };
+  if (id === "hugo") return HUGO;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "wordpress", "html"];
 
 /**
- * Work out which framework the project in `dir` uses, from package.json dependencies, or WordPress / plain HTML
- * files. Returns null when there is nothing to go on.
+ * Work out which framework the project in `dir` uses, from a Hugo config, package.json dependencies, or WordPress /
+ * plain HTML files. Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
+  if (isHugo(dir)) return HUGO;
   const pkg = readJson(join(dir, "package.json"));
   if (pkg) {
     const deps = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) } as Record<string, string>;
@@ -89,6 +105,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   // than any real host's; `serve` compresses
   docusaurus: { command: "npm run build && npx serve build", url: "http://localhost:3000" },
   vitepress: { command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" },
+  // `hugo server` is a dev server (live reload, no minifying); --minify is what most Hugo hosts' build commands use
+  hugo: { command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 

@@ -49,6 +49,17 @@ describe("detectFramework", () => {
     expect(detectFramework(project({ "package.json": pkg({ "react-router": "7", react: "19" }, { vite: "7" }) }))!.id).toBe("vite");
   });
 
+  it("finds Hugo from its config, even with a package.json for Tailwind, and gives it the plain HTML fixes too", () => {
+    const hugo = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML"] };
+    // like the Hugo docs site: hugo.toml plus a package.json with only Tailwind and Alpine
+    expect(detectFramework(project({ "hugo.toml": "title = 'x'", "package.json": pkg({ alpinejs: "3" }, { tailwindcss: "4", vite: "7" }) }))).toEqual(hugo);
+    expect(detectFramework(project({ "config/_default/hugo.yaml": "title: x" }))).toEqual(hugo);
+    // older sites: config.toml next to content/ and a theme
+    expect(detectFramework(project({ "config.toml": "", "content/_index.md": "", "themes/ananke/theme.toml": "" }))).toEqual(hugo);
+    // a config.toml alone is not enough
+    expect(detectFramework(project({ "config.toml": "", "index.html": "" }))!.id).toBe("html");
+  });
+
   it("finds Eleventy, even when it also uses Vite, and gives it the plain HTML fixes too", () => {
     const framework = detectFramework(project({ "package.json": pkg({}, { "@11ty/eleventy": "^3.1.8", "@11ty/eleventy-plugin-vite": "6", vite: "7" }) }));
     expect(framework).toEqual({ id: "eleventy", name: "Eleventy", labels: ["Eleventy", "plain HTML"] });
@@ -100,6 +111,10 @@ describe("productionServe", () => {
   it("uses Gatsby's own server and React Router's start script", () => {
     expect(productionServe(frameworkById("gatsby")!)).toEqual({ command: "npm run build && npx gatsby serve", url: "http://localhost:9000" });
     expect(productionServe(frameworkById("react-router")!)?.command).toBe("npm run build && npm start");
+  });
+
+  it("builds Hugo minified and serves its public folder, not hugo server", () => {
+    expect(productionServe(frameworkById("hugo")!)).toEqual({ command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" });
   });
 
   it("builds Eleventy and serves its _site folder", () => {

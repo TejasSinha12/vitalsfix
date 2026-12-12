@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- **Hugo** is detected from its config (`hugo.toml`, `config/_default/`, or an older `config.toml` next to
+  `content/` and a theme), even when the site has a package.json for Tailwind. Recipes show it the plain HTML fixes,
+  and `init` prints `hugo --gc --minify && npx serve public` to measure the build instead of `hugo server`. Checked
+  on the real Hugo docs site.
 - A `--pages` file can list local addresses the way servers print them (`localhost:3000/blog/`, `:4321/about/`).
   They used to be joined to the site's address as if they were paths, which made an address Chrome can't open.
 - `vitalsfix recipe` also takes a check id from the audit's JSON (`recipe image-delivery-insight`, or without

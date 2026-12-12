@@ -17,7 +17,7 @@ and `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF ins
    `python -c "from fontTools.ttLib import TTFont; f=TTFont('Inter.ttf'); f.flavor='woff2'; f.save('Inter.woff2')"`.
    Point the `@font-face` `src` at the new file with `format("woff2")`, and change any preload to
    `type="font/woff2"`. WOFF2 is smaller even than a TTF the server compresses: on the Hugo docs site two variable
-   fonts went from 202 KB (gzipped TTF) to 161 KB. Fontsource's default import
+   fonts went from 202 KB (gzipped TTF) to 161 KB ([example](../examples/hugo-docs.md)). Fontsource's default import
    (`import "@fontsource/merriweather"`) brings `@font-face` rules for every language; for an English site import the
    Latin file of each weight you use instead (`@fontsource/merriweather/latin-400.css`).
 4. **Check each font is really used.** The `font-family` name in your CSS must match the `@font-face` name exactly:

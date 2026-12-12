@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Twelfth real example: [the Hugo docs site](examples/hugo-docs.md) (792 pages). Every page already scored 100;
+  WOFF2 fonts saved 40 KB on every page, and preloading only the regular font took the home page from 463 KB to
+  341 KB.
 - New check `old-font-format`: fonts sent as TTF, OTF or WOFF instead of WOFF2, from the page's measured requests
   (Lighthouse 13 no longer checks the format). Found on the Hugo docs site, where two TTF fonts were 202 KB gzipped
   and 161 KB as WOFF2. The fonts recipe shows how to convert a font, and says to preload only the fonts the top of

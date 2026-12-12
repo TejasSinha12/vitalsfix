@@ -40,6 +40,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [SvelteKit blog starter](examples/sveltekit-blog-starter.md) | Post 95 → 97, LCP 2.9 s → 2.4 s; blog list 432 KB → 139 KB |
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
+| [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
 
@@ -225,7 +226,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, Docusaurus
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [x] Before and after results on real open-source sites (eleven so far, see [Real results](#real-results))
+- [x] Before and after results on real open-source sites (twelve so far, see [Real results](#real-results))
 - [ ] More real results on bigger real-world sites
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

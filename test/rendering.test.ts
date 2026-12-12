@@ -147,7 +147,8 @@ describe("devServerOf", () => {
     expect(devServerOf('<script src="/_next/static/chunks/webpack.js" defer=""></script>')).toMatch(/^Next\.js/);
     expect(devServerOf('<script defer src="/static/js/bundle.js"></script>')).toMatch(/^Create React App/);
     expect(devServerOf('<script src="/.11ty/reload-client.js" type="module"></script>')).toMatch(/^Eleventy/);
-    expect(devServerOf('<script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload"></script>')).toMatch(/hugo/);
+    expect(devServerOf('<script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload"></script>')).toMatch(/^Hugo dev server/);
+    expect(devServerOf('<script src="http://localhost:35729/livereload.js?snipver=1"></script>')).toMatch(/^live-reload server/);
   });
 
   // real pages saved from each framework's starter: next dev / next start (Next.js 16.5, Turbopack),
@@ -167,6 +168,12 @@ describe("devServerOf", () => {
     expect(devServerOf(page("nuxt-dev"))).toMatch(/^Nuxt/);
     // no /@vite/client tag at all: this one slipped past the warning before
     expect(devServerOf(page("sveltekit-dev"))).toMatch(/^SvelteKit/);
+  });
+
+  it("knows a real hugo server page by name, on any port, and not its minified build", () => {
+    // hugo server --port 1314 and hugo --gc --minify of the same site (Hugo 0.171, `hugo new theme` layouts)
+    expect(devServerOf(page("hugo-dev"))).toBe("Hugo dev server (hugo server)");
+    expect(devServerOf(page("hugo-production"))).toBeUndefined();
   });
 
   it("knows a real Docusaurus dev server page, which has no live-reload tag in its HTML", () => {

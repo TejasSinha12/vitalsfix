@@ -91,7 +91,9 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/\/static\/js\/bundle\.js["']/, "Create React App dev server (npm start)"],
   [/webpack-dev-server/, "webpack dev server"],
   [/\/\.11ty\/reload-client\.js/, "Eleventy dev server (--serve)"],
-  [/\/livereload\.js\?/, "live-reload server (hugo server, jekyll serve...)"],
+  // hugo server's tag: /livereload.js?mindelay=10&v=2&port=1313&path=livereload (any port)
+  [/\/livereload\.js\?mindelay=\d+&(amp;)?v=\d+&(amp;)?port=\d+&(amp;)?path=livereload/, "Hugo dev server (hugo server)"],
+  [/\/livereload\.js\?/, "live-reload server (jekyll serve, browser-sync...)"],
 ];
 
 /** Which dev server sent this HTML, or undefined if it looks like a production build. */

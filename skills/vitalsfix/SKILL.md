@@ -40,6 +40,9 @@ speed-up you didn't measure.
   and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first.
 - **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already
   loads (it downloads them twice). Keep a prefetch for the next page only if `compare` shows it doesn't slow this one.
+- **Old font formats** (`old-font-format`): convert each TTF/OTF/WOFF to WOFF2 (the fonts recipe has the command), keep
+  the same file name with `.woff2`, and update the `@font-face` `src` and any preload. Keep the old file if anything
+  else reads it (Open Graph image routes can't read WOFF2).
   Problems the audit marks "cheap, fix last" (a link's hover color) come after everything else.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.

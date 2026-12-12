@@ -6,6 +6,8 @@ export interface PageRequest {
   url: string;
   resourceType?: string;
   transferSize?: number;
+  /** e.g. "font/ttf" */
+  mimeType?: string;
 }
 
 /** Every request in a Lighthouse result. */

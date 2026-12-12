@@ -1,15 +1,23 @@
 # Recipe: fonts
 
-**Fixes:** `font-display-insight` (text stays invisible while web fonts download) and `font-family-mismatch`
-(vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads).
+**Fixes:** `font-display-insight` (text stays invisible while web fonts download), `font-family-mismatch`
+(vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads)
+and `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2).
 
 ## Fix
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away.
 2. **Preload** the one or two fonts used at the top of the page:
    `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`. With `font-display: swap`
    text is drawn in a fallback font first, so a preload only helps when the font file is found late (deep in a CSS
-   chain); measure it, and remove it if nothing moves.
-3. **Use WOFF2** and only the weights and character sets you use. Fontsource's default import
+   chain); measure it, and remove it if nothing moves. A preloaded font is downloaded on every page, even pages that
+   never use it: preload only the regular font, not italic or bold styles that appear further down (on the Hugo docs
+   home page, which has no italic text, dropping the italic preload saved 82 KB).
+3. **Use WOFF2** and only the weights and character sets you use. A TTF or OTF file is converted without changing the
+   font: `pip install fonttools brotli`, then
+   `python -c "from fontTools.ttLib import TTFont; f=TTFont('Inter.ttf'); f.flavor='woff2'; f.save('Inter.woff2')"`.
+   Point the `@font-face` `src` at the new file with `format("woff2")`, and change any preload to
+   `type="font/woff2"`. WOFF2 is smaller even than a TTF the server compresses: on the Hugo docs site two variable
+   fonts went from 202 KB (gzipped TTF) to 161 KB. Fontsource's default import
    (`import "@fontsource/merriweather"`) brings `@font-face` rules for every language; for an English site import the
    Latin file of each weight you use instead (`@fontsource/merriweather/latin-400.css`).
 4. **Check each font is really used.** The `font-family` name in your CSS must match the `@font-face` name exactly:
@@ -58,5 +66,5 @@
   same.
 
 ## Check
-Re-audit. `font-display-insight` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
+Re-audit. `font-display-insight` and `old-font-format` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
 any generated images and check the text looks the same.

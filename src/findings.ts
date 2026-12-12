@@ -1,4 +1,6 @@
 import type { LighthouseResult } from "./lighthouse.js";
+import { fontFormatFinding } from "./fontformat.js";
+import { requestsOf } from "./prefetch.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
 export interface Check {
@@ -40,6 +42,8 @@ export const CHECKS: Record<string, Check> = {
   "font-family-mismatch": { recipe: "fonts", problem: "A font name in the CSS doesn't match its @font-face, so the font never loads" },
   // vitalsfix's own check, from the page's HTML and the measured requests (prefetch.ts): Lighthouse doesn't flag them
   "early-prefetch": { recipe: "page-weight", problem: "Files for later pages are prefetched while this page is still loading" },
+  // vitalsfix's own check, from the measured requests (fontformat.ts): Lighthouse 13 no longer checks font formats
+  "old-font-format": { recipe: "fonts", problem: "Fonts are sent as TTF, OTF or WOFF instead of the smaller WOFF2" },
 };
 
 /** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */
@@ -398,6 +402,8 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       items,
     });
   }
+  const fonts = fontFormatFinding(requestsOf(lhr));
+  if (fonts) findings.push(fonts);
   findings.sort((a, b) => b.impact - a.impact || Number(b.recipe !== null) - Number(a.recipe !== null));
   return {
     url: lhr.finalDisplayedUrl || lhr.requestedUrl || "",

@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `old-font-format`: fonts sent as TTF, OTF or WOFF instead of WOFF2, from the page's measured requests
+  (Lighthouse 13 no longer checks the format). Found on the Hugo docs site, where two TTF fonts were 202 KB gzipped
+  and 161 KB as WOFF2. The fonts recipe shows how to convert a font, and says to preload only the fonts the top of
+  the page uses.
 - **Hugo** is detected from its config (`hugo.toml`, `config/_default/`, or an older `config.toml` next to
   `content/` and a theme), even when the site has a package.json for Tailwind. Recipes show it the plain HTML fixes,
   and `init` prints `hugo --gc --minify && npx serve public` to measure the build instead of `hugo server`. Checked

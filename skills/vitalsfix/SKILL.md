@@ -31,7 +31,7 @@ speed-up you didn't measure.
 - The audit lists problems biggest first, each with a recipe. Read the recipe before changing anything:
   `npx vitalsfix recipe <name>`
   Run it from the project folder: it detects the framework and shows only its fixes. If it guesses wrong, add
-  `--framework <next|nuxt|astro|sveltekit|gatsby|docusaurus|react-router|vitepress|vite|cra|eleventy|hugo|wordpress|html>`, or `--all` to see
+  `--framework <next|nuxt|astro|sveltekit|gatsby|docusaurus|react-router|vitepress|vite|cra|eleventy|hugo|jekyll|wordpress|html>`, or `--all` to see
   every framework.
 - If LCP is the problem, the audit also says where the LCP time goes (server, waiting to start, downloading,
   drawing) and which recipe shortens the longest part. Start there, unless it warns that the shares come from the
@@ -43,6 +43,9 @@ speed-up you didn't measure.
 - **Old font formats** (`old-font-format`): convert each TTF/OTF/WOFF to WOFF2 (the fonts recipe has the command), keep
   the same file name with `.woff2`, and update the `@font-face` `src` and any preload. Keep the old file if anything
   else reads it (Open Graph image routes can't read WOFF2).
+- **Unused preloads** (`unused-preload`): remove a font preload when no text on this page uses the font (often the
+  italic or bold file), but only from pages that don't use it: if the tag is in a shared layout, check the other
+  pages first, or audit them together. Add `crossorigin` to a font preload that lacks it instead of removing it.
   Problems the audit marks "cheap, fix last" (a link's hover color) come after everything else.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.

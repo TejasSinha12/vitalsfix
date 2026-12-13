@@ -170,6 +170,12 @@ describe("devServerOf", () => {
     expect(devServerOf(page("sveltekit-dev"))).toMatch(/^SvelteKit/);
   });
 
+  it("knows a real jekyll serve --livereload page by name, on any port, and not its build", () => {
+    // jekyll new, then jekyll serve --livereload --livereload-port 35800 and JEKYLL_ENV=production jekyll build (Jekyll 4.4.1, minima 2.5.2)
+    expect(devServerOf(page("jekyll-dev"))).toBe("Jekyll dev server (jekyll serve --livereload)");
+    expect(devServerOf(page("jekyll-production"))).toBeUndefined();
+  });
+
   it("knows a real hugo server page by name, on any port, and not its minified build", () => {
     // hugo server --port 1314 and hugo --gc --minify of the same site (Hugo 0.171, `hugo new theme` layouts)
     expect(devServerOf(page("hugo-dev"))).toBe("Hugo dev server (hugo server)");

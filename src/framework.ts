@@ -46,6 +46,25 @@ function isHugo(dir: string): boolean {
 
 const HUGO: Framework = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML"] };
 
+/**
+ * A Jekyll site: _config.yml (or .toml) with a Gemfile that uses Jekyll or the github-pages gem, Jekyll's own folders
+ * (_layouts, _includes, _posts), or a theme set in the config (a GitHub Pages site can be only Markdown and a config).
+ * Checked before package.json: Jekyll sites often have one only for a CSS or JavaScript build.
+ */
+function isJekyll(dir: string): boolean {
+  const config = ["_config.yml", "_config.yaml", "_config.toml"].map((n) => join(dir, n)).find((f) => existsSync(f));
+  if (!config) return false;
+  let gemfile = "";
+  try {
+    gemfile = readFileSync(join(dir, "Gemfile"), "utf8");
+  } catch {}
+  if (/["'](jekyll|github-pages)["']/.test(gemfile)) return true;
+  if (["_layouts", "_includes", "_posts"].some((d) => existsSync(join(dir, d)))) return true;
+  return /^\s*(remote_)?theme\s*[:=]/m.test(readFileSync(config, "utf8"));
+}
+
+const JEKYLL: Framework = { id: "jekyll", name: "Jekyll", labels: ["Jekyll", "plain HTML"] };
+
 const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
 
 function readJson(file: string): Record<string, unknown> | null {
@@ -61,19 +80,21 @@ export function frameworkById(id: string): Framework | null {
   const known = FRAMEWORKS.find((f) => f.id === id);
   if (known) return { id: known.id, name: known.name, labels: known.labels };
   if (id === "hugo") return HUGO;
+  if (id === "jekyll") return JEKYLL;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "wordpress", "html"];
 
 /**
- * Work out which framework the project in `dir` uses, from a Hugo config, package.json dependencies, or WordPress /
- * plain HTML files. Returns null when there is nothing to go on.
+ * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, or
+ * WordPress / plain HTML files. Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
   if (isHugo(dir)) return HUGO;
+  if (isJekyll(dir)) return JEKYLL;
   const pkg = readJson(join(dir, "package.json"));
   if (pkg) {
     const deps = { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) } as Record<string, string>;
@@ -107,6 +128,9 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   vitepress: { command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" },
   // `hugo server` is a dev server (live reload, no minifying); --minify is what most Hugo hosts' build commands use
   hugo: { command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" },
+  // `jekyll serve` is WEBrick: no compression and no-store on every file (checked on Jekyll 4.4). JEKYLL_ENV=production
+  // is what GitHub Pages and most themes build with (it turns on analytics and minified includes in many themes)
+  jekyll: { command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 

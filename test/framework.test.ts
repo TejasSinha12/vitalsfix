@@ -60,6 +60,19 @@ describe("detectFramework", () => {
     expect(detectFramework(project({ "config.toml": "", "index.html": "" }))!.id).toBe("html");
   });
 
+  it("finds Jekyll from its config with a Gemfile, its folders or a theme, even with a package.json, and gives it the plain HTML fixes too", () => {
+    const jekyll = { id: "jekyll", name: "Jekyll", labels: ["Jekyll", "plain HTML"] };
+    // like `jekyll new`: _config.yml and a Gemfile with jekyll, plus a package.json for a CSS build
+    expect(detectFramework(project({ "_config.yml": "title: x", Gemfile: 'gem "jekyll", "~> 4.4.1"', "package.json": pkg({}, { vite: "7", postcss: "8" }) }))).toEqual(jekyll);
+    expect(detectFramework(project({ "_config.yml": "", Gemfile: "gem 'github-pages', group: :jekyll_plugins" }))).toEqual(jekyll);
+    // a theme repo like beautiful-jekyll, whose Gemfile only says `gemspec`
+    expect(detectFramework(project({ "_config.yml": "", Gemfile: "gemspec", "_layouts/base.html": "", "index.html": "" }))).toEqual(jekyll);
+    // a GitHub Pages site that is only Markdown and a theme
+    expect(detectFramework(project({ "_config.yml": "remote_theme: pages-themes/cayman@v0.2.0", "index.md": "# Hi" }))).toEqual(jekyll);
+    // a _config.yml alone is not enough (other tools use the name)
+    expect(detectFramework(project({ "_config.yml": "title: x", "index.html": "" }))!.id).toBe("html");
+  });
+
   it("finds Eleventy, even when it also uses Vite, and gives it the plain HTML fixes too", () => {
     const framework = detectFramework(project({ "package.json": pkg({}, { "@11ty/eleventy": "^3.1.8", "@11ty/eleventy-plugin-vite": "6", vite: "7" }) }));
     expect(framework).toEqual({ id: "eleventy", name: "Eleventy", labels: ["Eleventy", "plain HTML"] });
@@ -115,6 +128,13 @@ describe("productionServe", () => {
 
   it("builds Hugo minified and serves its public folder, not hugo server", () => {
     expect(productionServe(frameworkById("hugo")!)).toEqual({ command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" });
+  });
+
+  it("builds Jekyll for production and serves its _site folder, not jekyll serve", () => {
+    expect(productionServe(frameworkById("jekyll")!)).toEqual({
+      command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site",
+      url: "http://localhost:3000",
+    });
   });
 
   it("builds Eleventy and serves its _site folder", () => {

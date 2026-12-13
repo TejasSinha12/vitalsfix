@@ -6,7 +6,11 @@
 (vitalsfix's own check: a preloaded file the page doesn't use).
 
 ## Fix
-1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away.
+1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away. Then check
+   CLS: when the font arrives the text is drawn again, and if the fallback has different sizes the page jumps. On
+   [beautiful-jekyll](../examples/beautiful-jekyll.md) adding `&display=swap` to the Google Fonts links took a post's
+   CLS from 0.004 to 0.117 (over the 0.1 limit) for 0.3 s of LCP; it wasn't kept. Keep swap only with step 5, or
+   when CLS stays under 0.1.
 2. **Preload** the one or two fonts used at the top of the page:
    `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`. With `font-display: swap`
    text is drawn in a fallback font first, so a preload only helps when the font file is found late (deep in a CSS
@@ -53,7 +57,7 @@
   (`{ rel: "preload", as: "font", type: "font/woff2", href, crossOrigin: "anonymous" }`) changed nothing there.
 - **WordPress:** self-host fonts (the Font Library in WordPress 6.5+ downloads Google Fonts to your site) instead of
   linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
-- **Plain HTML / Google Fonts link:** add `&display=swap` to the URL and `preconnect` to `fonts.gstatic.com`, or self-host with
+- **Plain HTML / Google Fonts link:** add `&display=swap` to the URL (then check CLS, see step 1) and `preconnect` to `fonts.gstatic.com`, or self-host with
   Fontsource.
 - **VitePress:** the default theme bundles Inter and preloads it. To use another font, import
   `vitepress/theme-without-fonts` in `.vitepress/theme/index.ts` instead of `vitepress/theme`, self-host yours with

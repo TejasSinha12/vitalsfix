@@ -4,6 +4,13 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Thirteenth real example: [beautiful-jekyll](examples/beautiful-jekyll.md). Home page 82 to 94, LCP 4.7 s to 2.8 s,
+  913 KB to 524 KB, from resizing two images. Adding `display=swap` to its Google Fonts took a post's CLS from 0.004 to
+  0.117, so the fonts recipe now says to check CLS after adding swap.
+- **Jekyll** is detected (`_config.yml` with a Gemfile, Jekyll's folders or a theme), even with a package.json.
+  `init` prints `JEKYLL_ENV=production bundle exec jekyll build && npx serve _site`, and seven recipes have Jekyll
+  fixes. The dev-server warning names `jekyll serve`, with `--livereload` from the HTML and without it from WEBrick's
+  Server header.
 - New check `unused-preload`: `<link rel="preload">` files the page doesn't use. When the HTML preloads anything,
   the audit loads the page once more in Chrome and lists preloaded fonts that no text on the page is drawn in (an
   italic font on a page without italics; Chrome doesn't warn about these), font preloads without `crossorigin`

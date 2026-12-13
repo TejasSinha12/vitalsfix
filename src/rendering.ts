@@ -60,10 +60,15 @@ export function lcpInHtml(html: string, lcp: Pick<LcpBreakdown, "snippet" | "tex
  * server doesn't answer with HTML in time; the check is a hint, so it never fails the audit.
  */
 export async function fetchHtml(url: string, timeoutMs = 10_000): Promise<string | undefined> {
+  return (await fetchPage(url, timeoutMs))?.html;
+}
+
+/** The page's HTML and the server's name from its Server header (e.g. "WEBrick/1.9.2 (Ruby/4.0.10/2026-11-19)"). */
+export async function fetchPage(url: string, timeoutMs = 10_000): Promise<{ html: string; server?: string } | undefined> {
   try {
     const res = await fetch(url, { headers: { accept: "text/html" }, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html")) return undefined;
-    return await res.text();
+    return { html: await res.text(), server: res.headers.get("server") ?? undefined };
   } catch {
     return undefined;
   }
@@ -100,9 +105,16 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/\/livereload\.js\?/, "live-reload server (livereload.js)"],
 ];
 
-/** Which dev server sent this HTML, or undefined if it looks like a production build. */
-export function devServerOf(html: string): string | undefined {
-  return DEV_SERVERS.find(([pattern]) => pattern.test(html))?.[1];
+/**
+ * Which dev server sent this HTML, or undefined if it looks like a production build. `server` is the response's
+ * Server header: plain `jekyll serve` (without --livereload) adds nothing to the HTML, but runs on Ruby's WEBrick,
+ * which sends every file uncompressed and with `Cache-Control: no-store` (checked on Jekyll 4.4).
+ */
+export function devServerOf(html: string, server?: string): string | undefined {
+  const found = DEV_SERVERS.find(([pattern]) => pattern.test(html))?.[1];
+  if (found) return found;
+  if (server && /^WEBrick\b/i.test(server)) return "WEBrick server (jekyll serve)";
+  return undefined;
 }
 
 /**
@@ -112,9 +124,10 @@ export function devServerOf(html: string): string | undefined {
  * HTML preloads files, the page is loaded once more in Chrome to see which preloads it used (see unusedPreloads).
  */
 export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: { desktop?: boolean } = {}): Promise<void> {
-  const html = await fetchHtml(url);
-  if (html === undefined) return;
-  const dev = devServerOf(html);
+  const page = await fetchPage(url);
+  if (page === undefined) return;
+  const { html } = page;
+  const dev = devServerOf(html, page.server);
   if (dev) report.devServer = dev;
   const found = [fontNameFinding(fontNameProblems(await pageCss(html, url), html)), prefetchFinding(prefetchLinks(html, url), requests)];
   const preloads = preloadLinks(html, url);

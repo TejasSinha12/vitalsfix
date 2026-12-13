@@ -176,6 +176,13 @@ describe("devServerOf", () => {
     expect(devServerOf(page("jekyll-production"))).toBeUndefined();
   });
 
+  it("knows plain jekyll serve by its WEBrick Server header, which leaves no mark in the HTML", () => {
+    // jekyll serve without --livereload sends the built page unchanged, from WEBrick
+    expect(devServerOf(page("jekyll-production"), "WEBrick/1.9.2 (Ruby/4.0.10/2026-11-19)")).toBe("WEBrick server (jekyll serve)");
+    expect(devServerOf(page("jekyll-dev"), "WEBrick/1.9.2 (Ruby/4.0.10/2026-11-19)")).toMatch(/^Jekyll dev server/);
+    expect(devServerOf(page("jekyll-production"), "nginx/1.27.0")).toBeUndefined();
+  });
+
   it("knows a real hugo server page by name, on any port, and not its minified build", () => {
     // hugo server --port 1314 and hugo --gc --minify of the same site (Hugo 0.171, `hugo new theme` layouts)
     expect(devServerOf(page("hugo-dev"))).toBe("Hugo dev server (hugo server)");

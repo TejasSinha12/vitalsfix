@@ -52,6 +52,10 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - **Hugo:** build CSS with Hugo Pipes (`{{ $css := resources.Get "css/main.css" | minify | fingerprint }}`, plus
   `css.TailwindCSS` or `css.Sass` first if the site uses them). When the file is small, inline it instead of
   linking it: `<style>{{ $css.Content | safeCSS }}</style>`. Measure both: inlining adds the CSS to every page's HTML.
+- **Jekyll:** themes often link Bootstrap, Font Awesome and Google Fonts from CDNs in the layout's front matter or
+  `_includes/head.html`, and each one blocks the page. Jekyll's own Sass (`assets/css/*.scss` with front matter) can
+  bundle the site's CSS into one file. A `<script>` without `defer` in the body (a search widget in the nav) blocks
+  everything after it: add `defer` and run its setup code on `DOMContentLoaded`.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

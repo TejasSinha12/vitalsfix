@@ -45,6 +45,12 @@ usually stay short or `no-cache`, so updates show right away.
   they can be cached for a year with `immutable`; set it in the host's config (Netlify: `[[headers]]` in
   `netlify.toml` or `static/_headers`). Files in `static/` keep their names: cache them for hours, or move them to
   `assets/` and fingerprint them. When you change a file type (TTF to WOFF2), add a header rule for the new one.
+- **Jekyll:** files keep the same name on every build, so they can't be cached for long as they are. Add a version
+  that changes each build to the CSS and JS addresses in the head include:
+  `{{ "/assets/main.css" | relative_url }}?v={{ site.time | date: '%s' }}` (checked on Jekyll 4.4), then cache
+  those files for a long time on the host, and images for hours unless their addresses get a version too. On
+  Netlify or Cloudflare Pages that is a `_headers` file, which `_config.yml` must list under `include:` because
+  Jekyll leaves out files whose names start with `_` (checked).
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

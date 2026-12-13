@@ -31,6 +31,10 @@ The audit names the elements that moved or caused movement. The usual causes:
   the image render hook and in shortcodes; for a filtered image ask the result, not the original, since filters
   like `images.Padding` change the size. On the [Hugo docs](../examples/hugo-docs.md) one change to the `img`
   shortcode sized the images on 29 pages.
+- **Jekyll:** Jekyll doesn't know image sizes, so write `width` and `height` in the include or layout that prints
+  the `<img>`, and check the CSS: when it sets only `width: 100%`, add `height: auto` or the image is stretched. On
+  [beautiful-jekyll](../examples/beautiful-jekyll.md) sizing the avatar and thumbnails took the home page's CLS from
+  0.054 to 0.
 
 ## Check
 Re-audit. CLS should be under 0.1 and the culprits gone.

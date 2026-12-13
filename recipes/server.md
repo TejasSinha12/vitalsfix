@@ -60,6 +60,9 @@ on a dev server means nothing.
   `npx serve build` or your host instead.
 - **Hugo:** the site is static files in `public/`, so the host decides compression and caching. `hugo server` is
   a dev server with live reload: measure `hugo --gc --minify` served from `public/` (for example `npx serve public`).
+- **Jekyll:** the site is static files in `_site/`, so the host decides compression and caching. `jekyll serve` runs
+  on WEBrick, which sends every file uncompressed and with `Cache-Control: no-store` (checked on Jekyll 4.4): measure
+  `JEKYLL_ENV=production bundle exec jekyll build` served from `_site/` (for example `npx serve _site`).
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

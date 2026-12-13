@@ -59,6 +59,11 @@ renders it) in the code. Fix the biggest ones first.
   `layouts/_default/_markup/render-image.html`) can print each one as WebP with its size:
   `{{ with .PageInner.Resources.Get .Destination }}{{ $i := cond (gt .Width 800) (.Process "resize 800x webp") (.Process "webp") }}<img src="{{ $i.RelPermalink }}" width="{{ $i.Width }}" height="{{ $i.Height }}" alt="{{ $.PlainText }}" loading="lazy" decoding="async">{{ end }}`
   (checked on Hugo 0.171). Shortcodes that print `<img>` can use the same `.Process`, `.Width` and `.Height`.
+- **Jekyll:** Jekyll copies images as they are (it can't resize them without a plugin, and GitHub Pages allows none
+  that can). Resize and convert them before they go in `assets/img/`, at twice the size they are shown:
+  `cwebp -q 80 -resize 384 0 thumb.png -o thumb.webp`, then change the path in the front matter or `_config.yml`.
+  On [beautiful-jekyll](../examples/beautiful-jekyll.md) a post thumbnail shown at 192 px was a 396 KB PNG; as a
+  384 px WebP it is 15 KB, and the home page went from 82 to 94.
 
 ## Don't
 - Don't delete or replace images the design needs. Make them smaller, not different.

@@ -73,6 +73,9 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 - **Hugo:** images in page bundles or `assets/` can be resized and converted with `.Process "resize 800x webp"`
   (`static/` files can't), and fonts in `static/fonts/` should be WOFF2. On the [Hugo docs](../examples/hugo-docs.md),
   WOFF2 fonts and dropping an italic font preload took the home page from 463 KB to 341 KB.
+- **Jekyll:** images are copied as they are, so a big PNG in `assets/img/` is sent whole. On
+  [beautiful-jekyll](../examples/beautiful-jekyll.md) one post thumbnail was 396 KB of the home page's 913 KB; as a
+  384 px WebP the page is 524 KB.
 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.

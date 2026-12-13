@@ -54,6 +54,17 @@ describe("recipeFor", () => {
     }
   });
 
+  it("shows a Jekyll site its own fixes and the plain HTML ones, and keeps Jekyll's out of other projects", () => {
+    const text = recipeFor(read("server"), frameworkById("jekyll")!, "server");
+    expect(text).toContain("## For Jekyll");
+    expect(text).toContain("WEBrick");
+    expect(recipeFor(read("caching"), frameworkById("jekyll")!, "caching")).toContain("include:");
+    // Jekyll is a known framework label, so its bullets don't count as advice for everyone
+    for (const id of ["html", "hugo", "eleventy"]) {
+      expect(recipeFor(read("server"), frameworkById(id)!, "server"), id).not.toContain("WEBrick");
+    }
+  });
+
   it("doesn't show another framework's bullet because its name contains a library name", () => {
     const vite = recipeFor(read("caching"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "caching");
     expect(vite).toContain("/assets/*");

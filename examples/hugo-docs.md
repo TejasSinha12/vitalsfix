@@ -67,6 +67,11 @@ Removing its preload line:
 - pages with italic text (`<em>`) still load it when the text is drawn: 418 KB and 417 KB, no change, and CLS stayed
   at 0.000 on all four pages.
 
+This was found by reading the page by hand. vitalsfix's `unused-preload` check (added on 2026-12-13) now finds it:
+run on the original build, the home page lists "Files are preloaded that this page doesn't use (1 file, 103 KB)",
+the italic TTF with "no text on this page uses this font", while `/getting-started/quick-start/`, which has italic
+text, lists nothing.
+
 ## Fix 3: width and height on the docs' example images
 
 `/functions/images/filter/` also had `unsized-images`: the site's `img` shortcode (`layouts/_shortcodes/img.html`)

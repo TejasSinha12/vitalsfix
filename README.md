@@ -65,6 +65,9 @@ show, all found on real sites first:
 - **Fonts in an old format.** Lighthouse 13 no longer checks whether fonts are WOFF2. The
   [Hugo docs](examples/hugo-docs.md) scored 100 on every page while sending two TTF fonts: 202 KB gzipped, 161 KB as
   WOFF2.
+- **Preloaded fonts the page never uses.** It loads the page once more in Chrome and lists each preloaded font no
+  text is drawn in (Chrome doesn't warn about these), and font preloads missing `crossorigin`, which download twice.
+  The [Hugo docs](examples/hugo-docs.md) home page preloaded a 103 KB italic font and had no italic text.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.

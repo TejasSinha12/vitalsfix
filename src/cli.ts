@@ -124,7 +124,7 @@ async function audit(args: string[]) {
     const spread = runSpreadOf(results);
     if (spread) report.runs = spread;
     if (framework) report.framework = framework.name;
-    await checkPageHtml(report, url, requestsOf(lhr));
+    await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop });
     reports.push(report);
   }
   const misses = reports.map((r) => (budget ? checkBudget(r, budget) : []));

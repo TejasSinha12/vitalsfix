@@ -42,6 +42,8 @@ export const CHECKS: Record<string, Check> = {
   "font-family-mismatch": { recipe: "fonts", problem: "A font name in the CSS doesn't match its @font-face, so the font never loads" },
   // vitalsfix's own check, from the page's HTML and the measured requests (prefetch.ts): Lighthouse doesn't flag them
   "early-prefetch": { recipe: "page-weight", problem: "Files for later pages are prefetched while this page is still loading" },
+  // vitalsfix's own check, from a second load of the page in Chrome (preload.ts)
+  "unused-preload": { recipe: "fonts", problem: "Files are preloaded that this page doesn't use" },
   // vitalsfix's own check, from the measured requests (fontformat.ts): Lighthouse 13 no longer checks font formats
   "old-font-format": { recipe: "fonts", problem: "Fonts are sent as TTF, OTF or WOFF instead of the smaller WOFF2" },
 };

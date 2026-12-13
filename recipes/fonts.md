@@ -2,7 +2,8 @@
 
 **Fixes:** `font-display-insight` (text stays invisible while web fonts download), `font-family-mismatch`
 (vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads)
-and `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2).
+`old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2) and `unused-preload`
+(vitalsfix's own check: a preloaded file the page doesn't use).
 
 ## Fix
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away.
@@ -11,7 +12,12 @@ and `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF ins
    text is drawn in a fallback font first, so a preload only helps when the font file is found late (deep in a CSS
    chain); measure it, and remove it if nothing moves. A preloaded font is downloaded on every page, even pages that
    never use it: preload only the regular font, not italic or bold styles that appear further down (on the Hugo docs
-   home page, which has no italic text, dropping the italic preload saved 82 KB).
+   home page, which has no italic text, dropping the italic preload saved 82 KB). The `unused-preload` check loads
+   the page in Chrome and lists each preloaded font that no text on the page is drawn in. A font preload needs
+   `crossorigin` even on your own site: without it the browser can't use the preload and downloads the font a
+   second time (the check says so). The check also lists any other preloaded file (a stylesheet, script or image)
+   the page didn't use within 3 seconds of loading: remove that preload, or fix its `as` value if the page does use
+   the file.
 3. **Use WOFF2** and only the weights and character sets you use. A TTF or OTF file is converted without changing the
    font: `pip install fonttools brotli`, then
    `python -c "from fontTools.ttLib import TTFont; f=TTFont('Inter.ttf'); f.flavor='woff2'; f.save('Inter.woff2')"`.

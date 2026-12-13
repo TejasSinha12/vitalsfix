@@ -1,7 +1,8 @@
 # Recipe: page-weight
 
-**Fixes:** `total-byte-weight` (the page downloads too much in total) and `early-prefetch` (files for later pages
-are prefetched while this page is still loading).
+**Fixes:** `total-byte-weight` (the page downloads too much in total), `early-prefetch` (files for later pages
+are prefetched while this page is still loading) and `unused-preload` when it lists stylesheets, scripts or images
+(preloaded files the page doesn't use).
 Lighthouse adds up every file the page downloads. Over about 2.6 MB the check starts failing; the typical page is
 about 4 MB. A heavy page is slow on phones and costs visitors mobile data, even when each file looks fine by itself.
 
@@ -38,6 +39,10 @@ The audit lists the biggest files first, with their size. Sort them into groups 
    shows, and the ones for files this page already loads (they are downloaded twice). Keep a prefetch only for the
    page most visitors open next, and add it after load instead (framework link prefetching on hover or in view does
    this). On a real VitePress site, removing four prefetched images (12 KB) moved LCP from 2.3 s to 2.0 s.
+9. **Remove `<link rel="preload">` tags the page doesn't use** (`unused-preload`). A preload downloads at once with
+   high priority, ahead of the page's own images. Chrome lists a preloaded file the page didn't use within 3 seconds
+   of loading: delete the tag, or fix its `as` value (`as="style"` for a stylesheet, `as="script"` for a script) if
+   the page does use the file. Unused font preloads are in `vitalsfix recipe fonts`.
 
 ## By framework
 - **Next.js:** `next/image` resizes and serves AVIF/WebP; `next/font` subsets and self-hosts fonts. Check

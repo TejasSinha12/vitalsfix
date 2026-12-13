@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 
 const root = join(import.meta.dirname, process.argv[2] || "slow-site");
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".ttf": "font/ttf" };
 
 export function serve(port = 0) {
   const server = createServer(async (req, res) => {

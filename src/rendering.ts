@@ -1,6 +1,7 @@
 import type { LcpBreakdown, Report } from "./findings.js";
 import { fontNameFinding, fontNameProblems, pageCss } from "./fontnames.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
+import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -104,14 +105,23 @@ export function devServerOf(html: string): string | undefined {
 /**
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), and which of its
- * prefetch links were downloaded while the page loaded (see prefetchFinding; needs the measured requests).
+ * prefetch links were downloaded while the page loaded (see prefetchFinding; needs the measured requests). When the
+ * HTML preloads files, the page is loaded once more in Chrome to see which preloads it used (see unusedPreloads).
  */
-export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = []): Promise<void> {
+export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: { desktop?: boolean } = {}): Promise<void> {
   const html = await fetchHtml(url);
   if (html === undefined) return;
   const dev = devServerOf(html);
   if (dev) report.devServer = dev;
   const found = [fontNameFinding(fontNameProblems(await pageCss(html, url), html)), prefetchFinding(prefetchLinks(html, url), requests)];
+  const preloads = preloadLinks(html, url);
+  if (preloads.length && !dev) {
+    try {
+      found.push(unusedPreloadFinding(unusedPreloads(preloads, await inspectPreloads(url, options)), requests));
+    } catch {
+      // the extra load failed (Chrome didn't start, the page timed out): the audit still has everything else
+    }
+  }
   for (const finding of found) {
     if (!finding) continue;
     report.findings.push(finding);

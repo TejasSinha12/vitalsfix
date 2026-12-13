@@ -101,7 +101,7 @@ describe("checkPageHtml against a real server", () => {
   afterAll(() => new Promise<void>((done) => server.close(() => done())));
 
   const reportWith = (lcp: Partial<NonNullable<Report["lcp"]>>) =>
-    ({ lcp: { phases: [], biggest: "drawing", recipe: "render-blocking", ...lcp } }) as unknown as Report;
+    ({ findings: [], lcp: { phases: [], biggest: "drawing", recipe: "render-blocking", ...lcp } }) as unknown as Report;
 
   it("finds the slow site's hero image in its HTML", async () => {
     const report = reportWith({ snippet: '<img class="hero" src="/hero.png" alt="Hero" loading="lazy">', text: "Hero" });

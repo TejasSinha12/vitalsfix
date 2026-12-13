@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `unused-preload`: `<link rel="preload">` files the page doesn't use. When the HTML preloads anything,
+  the audit loads the page once more in Chrome and lists preloaded fonts that no text on the page is drawn in (an
+  italic font on a page without italics; Chrome doesn't warn about these), font preloads without `crossorigin`
+  (downloaded twice), and any other preload Chrome reports as unused 3 seconds after the page loaded.
 - Twelfth real example: [the Hugo docs site](examples/hugo-docs.md) (792 pages). Every page already scored 100;
   WOFF2 fonts saved 40 KB on every page, and preloading only the regular font took the home page from 463 KB to
   341 KB.

@@ -31,5 +31,9 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("end to end on the slow test sit
     // the page prefetches app.html in its head, and Chrome downloads it while the page loads
     const prefetch = report.findings.find((f) => f.check === "early-prefetch");
     expect(prefetch?.items[0].url).toBe(new URL("/app.html", url).href);
+    // it preloads two fonts, and only the regular one draws text (the italic one has none to draw)
+    const preload = report.findings.find((f) => f.check === "unused-preload");
+    expect(preload?.items.map((i) => i.url)).toEqual([new URL("/blocky-italic.ttf", url).href]);
+    expect(preload?.items[0].note).toContain("no text on this page uses this font");
   }, 120_000);
 });

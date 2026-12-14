@@ -11,7 +11,7 @@ it explains was made by a web font arriving (see step 5).
    CLS: when the font arrives the text is drawn again, and if the fallback has different sizes the page jumps. On
    [beautiful-jekyll](../examples/beautiful-jekyll.md) adding `&display=swap` to the Google Fonts links took a post's
    CLS from 0.004 to 0.117 (over the 0.1 limit) for 0.3 s of LCP; it wasn't kept. Keep swap only with step 5, or
-   when CLS stays under 0.1.
+   when CLS stays under 0.1. With step 5 the same site's CLS went to 0.002-0.004 on every page.
 2. **Preload** the one or two fonts used at the top of the page:
    `<link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>`. With `font-display: swap`
    text is drawn in a fallback font first, so a preload only helps when the font file is found late (deep in a CSS
@@ -37,8 +37,17 @@ it explains was made by a web font arriving (see step 5).
    `[...document.fonts].filter(f => f.status === "loaded")` lists the fonts that actually loaded. The audit reports
    names that differ only in spaces, dashes or case as `font-family-mismatch`. Fix the name in the CSS (keep the font)
    or remove the `@font-face` and its import (drop the font), then look at the page: the text will change look.
-5. **Limit the jump** when the font swaps in: `size-adjust` / `ascent-override` on the fallback, or use the
-   framework's font tool which does this for you.
+5. **Give the fallback the web font's sizes**, so nothing moves when the font swaps in. Framework font tools do this
+   for you (see below). Otherwise, generate the fallback with Capsize: `npm i -D @capsizecss/core @capsizecss/metrics`,
+   then
+   `node -e 'const {createFontStack}=require("@capsizecss/core"); console.log(createFontStack([require("@capsizecss/metrics/lora"), require("@capsizecss/metrics/timesNewRoman")]).fontFaces)'`
+   (use `openSans` and `arial` for a sans-serif font; the package has a file per Google font). It prints an
+   `@font-face` named "Lora Fallback" with `size-adjust`, `ascent-override`, `descent-override` and
+   `line-gap-override` on the local Times New Roman. Paste it in your CSS and put the name right after the web font:
+   `font-family: 'Lora', 'Lora Fallback', 'Times New Roman', serif`. On
+   [beautiful-jekyll](../examples/beautiful-jekyll.md), self-hosting Lora and Open Sans with `font-display: swap`
+   alone made the pages jump (CLS 0.099, 0.116 and 0.066); with the two fallbacks it was 0.004, 0.002 and 0.003. When
+   the audit's layout-shift finding says every cause is a "Web font", this step is the fix.
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
@@ -67,6 +76,12 @@ it explains was made by a web font arriving (see step 5).
 - **Docusaurus:** the classic theme uses the system font, so nothing is downloaded until you add one. Self-host it
   with Fontsource (import it in a file listed in `clientModules`) instead of a Google Fonts link in `stylesheets`, and
   set `--ifm-font-family-base` in `src/css/custom.css`.
+- **Jekyll:** themes often link Google Fonts from the layout's front matter or `head.html`. Download the WOFF2
+  files you use (Fontsource packages have them per weight and language, e.g. `lora-latin-400-normal.woff2`) into
+  `assets/fonts/`, write their `@font-face` rules with `font-display: swap` in a stylesheet the layout links first,
+  add the step 5 fallbacks, and remove the Google links. On
+  [beautiful-jekyll](../examples/beautiful-jekyll.md) that took the first paint from 1.5 s to 1.35 s on every page
+  and the post page's LCP from 5.4 s to 4.7 s, with CLS 0.002-0.004.
 - **Hugo:** fonts usually live in `static/fonts/` and their `@font-face` rules in the theme's CSS. Convert TTF/OTF
   files to WOFF2, and preload only the regular font from the head partial: on the
   [Hugo docs](../examples/hugo-docs.md) that took the home page from 463 KB to 341 KB.

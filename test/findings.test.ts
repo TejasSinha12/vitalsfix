@@ -179,6 +179,34 @@ describe("checks the slow site doesn't have", () => {
     }] });
   });
 
+  it("says what made each element jump", () => {
+    const cls = toReport(lhr).findings.find((f) => f.check === "cls-culprits-insight")!;
+    expect(cls.recipe).toBe("layout-shift");
+    expect(cls.items[0]).toMatchObject({ element: "body > img", note: "Unsized image element: body > img.hero" });
+  });
+
+  // the shape of a real result: beautiful-jekyll with Lora self-hosted and font-display: swap (CLS 0.116, all fonts)
+  it("sends layout shifts made only by web fonts to the fonts recipe", () => {
+    const shifts = (causes: { cause: string; extra?: object }[][]) => toReport(withAudit("cls-culprits-insight", {
+      type: "list",
+      items: [{ type: "table", items: [
+        { node: { type: "text", value: "Total" }, score: 0.117 },
+        ...causes.map((c, i) => ({ node: { type: "node", selector: `p.n${i}` }, score: 0.05, subItems: { type: "subitems", items: c } })),
+      ] }],
+    }, { CLS: 0.117 })).findings[0];
+    const font = (file: string) => ({ cause: "Web font", extra: { type: "url", value: `http://localhost:3000/fonts/${file}` } });
+    const fonts = shifts([[font("lora-400.woff2"), font("lora-700.woff2")], [font("lora-400.woff2")]]);
+    expect(fonts.recipe).toBe("fonts");
+    expect(fonts.problem).toMatch(/web fonts arrive/);
+    expect(fonts.items[0].note).toBe("Web font: http://localhost:3000/fonts/lora-400.woff2; Web font: http://localhost:3000/fonts/lora-700.woff2");
+    // one unsized image among the causes: reserving its space is part of the fix, so layout-shift stays
+    const mixed = shifts([[font("lora-400.woff2")], [{ cause: "Unsized image element", extra: { type: "node", selector: "img.thumb" } }]]);
+    expect(mixed.recipe).toBe("layout-shift");
+    expect(mixed.items[1].note).toBe("Unsized image element: img.thumb");
+    // nothing Lighthouse could explain: the usual recipe
+    expect(shifts([[]]).recipe).toBe("layout-shift");
+  });
+
   it("ranks color transitions and visibility changes last, as cheap", () => {
     const animations = (reasons: { failureReason: string; animation?: string }[]) => {
       const result = withAudit("non-composited-animations", {

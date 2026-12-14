@@ -4,7 +4,9 @@
 CLS (Cumulative Layout Shift) under 0.1 is good, over 0.25 is poor.
 
 ## Find it
-The audit names the elements that moved or caused movement. The usual causes:
+The audit names the elements that moved and, when Chrome could tell, what made them move: "Unsized image element"
+(with the image), "Web font" (with the font file) or "Injected iframe". When every cause it found is a web font, the
+audit sends you to the `fonts` recipe instead. The usual causes:
 1. **Images and videos without a size**: the space is 0 until the file arrives, then everything below jumps.
 2. **Things inserted above existing content**: banners, cookie bars, ads, embeds.
 3. **Web fonts** swapping in with different sizes (see the `fonts` recipe).

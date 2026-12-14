@@ -2,8 +2,9 @@
 
 **Fixes:** `font-display-insight` (text stays invisible while web fonts download), `font-family-mismatch`
 (vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads)
-`old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2) and `unused-preload`
-(vitalsfix's own check: a preloaded file the page doesn't use).
+`old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2), `unused-preload`
+(vitalsfix's own check: a preloaded file the page doesn't use), and `cls-culprits-insight` when every layout shift
+it explains was made by a web font arriving (see step 5).
 
 ## Fix
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away. Then check

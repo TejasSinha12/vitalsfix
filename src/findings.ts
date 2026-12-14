@@ -255,6 +255,31 @@ function isInlineCss(url: string): boolean {
   return url.includes("{") && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url);
 }
 
+interface SubItem {
+  failureReason?: string;
+  animation?: string;
+  cause?: string;
+  extra?: { type?: string; value?: string; selector?: string };
+}
+
+function causeText(sub: SubItem): string {
+  const what = sub.extra?.type === "url" ? sub.extra.value : sub.extra?.type === "node" ? sub.extra.selector : undefined;
+  return what ? `${sub.cause}: ${what}` : sub.cause!;
+}
+
+/** Lighthouse's cause for a layout shift made by a web font arriving (cls-culprits-insight). */
+export const WEB_FONT_CAUSE = "Web font";
+
+/**
+ * Whether every layout shift Lighthouse could explain was made by a web font arriving: the text was drawn in a
+ * fallback font first (font-display: swap) and moved when the real font, with other sizes, replaced it. The fix is
+ * then in the fonts recipe (a fallback with matching sizes), not in reserving space for images.
+ */
+export function onlyFontShifts(items: FindingItem[]): boolean {
+  const causes = items.flatMap((i) => (i.note ?? "").split("; ")).filter(Boolean);
+  return causes.length > 0 && causes.every((c) => c === WEB_FONT_CAUSE || c.startsWith(`${WEB_FONT_CAUSE}: `));
+}
+
 function itemsOf(details: unknown): FindingItem[] {
   const d = details as { type?: string; items?: unknown[] } | undefined;
   // a checklist can be the whole details (document-latency) or one entry of a list (lcp-discovery)
@@ -316,11 +341,15 @@ function itemsOf(details: unknown): FindingItem[] {
       item.note = row.entity + ([size, time].filter(Boolean).length ? ` (${[size, time].filter(Boolean).join(", ")})` : "");
     }
     // non-composited-animations rows list why each animation can't run on the compositor
-    const sub = row.subItems as { items?: { failureReason?: string; animation?: string }[] } | undefined;
+    const sub = row.subItems as { items?: SubItem[] } | undefined;
     const reasons = (sub?.items ?? []).filter((r) => typeof r.failureReason === "string");
     if (reasons.length) {
       item.note = [...new Set(reasons.map((r) => (r.animation ? `${r.animation}: ` : "") + r.failureReason))].join("; ");
     }
+    // cls-culprits rows list what made each element move: "Web font" (with its address), "Unsized image element"
+    // (with the image) or "Injected iframe"
+    const causes = (sub?.items ?? []).filter((r) => typeof r.cause === "string");
+    if (causes.length) item.note = [...new Set(causes.map(causeText))].join("; ");
     if (node?.type === "node") {
       if (node.selector) item.element = node.selector;
       if (node.snippet) item.snippet = node.snippet;
@@ -394,10 +423,11 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
     const cheap = ref.id === "non-composited-animations" && onlyCheapAnimations(items);
+    const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     findings.push({
       check: ref.id,
-      recipe: known?.recipe ?? null,
-      problem: known?.problem ?? audit.title,
+      recipe: fontShift ? "fonts" : known?.recipe ?? null,
+      problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color or visibility changes: cheap, fix last" : audit.displayValue || undefined,
       savings,
       impact: cheap ? 10 : listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score),

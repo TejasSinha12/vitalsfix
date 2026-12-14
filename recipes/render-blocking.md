@@ -64,9 +64,10 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   linking it: `<style>{{ $css.Content | safeCSS }}</style>`. Measure both: inlining adds the CSS to every page's HTML.
 - **Jekyll:** themes often link Bootstrap, Font Awesome and Google Fonts from CDNs in the layout's front matter or
   `_includes/head.html`, and each one blocks the page. Copy the files to `assets/vendor/` and list them with the
-  site's own stylesheets (beautiful-jekyll: move them from `common-ext-css` to `common-css` in `_layouts/base.html`). Jekyll's own Sass (`assets/css/*.scss` with front matter) can
-  bundle the site's CSS into one file. A `<script>` without `defer` in the body (a search widget in the nav) blocks
-  everything after it: add `defer` and run its setup code on `DOMContentLoaded`.
+  site's own stylesheets (beautiful-jekyll: move them from `common-ext-css` to `common-css` in `_layouts/base.html`).
+  Jekyll's own Sass (`assets/css/*.scss` with front matter) can bundle the site's CSS into one file. A `<script>`
+  without `defer` in the body (a search widget in the nav) blocks everything after it: add `defer` and run its setup
+  code on `DOMContentLoaded`.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

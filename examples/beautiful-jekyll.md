@@ -12,7 +12,8 @@ built side by side and measured right after the others.
 
 The home page went from **82 to 94**, its **LCP from 4.7 s to 2.8 s**, and its download from **913 KB to 524 KB**,
 with one kind of change: images. Two more changes were measured and not kept, one of them because it made the page
-jump.
+jump. A second day (below) copied the CDN stylesheets and fonts to the site: **first paint from 1.8 s to 1.35 s on
+every page**, the post's **LCP from 5.5 s to 4.7 s**, and **CLS down to 0.002-0.004**.
 
 ## Before
 
@@ -96,10 +97,96 @@ Kept: fix 1 only.
 | post | 85 -> 86 | 4.1 s -> 4.0 s | 0.004 -> 0.004 | 748 KB -> 732 KB |
 | about | 93 -> 93 | 3.0 s -> 3.0 s | 0.004 -> 0.004 | 486 KB -> 469 KB |
 
+## Day two: the CDN stylesheets and the fonts (2026-12-14)
+
+Same commit, same setup (Jekyll 4.4.1, `npx serve`, 5 runs per page), starting from the build with fix 1. Four
+builds were served side by side and measured twice: once in the order below, once in reverse. The tables give the
+first round; the second agreed within 0.2 s on every number shown, except where noted.
+
+First, a correction. Measured again today, the fix 1 build's home page gave **83 and LCP 4.5 s** in both rounds, not
+94 and 2.8 s. Its 5 runs went from 2.8 s to 4.5 s: the largest element switches between the subheading (drawn early)
+and the first post's text in Lora (drawn when the font arrives). The 2.8 s above was a set of runs where the
+subheading won. The about page did the same (3.1 s in one round, 4.0 s in the other).
+
+### Fix 2: Bootstrap and Font Awesome from the site (kept)
+
+The audit listed Bootstrap 4.4.1 (stackpath.bootstrapcdn.com) and Font Awesome 6.5.2 (cdnjs.cloudflare.com) as
+blocking the page for 1.2-1.3 s each, and now marks both "from another server". The same files came from npm
+(`npm pack bootstrap@4.4.1 @fortawesome/fontawesome-free@6.5.2`); Bootstrap's file has the exact `integrity` hash the
+theme used for the CDN. They went into `assets/vendor/` (Font Awesome's `css/` and `webfonts/` folders side by side)
+and moved from `common-ext-css` to `common-css` in `_layouts/base.html`.
+
+| Page | First paint | LCP | Score |
+|---|---|---|---|
+| home | 1.8 s -> **1.5 s** | 4.5 s -> 4.5 s | 83 -> 84 |
+| post | 1.76 s -> **1.62 s** | 5.5 s -> 5.6 s | 79 -> 79 |
+| about | 1.78 s -> **1.5 s** | 3.1 s -> 4.1 s | 93 -> 87 |
+
+First paint moved on every page, in both rounds. LCP didn't: it waits for the Lora text, and Lora still came from
+Google Fonts with no `font-display`, so the text stayed invisible until the font arrived. (The about page's 3.1 s
+was its early-subheading case; the other round gave 4.0 s before and 4.1 s after.) A CDN also tells browsers to
+cache these files for a year; `npx serve` doesn't, so the `caching` check now lists them. Set a long cache time for
+`assets/vendor/` on the real host.
+
+### Tried: Lora and Open Sans from the site with `font-display: swap` (not kept: the page jumps)
+
+The two Google Fonts links were replaced by `assets/css/fonts.css`, linked first: one `@font-face` per weight the
+theme uses (Lora 400/700 and their italics, Open Sans 300-800 and their italics, 14 rules), each with
+`font-display: swap` and the Latin WOFF2 file from the Fontsource packages (296 KB on disk; each page loads only the
+ones it uses).
+
+| Page | First paint | LCP | CLS |
+|---|---|---|---|
+| home | 1.5 s -> 1.36 s | 4.5 s -> 4.2 s | 0.046 -> **0.099** |
+| post | 1.62 s -> 1.35 s | 5.6 s -> 5.0 s | 0.004 -> **0.116** |
+| about | 1.5 s -> 1.35 s | 4.1 s -> 4.1 s | 0.004 -> **0.066** |
+
+Faster, but the text is drawn in Times New Roman and Arial first, and moves when Lora and Open Sans replace them. The
+audit's layout-shift finding now says why: every cause Chrome gave was "Web font" (the Lora files), so it points to
+the `fonts` recipe instead of `layout-shift`.
+
+### Fix 3: the same, with fallbacks sized like the fonts (kept)
+
+Capsize (`@capsizecss/core` and `@capsizecss/metrics`) printed two `@font-face` rules: "Lora Fallback" (local Times
+New Roman with `size-adjust: 115.2%`, `ascent-override: 87.3264%`, `descent-override: 23.7847%`,
+`line-gap-override: 0%`) and "Open Sans Fallback" (local Arial, 105.1479% / 101.6519% / 27.8625% / 0%). They went at
+the end of `fonts.css`, and each name right after its font in the theme's variables:
+`--body-font: 'Lora', 'Lora Fallback', 'Times New Roman', serif` and the same for `--header-font`.
+
+| Page | First paint | LCP | CLS | Score |
+|---|---|---|---|---|
+| home | 1.5 s -> **1.35 s** | 4.5 s -> 4.2 s | 0.046 -> **0.004** | 84 -> 86 |
+| post | 1.62 s -> **1.35 s** | 5.6 s -> **4.7 s** | 0.004 -> **0.002** | 79 -> **83** |
+| about | 1.5 s -> **1.35 s** | 4.1 s -> 4.1 s | 0.004 -> 0.003 | 87 -> 87 |
+
+In the second round the home page's LCP was 4.4 s with or without the fallbacks. Screenshots of the post page before
+and after look the same once the fonts have loaded, and `document.fonts` shows Lora, Open Sans and both Font Awesome
+fonts loaded from the site.
+
+### After day two
+
+From the fix 1 build (as measured today) to fixes 1-3:
+
+| Page | Score | First paint | LCP | CLS | Weight |
+|---|---|---|---|---|---|
+| home | 83 -> 86 | 1.8 s -> 1.35 s | 4.5 s -> 4.2 s | 0.054 -> 0.004 | 524 KB -> 525 KB |
+| post | 79 -> 83 | 1.76 s -> 1.35 s | 5.5 s -> 4.7 s | 0.004 -> 0.002 | 731 KB -> 703 KB |
+| about | 93 -> 87 | 1.78 s -> 1.35 s | 3.1 s -> 4.1 s | 0.004 -> 0.003 | 469 KB -> 486 KB |
+
+The about page's score depends on which element wins LCP in the old build (93 in the first round, 86 in the second);
+in the new build it is steady at 87, LCP 4.05-4.06 s in every run. What still blocks: Bootstrap and Font Awesome's
+CSS (750 ms each in the simulated slow-phone load), most of it unused on each page (23.5 KB and 22.5 KB unused), and
+Font Awesome's icon fonts (153 KB and 115 KB) for a handful of icons. Cutting those down means changing how the
+theme is built.
+
 ## What vitalsfix learned from this site
 
 - Jekyll is detected (`_config.yml` with a Gemfile, Jekyll's folders or a theme), `init` prints
   `JEKYLL_ENV=production bundle exec jekyll build && npx serve _site`, and recipes show Jekyll fixes.
 - `jekyll serve` sends every file uncompressed and with `Cache-Control: no-store`, from Ruby's WEBrick. vitalsfix
   now says so when it measures one, with or without `--livereload`.
-- `font-display: swap` is not free: check CLS after adding it.
+- `font-display: swap` is not free: check CLS after adding it. With fallbacks sized by Capsize it was free here.
+- The layout-shift finding says what made each element move, and sends shifts caused only by web fonts to the fonts
+  recipe.
+- Blocking files from another server are marked as such, and the render-blocking recipe shows how to copy a CDN's
+  stylesheet to the site and check it's the same file.

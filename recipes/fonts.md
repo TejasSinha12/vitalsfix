@@ -81,7 +81,7 @@ it explains was made by a web font arriving (see step 5).
   `assets/fonts/`, write their `@font-face` rules with `font-display: swap` in a stylesheet the layout links first,
   add the step 5 fallbacks, and remove the Google links. On
   [beautiful-jekyll](../examples/beautiful-jekyll.md) that took the first paint from 1.5 s to 1.35 s on every page
-  and the post page's LCP from 5.4 s to 4.7 s, with CLS 0.002-0.004.
+  and the post page's LCP from 5.6 s to 4.7 s, with CLS 0.002-0.004.
 - **Hugo:** fonts usually live in `static/fonts/` and their `@font-face` rules in the theme's CSS. Convert TTF/OTF
   files to WOFF2, and preload only the regular font from the head partial: on the
   [Hugo docs](../examples/hugo-docs.md) that took the home page from 463 KB to 341 KB.

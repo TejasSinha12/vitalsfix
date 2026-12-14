@@ -47,6 +47,14 @@ speed-up you didn't measure.
   italic or bold file), but only from pages that don't use it: if the tag is in a shared layout, check the other
   pages first, or audit them together. Add `crossorigin` to a font preload that lacks it instead of removing it.
   Problems the audit marks "cheap, fix last" (a link's hover color) come after everything else.
+- **Text that jumps when web fonts arrive** (the layout-shift finding sent to the fonts recipe, every cause a "Web
+  font"): keep `font-display: swap` and add a fallback `@font-face` with the web font's sizes (Capsize prints it,
+  fonts recipe step 5), named right after the font in `font-family`. Never add swap without measuring CLS after: on
+  beautiful-jekyll swap alone took a post's CLS from 0.004 to 0.116, and the sized fallbacks brought it to 0.002.
+- **Blocking files from another server** (marked "from another server" under render-blocking): copy a CDN's
+  stylesheet to the site at the same version and check its `integrity` hash matches before switching. Keep the
+  files' license notices, and tell the user to give the copied files a long cache time on their host. Google Fonts
+  are self-hosted the fonts recipe's way (WOFF2 files and `@font-face` rules), not by copying Google's CSS.
 - Make **one fix at a time** (one recipe, smallest change that works). Match the project's framework and style.
 - Never change what the page looks like or does. Faster, not different.
 - Some problems can't be fixed without a visible change. **A font name that doesn't match its `@font-face`**

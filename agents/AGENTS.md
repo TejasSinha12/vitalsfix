@@ -7,7 +7,10 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    fixes for the detected framework), and make one small change. For a slow LCP, start with the recipe the audit names
    under "LCP time goes to"; if it says the LCP element is not in the HTML the server sends, start with
    `npx vitalsfix recipe client-rendering`. If it warns the shares come from the real load and the simulated LCP is far
-   slower, start with the biggest problems in the list instead.
+   slower, start with the biggest problems in the list instead. If the layout-shift finding says every cause is a
+   "Web font", give the fallback font the web font's sizes (fonts recipe, step 5) rather than dropping
+   `font-display: swap`. A blocking file marked "from another server" (a CDN's Bootstrap or Google Fonts) can be
+   copied to the site: same version, same `integrity` hash, and a long cache time.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat.
    If it says the runs disagreed, the change can be noise: measure before and after again, one right after the

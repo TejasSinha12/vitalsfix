@@ -71,7 +71,9 @@ speed-up you didn't measure.
 - Lighthouse varies by a few points between runs. Don't chase a 1 to 2 point change.
 - If the audit or `compare` says **the runs disagreed** (first paint or LCP far apart between runs), a change that
   size can be noise. Before believing it, keep a copy of the old build (or `git stash` the change), serve both, and
-  measure before and after again one right after the other with `--runs 5`.
+  measure before and after again one right after the other with `--runs 5`. If it says **the largest element was not
+  the same in every run**, the score depends on which one wins: work on the slower element (often text waiting for a
+  web font), and expect the score to jump between runs until it is fixed.
 
 ## 4. Stop and report
 Stop when the score is 90+ or the remaining problems need decisions only the user can make (removing a third-party

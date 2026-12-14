@@ -56,6 +56,37 @@ describe("several runs of one page", () => {
     expect(log.mock.calls.join("\n")).not.toContain("disagreed");
   });
 
+  it("names the LCP elements when the runs didn't agree on which one was the largest", () => {
+    /** A run whose LCP element is the given selector. */
+    const withElement = (lcp: number, selector: string) => {
+      const r = run(0.9, 1780, lcp);
+      r.audits["lcp-breakdown-insight"] = { id: "lcp-breakdown-insight", title: "", score: 1, details: { type: "list", items: [
+        { type: "table", items: [{ subpart: "timeToFirstByte", label: "Time to first byte", duration: 5 }, { subpart: "elementRenderDelay", label: "Element render delay", duration: 500 }] },
+        { type: "node", selector },
+      ] } } as LighthouseResult["audits"][string];
+      return r;
+    };
+    // the real 5 runs of beautiful-jekyll's home page (one build): the subheading won 3 runs, the first post's text 2
+    const heading = "div.row > div.col-xl-8 > div.page-heading > span.page-subheading";
+    const post = "ul.posts-list > li.post-preview > article > div.post-entry";
+    const spread = runSpreadOf([withElement(4449, post), withElement(2771, heading), withElement(2863, heading), withElement(4362, post), withElement(2800, heading)])!;
+    expect(spread.lcpElements).toEqual([
+      { element: heading, runs: 3, lcp: [2771, 2863] },
+      { element: post, runs: 2, lcp: [4362, 4449] },
+    ]);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    printReport({ ...base, metrics: { fcp: 1780, lcp: 2800 }, runs: spread });
+    const text = log.mock.calls.map((c) => c.join(" ")).join("\n");
+    expect(text).toContain("The largest element was not the same in every run:");
+    expect(text).toContain("div.page-heading > span.page-subheading: 3 runs, LCP 2.8 s");
+    expect(text).toContain("article > div.post-entry: 2 runs, LCP 4.4 s");
+    expect(text).not.toContain("how busy the machine is");
+    const before = { ...base, metrics: { fcp: 1780, lcp: 2800 }, runs: spread };
+    expect(compare(before, base).mismatches).toContain("the before report's 5 runs disagreed on LCP (2.8 s to 4.4 s) and on which element was the largest, so a change that size can be noise");
+    // the same element in every run: nothing to name
+    expect(runSpreadOf([withElement(2771, heading), withElement(4449, heading)])!.lcpElements).toBeUndefined();
+  });
+
   it("tells compare that a change in an unsteady metric can be noise", () => {
     const before = { ...base, metrics: { fcp: 1517, lcp: 1517 }, runs: { count: 5, fcp: [1385, 1520] as [number, number] } };
     const after = { ...base, runs: { count: 5, fcp: [756, 1400] as [number, number] } };

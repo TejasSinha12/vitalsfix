@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- With `--runs`, the report notes when the LCP element was not the same in every run, and the warning about runs
+  that disagree names each element with its runs and LCP instead of blaming a busy machine. On beautiful-jekyll's
+  home page one build gave 2.8 s when the subheading was the largest and 4.4 s when the first post's text was, so
+  the score was 94 or 83 depending on which won more runs. `compare` says so too.
 - The layout-shift finding says what made each element move ("Web font" with the font file, "Unsized image element"
   with the image, "Injected iframe"). When every cause is a web font, it points to the fonts recipe, whose step 5 now
   shows how to give the fallback font the web font's sizes with Capsize. On beautiful-jekyll, self-hosted fonts with

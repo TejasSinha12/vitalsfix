@@ -161,6 +161,11 @@ export interface RunSpread {
   count: number;
   fcp?: [min: number, max: number];
   lcp?: [min: number, max: number];
+  /**
+   * Set when the LCP element was not the same in every run: each element, in how many runs it was the largest, and
+   * the lowest and highest LCP of those runs. Earliest first.
+   */
+  lcpElements?: { element: string; runs: number; lcp: [min: number, max: number] }[];
 }
 
 /** The lowest and highest first paint and LCP over several runs of the same page (undefined for one run). */
@@ -171,7 +176,29 @@ export function runSpreadOf(results: LighthouseResult[]): RunSpread | undefined 
     const values = results.map((r) => metricsOf(r)[key]).filter((v): v is number => v !== undefined);
     if (values.length) out[key] = [Math.min(...values), Math.max(...values)];
   }
+  const elements = lcpElementsOf(results);
+  if (elements) out.lcpElements = elements;
   return out;
+}
+
+/**
+ * The LCP element of each run, when they differ. A page with two elements of about the same size (a subheading drawn
+ * at once, and a paragraph in a web font drawn when the font arrives) can name either one as the largest. On
+ * beautiful-jekyll's home page, 5 runs of one build gave 2.8 s when the subheading won and 4.5 s when the paragraph
+ * did, so the median depended on which one won more runs.
+ */
+function lcpElementsOf(results: LighthouseResult[]): RunSpread["lcpElements"] {
+  const groups = new Map<string, number[]>();
+  for (const r of results) {
+    const element = lcpBreakdownOf(r)?.element;
+    const lcp = metricsOf(r).lcp;
+    if (!element || lcp === undefined) continue;
+    groups.set(element, [...(groups.get(element) ?? []), lcp]);
+  }
+  if (groups.size < 2) return undefined;
+  return [...groups]
+    .map(([element, lcps]) => ({ element, runs: lcps.length, lcp: [Math.min(...lcps), Math.max(...lcps)] as [number, number] }))
+    .sort((a, b) => a.lcp[0] - b.lcp[0]);
 }
 
 /**
@@ -526,7 +553,8 @@ export function mismatchesOf(before: Report, after: Report): string[] {
   }
   for (const [when, r] of [["before", before], ["after", after]] as const) {
     for (const u of unsteadyMetrics(r)) {
-      out.push(`the ${when} report's ${r.runs!.count} runs disagreed on ${u.metric === "fcp" ? "first paint" : "LCP"} (${spreadText(u.min, u.max)}), so a change that size can be noise`);
+      const why = u.metric === "lcp" && r.runs!.lcpElements ? " and on which element was the largest" : "";
+      out.push(`the ${when} report's ${r.runs!.count} runs disagreed on ${u.metric === "fcp" ? "first paint" : "LCP"} (${spreadText(u.min, u.max)})${why}, so a change that size can be noise`);
     }
   }
   return out;

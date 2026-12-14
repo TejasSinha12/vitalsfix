@@ -107,11 +107,29 @@ export function unsteadyLines(report: Report): string[] {
   const unsteady = unsteadyMetrics(report);
   if (!unsteady.length) return [];
   const what = unsteady.map((u) => `${u.metric === "fcp" ? "first paint" : "LCP"} ${formatMs(u.min)} to ${formatMs(u.max)}`).join(", ");
+  const elements = report.runs?.lcpElements;
+  if (elements && unsteady.some((u) => u.metric === "lcp")) {
+    return [
+      `  The ${report.runs!.count} runs disagreed: ${what}. The largest element was not the same in every run:`,
+      ...elements.map((e) => `    ${shortSelector(e.element)}: ${e.runs} run${e.runs > 1 ? "s" : ""}, LCP ${rangeText(e.lcp)}`),
+      `  Make the slower one appear sooner: in the runs where it is the largest, it sets the LCP. Compare only`,
+      `  with a report measured right before or after this one, with more runs (--runs 5).`,
+    ];
+  }
   return [
     `  The ${report.runs!.count} runs disagreed: ${what}. Lighthouse simulates a slow phone from the real load on`,
     `  this machine, so how busy the machine is can move it. Compare only with a report measured right before or`,
     `  after this one, with more runs (--runs 5).`,
   ];
+}
+
+/** The last two parts of a CSS selector ("article > div.post-entry"): enough to find the element. */
+function shortSelector(selector: string) {
+  return selector.split(" > ").slice(-2).join(" > ");
+}
+
+function rangeText([min, max]: [number, number]) {
+  return max - min < 100 ? formatMs(min) : `${formatMs(min)} to ${formatMs(max)}`;
 }
 
 export function printReport(report: Report) {

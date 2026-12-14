@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, HINT_RECIPES, compare, isManifest, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, HINT_RECIPES, OTHER_SERVER_NOTE, compare, isManifest, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -183,6 +183,25 @@ describe("checks the slow site doesn't have", () => {
     const cls = toReport(lhr).findings.find((f) => f.check === "cls-culprits-insight")!;
     expect(cls.recipe).toBe("layout-shift");
     expect(cls.items[0]).toMatchObject({ element: "body > img", note: "Unsized image element: body > img.hero" });
+  });
+
+  it("marks blocking files that come from another server than the page", () => {
+    // beautiful-jekyll's home page served on localhost, as measured: Bootstrap from a CDN, Google Fonts' CSS, its own CSS
+    const result = withAudit("render-blocking-insight", { type: "table", items: [
+      { url: "https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css", wastedMs: 1250 },
+      { url: "https://fonts.googleapis.com/css?family=Lora:400,700,400italic,700italic", wastedMs: 895 },
+      { url: "http://127.0.0.1:3001/assets/css/beautifuljekyll.css", wastedMs: 302 },
+    ] }, { FCP: 1250, LCP: 1250 });
+    result.finalDisplayedUrl = "http://localhost:3001/";
+    const items = toReport(result).findings[0].items;
+    expect(items.map((i) => i.note)).toEqual([OTHER_SERVER_NOTE, OTHER_SERVER_NOTE, undefined]);
+    // a page on a real domain: its own files aren't marked, a CDN's are
+    const own = [{ url: "https://example.com/style.css" }, { url: "https://cdn.jsdelivr.net/npm/x.css" }];
+    markOtherServers(own, "https://example.com/blog/");
+    expect(own.map((i) => (i as { note?: string }).note)).toEqual([undefined, OTHER_SERVER_NOTE]);
+    // other checks keep their files unmarked
+    const cache = withAudit("cache-insight", { type: "table", items: [{ url: "https://cdn.example/a.css", wastedBytes: 9000 }] }, { LCP: 100 });
+    expect(toReport(cache).findings[0].items[0].note).toBeUndefined();
   });
 
   // the shape of a real result: beautiful-jekyll with Lora self-hosted and font-display: swap (CLS 0.116, all fonts)

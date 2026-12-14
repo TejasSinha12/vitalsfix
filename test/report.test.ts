@@ -100,6 +100,7 @@ describe("itemText", () => {
     expect(itemText({ element: "span.loader", note: "spin: Unsupported CSS Property: box-shadow" })).toBe("span.loader: spin: Unsupported CSS Property: box-shadow");
     expect(itemText({ note: "Script Evaluation", ms: 2210 })).toBe("Script Evaluation");
     expect(itemText({ url: "http://127.0.0.1:4173/" })).toBe("http://127.0.0.1:4173/");
+    expect(itemText({ url: "https://cdn.example/a.css", note: "from another server" })).toBe("https://cdn.example/a.css (from another server)");
   });
 
   it("prints main-thread time next to the file", () => {

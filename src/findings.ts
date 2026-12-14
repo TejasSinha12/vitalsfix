@@ -267,6 +267,36 @@ function causeText(sub: SubItem): string {
   return what ? `${sub.cause}: ${what}` : sub.cause!;
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** The server an address points to, with the ways of writing this machine counted as one. */
+function serverOf(url: string): string | undefined {
+  try {
+    const host = new URL(url).hostname;
+    return LOCAL_HOSTS.has(host) ? "localhost" : host;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The note on a blocking file that comes from another server than the page. */
+export const OTHER_SERVER_NOTE = "from another server: a copy on your own site skips connecting to it";
+
+/**
+ * Mark blocking files that come from another server than the page (a CDN's Bootstrap, Google Fonts' CSS). Before
+ * such a file can even start downloading, the browser looks up the server and opens a new secure connection to it,
+ * all while the page waits blank. On beautiful-jekyll, copying Bootstrap and Font Awesome from their CDNs to the site
+ * moved the first paint from 1.8 s to 1.5-1.6 s on every page.
+ */
+export function markOtherServers(items: FindingItem[], pageUrl: string): void {
+  const page = serverOf(pageUrl);
+  if (!page) return;
+  for (const item of items) {
+    const server = item.url ? serverOf(item.url) : undefined;
+    if (server && server !== page && !item.note) item.note = OTHER_SERVER_NOTE;
+  }
+}
+
 /** Lighthouse's cause for a layout shift made by a web font arriving (cls-culprits-insight). */
 export const WEB_FONT_CAUSE = "Web font";
 
@@ -423,6 +453,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
     const cheap = ref.id === "non-composited-animations" && onlyCheapAnimations(items);
+    if (ref.id === "render-blocking-insight") markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     findings.push({
       check: ref.id,

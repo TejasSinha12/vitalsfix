@@ -15,7 +15,17 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - Keep one small stylesheet for what's visible at the top (critical CSS) and load the rest without blocking:
   `<link rel="preload" href="/rest.css" as="style" onload="this.rel='stylesheet'">` plus a `<noscript>` fallback.
 - Remove stylesheets that aren't used on this page (see the `unused-code` recipe).
-- Load fonts' CSS with `preconnect` to the font host, or self-host the fonts.
+- **Copy stylesheets from CDNs to your own site** (the audit marks them "from another server"). Before a file on
+  another server can start downloading, the browser looks that server up and opens a new secure connection, while
+  the page stays blank. Get the same version from npm (`npm pack bootstrap@4.4.1`, then take
+  `dist/css/bootstrap.min.css`) and check it is the very same file by its `integrity` hash:
+  `echo "sha384-$(openssl dgst -sha384 -binary bootstrap.min.css | base64)"`. Font Awesome's CSS loads its fonts
+  from `../webfonts/`, so copy that folder next to its `css/` folder. Then give these files a long cache time on your
+  host (the CDN did; `npx serve` and many static hosts don't, and the `caching` check will list them). On
+  [beautiful-jekyll](../examples/beautiful-jekyll.md), copying Bootstrap 4.4.1 and Font Awesome 6.5.2 moved the first
+  paint from 1.8 s to 1.5-1.6 s on every page, measured twice in both orders.
+- Load fonts' CSS with `preconnect` to the font host, or better, self-host the fonts (see the `fonts` recipe): on the
+  same site, self-hosting Lora and Open Sans moved the first paint again, from 1.5 s to 1.35 s.
 
 ## By framework
 - **Next.js:** its own bundles are already deferred. What blocks is usually a `<script>` or `<link>` added by hand in
@@ -53,7 +63,8 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   `css.TailwindCSS` or `css.Sass` first if the site uses them). When the file is small, inline it instead of
   linking it: `<style>{{ $css.Content | safeCSS }}</style>`. Measure both: inlining adds the CSS to every page's HTML.
 - **Jekyll:** themes often link Bootstrap, Font Awesome and Google Fonts from CDNs in the layout's front matter or
-  `_includes/head.html`, and each one blocks the page. Jekyll's own Sass (`assets/css/*.scss` with front matter) can
+  `_includes/head.html`, and each one blocks the page. Copy the files to `assets/vendor/` and list them with the
+  site's own stylesheets (beautiful-jekyll: move them from `common-ext-css` to `common-css` in `_layouts/base.html`). Jekyll's own Sass (`assets/css/*.scss` with front matter) can
   bundle the site's CSS into one file. A `<script>` without `defer` in the body (a search widget in the nav) blocks
   everything after it: add `defer` and run its setup code on `DOMContentLoaded`.
 

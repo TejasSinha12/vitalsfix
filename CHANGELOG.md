@@ -4,6 +4,16 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The layout-shift finding says what made each element move ("Web font" with the font file, "Unsized image element"
+  with the image, "Injected iframe"). When every cause is a web font, it points to the fonts recipe, whose step 5 now
+  shows how to give the fallback font the web font's sizes with Capsize. On beautiful-jekyll, self-hosted fonts with
+  `font-display: swap` made the pages jump (CLS 0.099, 0.116, 0.066); with sized fallbacks CLS was 0.002 to 0.004.
+- Blocking files from another server than the page (a CDN's Bootstrap, Google Fonts' CSS) are marked "from another
+  server" in the audit. The render-blocking recipe shows how to copy a CDN stylesheet to the site and check it's the
+  same file by its `integrity` hash: on beautiful-jekyll, first paint went from 1.8 s to 1.5 s on every page.
+- [beautiful-jekyll](examples/beautiful-jekyll.md) has a second day: CDN stylesheets and fonts copied to the site,
+  first paint 1.8 s to 1.35 s on every page, the post's LCP 5.5 s to 4.7 s. It also corrects the first day's home page
+  LCP: the same build measured again gave 4.5 s, because the largest element switches between two elements.
 - Thirteenth real example: [beautiful-jekyll](examples/beautiful-jekyll.md). Home page 82 to 94, LCP 4.7 s to 2.8 s,
   913 KB to 524 KB, from resizing two images. Adding `display=swap` to its Google Fonts took a post's CLS from 0.004 to
   0.117, so the fonts recipe now says to check CLS after adding swap.

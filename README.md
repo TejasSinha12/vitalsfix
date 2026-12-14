@@ -40,7 +40,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [SvelteKit blog starter](examples/sveltekit-blog-starter.md) | Post 95 → 97, LCP 2.9 s → 2.4 s; blog list 432 KB → 139 KB |
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
-| [beautiful-jekyll](examples/beautiful-jekyll.md) (Jekyll) | Home 82 → 94, LCP 4.7 s → 2.8 s, 913 KB → 524 KB; `display=swap` shown to make the page jump |
+| [beautiful-jekyll](examples/beautiful-jekyll.md) (Jekyll) | Home 913 KB → 524 KB; first paint 1.8 s → 1.35 s on every page with CDN files and fonts on the site; CLS 0.054 → 0.004 with sized fallback fonts (`swap` alone made it jump) |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -214,7 +214,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 | [`unused-code`](recipes/unused-code.md) | JavaScript and CSS that's sent but never used |
 | [`layout-shift`](recipes/layout-shift.md) | Content jumping while the page loads |
 | [`caching`](recipes/caching.md) | Files re-downloaded on every visit |
-| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load, font names that miss their `@font-face` |
+| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load, text that jumps when they arrive, font names that miss their `@font-face` |
 | [`main-thread`](recipes/main-thread.md) | Long JavaScript tasks, slow taps and clicks (INP), forced reflows |
 | [`dom-size`](recipes/dom-size.md) | Too many elements: long lists, hidden menus, `content-visibility` |
 | [`modern-javascript`](recipes/modern-javascript.md) | Old-browser polyfills, duplicated libraries, unminified files |

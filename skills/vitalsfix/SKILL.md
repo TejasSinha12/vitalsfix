@@ -51,6 +51,13 @@ speed-up you didn't measure.
   font"): keep `font-display: swap` and add a fallback `@font-face` with the web font's sizes (Capsize prints it,
   fonts recipe step 5), named right after the font in `font-family`. Never add swap without measuring CLS after: on
   beautiful-jekyll swap alone took a post's CLS from 0.004 to 0.116, and the sized fallbacks brought it to 0.002.
+  The finding's first line says what the CSS lacks: no sized fallback, one missing for a font, or fallbacks no
+  `font-family` list names.
+- **Icon fonts** (`icon-font`): cut the fonts and the icon CSS to the icons the *built* pages use (fonts recipe step
+  6), keeping file names. Build the icon list from the build folder, not the templates, so icons from content and
+  config are in it. After, open a page of each kind and check every icon still draws (a missing one is an empty box),
+  and tell the user to re-run the step when they add an icon, or add it to the build. With a bundler, prefer SVG
+  icons imported one by one. On beautiful-jekyll this took the home page from 85 to 96.
 - **Blocking files from another server** (marked "from another server" under render-blocking): copy a CDN's
   stylesheet to the site at the same version and check its `integrity` hash matches before switching. Keep the
   files' license notices, and tell the user to give the copied files a long cache time on their host. Google Fonts

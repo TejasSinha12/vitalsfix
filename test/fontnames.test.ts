@@ -139,8 +139,12 @@ describe("fallbackNote", () => {
   const loraFallback = `@font-face { font-family: "Lora Fallback"; src: local('Times New Roman'); ascent-override: 87.2%; descent-override: 23.7%; line-gap-override: 0%; size-adjust: 115.4%; }`;
   const openSans = `@font-face{font-family:"Open Sans";src:url(/assets/fonts/open-sans-400.woff2) format("woff2")}`;
 
-  it("splits web fonts from sized fallbacks", () => {
-    expect(fontFaces(lora + loraFallback + openSans)).toEqual({ web: ["Lora", "Open Sans"], sized: ["Lora Fallback"] });
+  const uses = "body{font-family:'Lora','Lora Fallback',serif} h1{font-family:'Open Sans','Open Sans Fallback',sans-serif}";
+  // Font Awesome 6.5.2's all.min.css declares these, as beautiful-jekyll serves it
+  const fontAwesome = `@font-face{font-family:"Font Awesome 6 Brands";font-display:block;src:url(../webfonts/fa-brands-400.woff2) format("woff2"),url(../webfonts/fa-brands-400.ttf) format("truetype")}`;
+
+  it("splits web fonts from sized fallbacks, leaving icon fonts out", () => {
+    expect(fontFaces(lora + loraFallback + openSans + fontAwesome)).toEqual({ web: ["Lora", "Open Sans"], sized: ["Lora Fallback"] });
   });
 
   it("says when no fallback has the web font's sizes", () => {
@@ -148,18 +152,25 @@ describe("fallbackNote", () => {
   });
 
   it("names the web fonts that have no sized fallback", () => {
-    expect(fallbackNote(lora + loraFallback + openSans)).toBe(
+    expect(fallbackNote(lora + loraFallback + openSans + fontAwesome + uses)).toBe(
       'No sized fallback for "Open Sans" (the page has "Lora Fallback"): add one for each (fonts recipe, step 5)');
   });
 
   it("points at the font-family lists when every web font has one", () => {
     const sansFallback = `@font-face{font-family:"fallback-open-sans";src:local(Arial);size-adjust:105.1%}`;
-    expect(fallbackNote(lora + loraFallback + openSans + sansFallback)).toMatch(/^Every web font has a sized fallback/);
+    expect(fallbackNote(lora + loraFallback + openSans + sansFallback + fontAwesome + uses)).toMatch(/^Every web font has a sized fallback/);
+  });
+
+  // beautiful-jekyll with the fallbacks declared but taken out of --body-font and --header-font: CLS 0.117
+  it("says when the sized fallbacks are declared but no font-family list names them", () => {
+    const css = lora + loraFallback + openSans + fontAwesome + ":root{--body-font:'Lora','Times New Roman',serif}";
+    expect(fallbackNote(css)).toBe(`The page has sized fallbacks ("Lora Fallback") but no font-family list names them: put each right after its web font, e.g. font-family: 'Lora', 'Lora Fallback', serif`);
   });
 
   it("matches next/font's names", () => {
     const css = `@font-face{font-family:'__Inter_d65c78';src:url(/_next/static/media/a.woff2)}
-      @font-face{font-family:'__Inter_Fallback_d65c78';src:local("Arial");ascent-override:90.2%;size-adjust:107.1%}`;
+      @font-face{font-family:'__Inter_Fallback_d65c78';src:local("Arial");ascent-override:90.2%;size-adjust:107.1%}
+      body{font-family:'__Inter_d65c78','__Inter_Fallback_d65c78'}`;
     expect(fallbackNote(css)).toMatch(/^Every web font has a sized fallback/);
   });
 

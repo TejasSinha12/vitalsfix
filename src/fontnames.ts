@@ -1,4 +1,5 @@
 import type { Finding, FindingItem } from "./findings.js";
+import { iconSetOf } from "./iconfont.js";
 
 /** Names CSS can ask for that never need an @font-face: generic families and fonts every system has or picks. */
 const BUILT_IN = new Set([
@@ -139,7 +140,8 @@ const SIZE_OVERRIDE = /\b(size-adjust|ascent-override|descent-override|line-gap-
 
 /**
  * The @font-face families in the CSS, split into web fonts (downloaded with `src: url(...)`) and sized fallbacks
- * (a local font with size-adjust or ascent-override, as Capsize, next/font and Fontaine write them).
+ * (a local font with size-adjust or ascent-override, as Capsize, next/font and Fontaine write them). Icon fonts (Font
+ * Awesome, Material Icons) are left out: their glyphs are icons, no fallback can be sized like them.
  */
 export function fontFaces(css: string): { web: string[]; sized: string[] } {
   const web = new Map<string, string>();
@@ -149,7 +151,10 @@ export function fontFaces(css: string): { web: string[]; sized: string[] } {
     if (!raw) continue;
     const name = raw.trim().replace(/^["']|["']$/g, "");
     if (SIZE_OVERRIDE.test(block[1])) sized.set(clean(name), name);
-    else if (/\burl\s*\(/i.test(block[1])) web.set(clean(name), name);
+    else {
+      const urls = [...block[1].matchAll(/\burl\s*\(\s*["']?([^"')]+)/gi)].map((m) => m[1]);
+      if (urls.length && !urls.some((u) => iconSetOf(u))) web.set(clean(name), name);
+    }
   }
   for (const key of sized.keys()) web.delete(key);
   return { web: [...web.values()], sized: [...sized.values()] };
@@ -168,6 +173,11 @@ export function fallbackNote(css: string): string | undefined {
     return "No @font-face in the page's CSS sets size-adjust or ascent-override, so the fallback font has other sizes than the web font: add a sized fallback for each web font (fonts recipe, step 5)";
   }
   // next/font names them "__Inter_Fallback_a1b2c3" for "__Inter_a1b2c3": the name with "fallback" taken out
+  // declared but never asked for: a font-family list has to name the fallback right after its web font
+  const used = new Set(usedFamilies(css).map(clean));
+  if (!sized.some((n) => used.has(clean(n)))) {
+    return `The page has sized fallbacks (${sized.map((n) => `"${n}"`).join(", ")}) but no font-family list names them: put each right after its web font, e.g. font-family: '${web[0]}', '${sized[0]}', serif`;
+  }
   const sizedKeys = sized.map((n) => squash(clean(n)).replace("fallback", ""));
   const missing = web.filter((n) => !sizedKeys.some((k) => k.includes(squash(clean(n)))));
   if (missing.length) {

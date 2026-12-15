@@ -3,8 +3,9 @@
 **Fixes:** `font-display-insight` (text stays invisible while web fonts download), `font-family-mismatch`
 (vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads)
 `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2), `unused-preload`
-(vitalsfix's own check: a preloaded file the page doesn't use), and `cls-culprits-insight` when every layout shift
-it explains was made by a web font arriving (see step 5).
+(vitalsfix's own check: a preloaded file the page doesn't use), `icon-font` (vitalsfix's own check: icon fonts
+such as Font Awesome, downloaded whole for a few icons, see step 6), and `cls-culprits-insight` when every layout
+shift it explains was made by a web font arriving (see step 5).
 
 ## Fix
 1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away. Then check
@@ -47,7 +48,28 @@ it explains was made by a web font arriving (see step 5).
    `font-family: 'Lora', 'Lora Fallback', 'Times New Roman', serif`. On
    [beautiful-jekyll](../examples/beautiful-jekyll.md), self-hosting Lora and Open Sans with `font-display: swap`
    alone made the pages jump (CLS 0.099, 0.116 and 0.066); with the two fallbacks it was 0.004, 0.002 and 0.003. When
-   the audit's layout-shift finding says every cause is a "Web font", this step is the fix.
+   the audit's layout-shift finding says every cause is a "Web font", this step is the fix. When it isn't enough,
+   the audit says which web fonts have no sized fallback.
+6. **Keep only the icons you use.** Font Awesome's solid and brands fonts are 153 KB and 115 KB as WOFF2 (about
+   2,000 icons); a site usually shows a dozen. Cut them down with fonttools (`pip install fonttools brotli`), from
+   the package's original `webfonts/*.ttf` (`npm pack @fortawesome/fontawesome-free`), the built site and the icon CSS
+   it links, keeping the file names so the CSS still finds them:
+   ```bash
+   CSS=assets/vendor/fontawesome/css/all.min.css   # the Font Awesome CSS your pages link
+   CODES=$(for i in $(grep -rhoE "fa-[a-z0-9-]+" _site --include="*.html" | sort -u); do
+     grep -oE "\.$i:before[^{]*\{content:\"\\\\[0-9a-f]+\"" $CSS | grep -oE "[0-9a-f]+\"\$" | tr -d '"' | sed "s/^/U+/"
+   done | paste -sd, -)
+   for f in fa-solid-900 fa-brands-400; do
+     pyftsubset webfonts/$f.ttf --unicodes=$CODES --flavor=woff2 --output-file=assets/vendor/fontawesome/webfonts/$f.woff2
+   done
+   ```
+   (`_site` is the build folder: `dist`, `public`, `build` or `out` elsewhere.) A code that isn't in one of the fonts
+   is skipped, so one list does for both. On [beautiful-jekyll](../examples/beautiful-jekyll.md) the site's 14 icons
+   took the two fonts from 274 KB to 3 KB, the home page from 85 to 95 and its LCP from 4.4 s to 2.9 s (the icon
+   fonts downloaded alongside Lora, which the largest text waits for). Run it again after adding an icon, or make it
+   a build step. With a bundler, use SVG icons instead (`@fortawesome/fontawesome-svg-core` with only the icons you
+   import, `unplugin-icons`, or `lucide`), which drops the icon CSS too. For Material Symbols from Google Fonts, add
+   `&icon_names=home,search,...` (sorted A to Z) to the stylesheet address.
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
@@ -87,6 +109,9 @@ it explains was made by a web font arriving (see step 5).
   [Hugo docs](../examples/hugo-docs.md) that took the home page from 463 KB to 341 KB.
 
 ## Don't
+- Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,
+  user settings): build the list from the built pages, and check a page of each kind after. A missing icon shows as
+  an empty box.
 - Don't drop a font format the build itself uses. Social preview images made with Satori / `@vercel/og` (Open Graph
   image routes) read TTF or WOFF files and can't read WOFF2. If the project has such routes, keep a TTF for them and
   look at a generated image before and after: on [AstroPaper](../examples/astro-paper.md), switching to WOFF2 made the
@@ -95,5 +120,5 @@ it explains was made by a web font arriving (see step 5).
   same.
 
 ## Check
-Re-audit. `font-display-insight` and `old-font-format` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
+Re-audit. `font-display-insight`, `old-font-format` and `icon-font` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
 any generated images and check the text looks the same.

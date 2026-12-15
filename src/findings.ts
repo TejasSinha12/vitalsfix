@@ -1,5 +1,6 @@
 import type { LighthouseResult } from "./lighthouse.js";
 import { fontFormatFinding } from "./fontformat.js";
+import { iconFontFinding } from "./iconfont.js";
 import { requestsOf } from "./prefetch.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
@@ -46,6 +47,8 @@ export const CHECKS: Record<string, Check> = {
   "unused-preload": { recipe: "fonts", problem: "Files are preloaded that this page doesn't use" },
   // vitalsfix's own check, from the measured requests (fontformat.ts): Lighthouse 13 no longer checks font formats
   "old-font-format": { recipe: "fonts", problem: "Fonts are sent as TTF, OTF or WOFF instead of the smaller WOFF2" },
+  // vitalsfix's own check, from the measured requests (iconfont.ts): Lighthouse sees a compressed, cached font
+  "icon-font": { recipe: "fonts", problem: "Icon fonts with thousands of icons are downloaded for the few this page shows" },
 };
 
 /** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */
@@ -502,8 +505,8 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       items,
     });
   }
-  const fonts = fontFormatFinding(requestsOf(lhr));
-  if (fonts) findings.push(fonts);
+  const requests = requestsOf(lhr);
+  for (const own of [fontFormatFinding(requests), iconFontFinding(requests)]) if (own) findings.push(own);
   findings.sort((a, b) => b.impact - a.impact || Number(b.recipe !== null) - Number(a.recipe !== null));
   return {
     url: lhr.finalDisplayedUrl || lhr.requestedUrl || "",

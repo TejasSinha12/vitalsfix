@@ -13,7 +13,9 @@ built side by side and measured right after the others.
 The home page went from **82 to 94**, its **LCP from 4.7 s to 2.8 s**, and its download from **913 KB to 524 KB**,
 with one kind of change: images. Two more changes were measured and not kept, one of them because it made the page
 jump. A second day (below) copied the CDN stylesheets and fonts to the site: **first paint from 1.8 s to 1.35 s on
-every page**, the post's **LCP from 5.5 s to 4.7 s**, and **CLS down to 0.002-0.004**.
+every page**, the post's **LCP from 5.5 s to 4.7 s**, and **CLS down to 0.002-0.004**. A third day cut Font
+Awesome down to the 14 icons the site shows: the home page went from **85 to 96**, its **LCP from 4.4 s to 2.7 s**,
+and every page **about 285 KB lighter**.
 
 ## Before
 
@@ -179,6 +181,72 @@ CSS (750 ms each in the simulated slow-phone load), most of it unused on each pa
 Font Awesome's icon fonts (153 KB and 115 KB) for a handful of icons. Cutting those down means changing how the
 theme is built.
 
+## Day three: Font Awesome down to the icons the site shows (2026-12-15)
+
+Same commit and setup, rebuilt from scratch with fixes 1-3 (Jekyll 4.4.1, Ruby 4.0, `npx serve`, 5 runs per page).
+The rebuild gave the day two numbers again: home 85 (LCP 4.4 s), post 83 (4.7 s), about 87 (4.1 s), 524 / 702 /
+486 KB. Each pair of builds was served side by side and measured twice, the second time in reverse order.
+
+The new `icon-font` check lists the two Font Awesome fonts on the home page: "2 icon fonts, 268 KB"
+(`fa-solid-900.woff2` 153 KB, `fa-brands-400.woff2` 115 KB, about 2,000 icons). The built site uses 14:
+`grep -rhoE "fa-[a-z0-9-]+" _site --include="*.html" | sort -u` lists them, with helper classes like `fa-stack`.
+
+### Fix 4: icon fonts with only those icons (kept)
+
+The fonts recipe's step 6 looks up each icon's code in Font Awesome's CSS and cuts both fonts down with fonttools
+(`pyftsubset fa-solid-900.ttf --unicodes=U+f111,U+f0e0,... --flavor=woff2`), keeping the file names. The two fonts
+went from 274 KB to 3 KB (1.1 KB and 1.6 KB). The CSS was not changed.
+
+| Page | Score | LCP | Weight |
+|---|---|---|---|
+| home | 85 -> **95** | 4.4 s -> **2.9 s** | 524 KB -> **260 KB** |
+| post | 83 -> **89** | 4.7 s -> **3.7 s** | 702 KB -> **439 KB** |
+| about | 87 -> **97** | 4.1 s -> **2.6 s** | 486 KB -> **221 KB** |
+
+The reverse round gave the same, except the post page: 92 and 3.3 s (over both rounds its runs went from 2.7 s to
+4.5 s). First paint didn't move (1.35 s): the icon fonts don't block it. The LCP is text in Lora (the home page's
+first post), which waits for its font file; most likely the icon fonts slowed that file down by downloading at the
+same time on the simulated slow connection. The post page also lost the "Text stays invisible while web fonts load"
+finding (Font Awesome uses `font-display: block`; a 1 KB font probably no longer blocks long enough to count).
+
+Checked in Chrome after the change: the footer's 8 icons draw (screenshot), and `document.fonts` shows both Font
+Awesome fonts loaded. A page that shows an icon the list missed would get an empty box, so run the step again after
+adding one.
+
+### Fix 5: the icon CSS too (kept)
+
+Font Awesome's `all.min.css` blocks the page, and almost all of it is one rule per icon. The recipe's script keeps
+every rule except those for icons no built page uses: 103 KB -> 17 KB (22.6 KB -> 2.7 KB gzipped). Against fix 4:
+
+| Page | Score | First paint | LCP | Weight |
+|---|---|---|---|---|
+| home | 95 -> 96 | 1.35 s -> **1.2 s** | 2.86 s -> **2.71 s** | 260 KB -> 239 KB |
+| post | 89 -> 89 | 1.35 s -> **1.2 s** | 3.7 s -> 3.7 s | 439 KB -> 418 KB |
+| about | 97 -> 97 | 1.35 s -> **1.2 s** | 2.6 s -> 2.46 s | 222 KB -> 201 KB |
+
+First paint moved on every page in both rounds. In the reverse round the post page was 93 and 3.2 s, and the about
+page's LCP 2.6 s, so only the home page's LCP change held in both.
+
+### After day three
+
+From fixes 1-3 (as rebuilt today) to fixes 1-5:
+
+| Page | Score | First paint | LCP | CLS | Weight |
+|---|---|---|---|---|---|
+| home | 85 -> **96** | 1.35 s -> 1.2 s | 4.4 s -> **2.7 s** | 0.004 -> 0.004 | 524 KB -> **239 KB** |
+| post | 83 -> 89-93 | 1.35 s -> 1.2 s | 4.7 s -> 3.2-3.7 s | 0.003 -> 0.002 | 702 KB -> **418 KB** |
+| about | 87 -> **97** | 1.35 s -> 1.2 s | 4.1 s -> **2.5-2.6 s** | 0.003 -> 0.003 | 486 KB -> **201 KB** |
+
+The post page gave 89 or 93 depending on the round (the ranges above are the two rounds); its LCP moves between 3.0 s and 4.4 s from run to run. Still
+left: Bootstrap's CSS (23 KB unused on each page) blocks the page, and nothing is cached for long by `npx serve`.
+
+### Checked: the sized-fallback note
+
+With the fallbacks still declared in `fonts.css` but taken out of `--body-font` and `--header-font` (a slip that is
+easy to make), the post page jumped again (CLS 0.116-0.117), and the audit's font layout-shift finding now starts
+with: "The page has sized fallbacks ("Lora Fallback", "Open Sans Fallback") but no font-family list names them". Its
+first version also asked for fallbacks for Font Awesome; icon fonts are now left out.
+
 ## What vitalsfix learned from this site
 
 - Jekyll is detected (`_config.yml` with a Gemfile, Jekyll's folders or a theme), `init` prints
@@ -190,3 +258,7 @@ theme is built.
   recipe.
 - Blocking files from another server are marked as such, and the render-blocking recipe shows how to copy a CDN's
   stylesheet to the site and check it's the same file.
+- Icon fonts are their own check (`icon-font`): Lighthouse sees two compressed, cached fonts, not 2,000 icons for 14.
+  Cutting them down was the biggest change of the three days (home 85 -> 95).
+- When text jumps because of web fonts, the audit says whether the CSS has sized fallbacks, which fonts lack one, or
+  that no font-family list names them.

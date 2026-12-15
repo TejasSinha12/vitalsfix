@@ -71,6 +71,21 @@ shift it explains was made by a web font arriving (see step 5).
    import, `unplugin-icons`, or `lucide`), which drops the icon CSS too. For Material Symbols from Google Fonts, add
    `&icon_names=home,search,...` (sorted A to Z) to the stylesheet address.
 
+   Then cut the icon CSS the same way: it blocks the page, and nearly all of it is one rule per icon. This keeps every
+   rule except those for icons no page uses:
+   ```bash
+   node -e '
+   const fs = require("fs"), [css, ...pages] = process.argv.slice(1);
+   const used = new Set(pages.flatMap((p) => fs.readFileSync(p, "utf8").match(/fa-[a-z0-9-]+/g) ?? []));
+   fs.writeFileSync(css, fs.readFileSync(css, "utf8").replace(/([^{}]+)\{content:"\\[0-9a-f]+"\}/g, (rule, sel) => {
+     const names = [...sel.matchAll(/\.(fa-[a-z0-9-]+):before/g)].map((m) => m[1]);
+     return names.length && !names.some((n) => used.has(n)) ? "" : rule;
+   }));
+   ' assets/vendor/fontawesome/css/all.min.css $(find _site -name "*.html")
+   ```
+   On beautiful-jekyll, Font Awesome's CSS went from 103 KB to 17 KB (22.6 KB to 2.7 KB gzipped), about 20 KB less
+   per page, and the first paint from 1.35 s to 1.2 s on every page, in two rounds of measuring.
+
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
   fallbacks.

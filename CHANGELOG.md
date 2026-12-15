@@ -4,6 +4,16 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `icon-font`: icon fonts (Font Awesome, Material Icons, Bootstrap Icons, Glyphicons, Ionicons and
+  others, by their file names) of 20 KB or more, from the page's measured requests. The fonts recipe's new step 6
+  cuts them down to the icons the built pages use with fonttools, then cuts the icon CSS the same way. On
+  [beautiful-jekyll](examples/beautiful-jekyll.md) (day three): the two fonts went from 274 KB to 3 KB, the home page
+  from 85 to 96, LCP 4.4 s to 2.7 s, first paint 1.35 s to 1.2 s on every page, about 285 KB less per page.
+- When text jumps because web fonts arrive, the finding says what the page's CSS is missing: no sized fallback at
+  all, which web fonts have none, or fallbacks that are declared but named in no `font-family` list (found on
+  beautiful-jekyll). Icon fonts are left out.
+- Render-blocking files (and other lists with times) are shown longest first, before the list is cut to 10, so the
+  file that costs most is never dropped.
 - With `--runs`, the report notes when the LCP element was not the same in every run, and the warning about runs
   that disagree names each element with its runs and LCP instead of blaming a busy machine. On beautiful-jekyll's
   home page one build gave 2.8 s when the subheading was the largest and 4.4 s when the first post's text was, so

@@ -40,7 +40,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [SvelteKit blog starter](examples/sveltekit-blog-starter.md) | Post 95 → 97, LCP 2.9 s → 2.4 s; blog list 432 KB → 139 KB |
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
-| [beautiful-jekyll](examples/beautiful-jekyll.md) (Jekyll) | Home 913 KB → 524 KB; first paint 1.8 s → 1.35 s on every page with CDN files and fonts on the site; CLS 0.054 → 0.004 with sized fallback fonts (`swap` alone made it jump) |
+| [beautiful-jekyll](examples/beautiful-jekyll.md) (Jekyll) | Home 913 KB → 239 KB; first paint 1.8 s → 1.2 s on every page; home 85 → 96 and LCP 4.4 s → 2.7 s from cutting Font Awesome to its 14 icons; CLS 0.054 → 0.004 with sized fallback fonts |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -68,6 +68,9 @@ show, all found on real sites first:
 - **Preloaded fonts the page never uses.** It loads the page once more in Chrome and lists each preloaded font no
   text is drawn in (Chrome doesn't warn about these), and font preloads missing `crossorigin`, which download twice.
   The [Hugo docs](examples/hugo-docs.md) home page preloaded a 103 KB italic font and had no italic text.
+- **Icon fonts downloaded whole.** Font Awesome's two fonts are 268 KB for about 2,000 icons; Lighthouse sees two
+  compressed, cached fonts. On [beautiful-jekyll](examples/beautiful-jekyll.md), cutting them to the 14 icons the
+  site shows took the home page from 85 to 95 and its LCP from 4.4 s to 2.9 s.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.

@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Report } from "../src/findings.js";
-import { declaredFamilies, fontNameFinding, fontNameProblems, pageCss, stylesheetLinks, usedFamilies } from "../src/fontnames.js";
+import { declaredFamilies, fallbackNote, fontFaces, fontNameFinding, fontNameProblems, pageCss, stylesheetLinks, usedFamilies } from "../src/fontnames.js";
 import { checkPageHtml } from "../src/rendering.js";
 
 // the shape of Gatsby's blog starter on day 8: Fontsource names the font "Montserrat Variable", the theme asked for
@@ -116,5 +116,54 @@ describe("checking a real page", () => {
     const report = blank();
     await checkPageHtml(report, base + "/fine");
     expect(report.findings).toEqual([]);
+  });
+
+  it("says on a font layout shift that the page has no sized fallback", async () => {
+    const report = blank();
+    report.findings.push({ check: "cls-culprits-insight", recipe: "fonts", problem: "", savings: {}, impact: 100,
+      items: [{ element: "h1", note: "Web font: " + base + "/l.woff2" }] });
+    await checkPageHtml(report, base + "/fine");
+    expect(report.findings[0].items[0].note).toMatch(/^No @font-face in the page's CSS sets size-adjust/);
+    expect(report.findings[0].items[1].element).toBe("h1");
+    // a layout shift that isn't only fonts gets no note
+    const images = blank();
+    images.findings.push({ check: "cls-culprits-insight", recipe: "layout-shift", problem: "", savings: {}, impact: 100, items: [] });
+    await checkPageHtml(images, base + "/fine");
+    expect(images.findings[0].items).toEqual([]);
+  });
+});
+
+describe("fallbackNote", () => {
+  // shaped like the fallback Capsize prints (fonts recipe, step 5) and the self-hosted Lora used on beautiful-jekyll
+  const lora = `@font-face{font-family:'Lora';font-display:swap;src:url(/assets/fonts/lora-400.woff2) format('woff2')}`;
+  const loraFallback = `@font-face { font-family: "Lora Fallback"; src: local('Times New Roman'); ascent-override: 87.2%; descent-override: 23.7%; line-gap-override: 0%; size-adjust: 115.4%; }`;
+  const openSans = `@font-face{font-family:"Open Sans";src:url(/assets/fonts/open-sans-400.woff2) format("woff2")}`;
+
+  it("splits web fonts from sized fallbacks", () => {
+    expect(fontFaces(lora + loraFallback + openSans)).toEqual({ web: ["Lora", "Open Sans"], sized: ["Lora Fallback"] });
+  });
+
+  it("says when no fallback has the web font's sizes", () => {
+    expect(fallbackNote(lora + openSans)).toMatch(/^No @font-face in the page's CSS sets size-adjust or ascent-override/);
+  });
+
+  it("names the web fonts that have no sized fallback", () => {
+    expect(fallbackNote(lora + loraFallback + openSans)).toBe(
+      'No sized fallback for "Open Sans" (the page has "Lora Fallback"): add one for each (fonts recipe, step 5)');
+  });
+
+  it("points at the font-family lists when every web font has one", () => {
+    const sansFallback = `@font-face{font-family:"fallback-open-sans";src:local(Arial);size-adjust:105.1%}`;
+    expect(fallbackNote(lora + loraFallback + openSans + sansFallback)).toMatch(/^Every web font has a sized fallback/);
+  });
+
+  it("matches next/font's names", () => {
+    const css = `@font-face{font-family:'__Inter_d65c78';src:url(/_next/static/media/a.woff2)}
+      @font-face{font-family:'__Inter_Fallback_d65c78';src:local("Arial");ascent-override:90.2%;size-adjust:107.1%}`;
+    expect(fallbackNote(css)).toMatch(/^Every web font has a sized fallback/);
+  });
+
+  it("says nothing when the CSS loads no web font", () => {
+    expect(fallbackNote("body{font-family:system-ui}")).toBeUndefined();
   });
 });

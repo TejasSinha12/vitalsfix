@@ -134,6 +134,48 @@ export async function pageCss(html: string, pageUrl: string, timeoutMs = 10_000)
   return parts.join("\n");
 }
 
+/** A @font-face rule that changes the sizes of the font it names: a fallback sized like a web font. */
+const SIZE_OVERRIDE = /\b(size-adjust|ascent-override|descent-override|line-gap-override)\s*:/i;
+
+/**
+ * The @font-face families in the CSS, split into web fonts (downloaded with `src: url(...)`) and sized fallbacks
+ * (a local font with size-adjust or ascent-override, as Capsize, next/font and Fontaine write them).
+ */
+export function fontFaces(css: string): { web: string[]; sized: string[] } {
+  const web = new Map<string, string>();
+  const sized = new Map<string, string>();
+  for (const block of stripComments(css).matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+    const raw = /font-family\s*:\s*([^;]+)/i.exec(block[1])?.[1];
+    if (!raw) continue;
+    const name = raw.trim().replace(/^["']|["']$/g, "");
+    if (SIZE_OVERRIDE.test(block[1])) sized.set(clean(name), name);
+    else if (/\burl\s*\(/i.test(block[1])) web.set(clean(name), name);
+  }
+  for (const key of sized.keys()) web.delete(key);
+  return { web: [...web.values()], sized: [...sized.values()] };
+}
+
+/**
+ * What the page's CSS says about the fix for text that jumps when web fonts arrive: whether it has sized fallbacks
+ * at all, which web fonts have none (matched by name: "Lora Fallback" or "fallback-lora" is Lora's), or,
+ * when every web font has one, that the font-family lists or the sizes are the next thing to check. On
+ * beautiful-jekyll, swap with no fallbacks gave CLS 0.099-0.116; sized fallbacks for both fonts gave 0.002-0.004.
+ */
+export function fallbackNote(css: string): string | undefined {
+  const { web, sized } = fontFaces(css);
+  if (!web.length) return undefined;
+  if (!sized.length) {
+    return "No @font-face in the page's CSS sets size-adjust or ascent-override, so the fallback font has other sizes than the web font: add a sized fallback for each web font (fonts recipe, step 5)";
+  }
+  // next/font names them "__Inter_Fallback_a1b2c3" for "__Inter_a1b2c3": the name with "fallback" taken out
+  const sizedKeys = sized.map((n) => squash(clean(n)).replace("fallback", ""));
+  const missing = web.filter((n) => !sizedKeys.some((k) => k.includes(squash(clean(n)))));
+  if (missing.length) {
+    return `No sized fallback for ${missing.map((n) => `"${n}"`).join(", ")} (the page has ${sized.map((n) => `"${n}"`).join(", ")}): add one for each (fonts recipe, step 5)`;
+  }
+  return `Every web font has a sized fallback (${sized.map((n) => `"${n}"`).join(", ")}), but text still moved: check each font-family list puts the fallback right after its web font, and that its sizes were made from that font`;
+}
+
 /** A finding for the font names that don't match, or undefined when they all do. */
 export function fontNameFinding(problems: FontNameProblems): Finding | undefined {
   if (!problems.misspelled.length) return undefined;

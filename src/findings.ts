@@ -416,7 +416,17 @@ function itemsOf(details: unknown): FindingItem[] {
     if (typeof row.wastedMs === "number") item.wastedMs = Math.round(row.wastedMs);
     if (Object.keys(item).length) out.push(item);
   }
-  return out.slice(0, 10);
+  return byTimeLost(out).slice(0, 10);
+}
+
+/**
+ * Items that each cost time (render-blocking files, forced reflows), longest first. Lighthouse lists render-blocking
+ * files in the order the page asks for them, which can put a small file first and, past the first 10, drop the one
+ * that costs most. Lists where some items have no time keep Lighthouse's order.
+ */
+export function byTimeLost(items: FindingItem[]): FindingItem[] {
+  if (items.length < 2 || !items.every((i) => typeof i.wastedMs === "number")) return items;
+  return [...items].sort((a, b) => b.wastedMs! - a.wastedMs!);
 }
 
 const LCP_PHASES: Record<string, { phase: LcpPhase["phase"]; recipe: string }> = {

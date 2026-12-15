@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, HINT_RECIPES, OTHER_SERVER_NOTE, compare, isManifest, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, HINT_RECIPES, OTHER_SERVER_NOTE, byTimeLost, compare, isManifest, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -202,6 +202,18 @@ describe("checks the slow site doesn't have", () => {
     // other checks keep their files unmarked
     const cache = withAudit("cache-insight", { type: "table", items: [{ url: "https://cdn.example/a.css", wastedBytes: 9000 }] }, { LCP: 100 });
     expect(toReport(cache).findings[0].items[0].note).toBeUndefined();
+  });
+
+  it("lists blocking files by the time they cost, before keeping the first 10", () => {
+    // 12 files in page order: small ones first, the costly one last, where the cut to 10 used to drop it
+    const files = Array.from({ length: 12 }, (_, i) => ({ url: `http://127.0.0.1/f${i}.css`, wastedMs: 50 + i * 10 }));
+    const items = toReport(withAudit("render-blocking-insight", { type: "table", items: files }, { FCP: 160 })).findings[0].items;
+    expect(items).toHaveLength(10);
+    expect(items[0]).toMatchObject({ url: "http://127.0.0.1/f11.css", wastedMs: 160 });
+    expect(items.map((i) => i.wastedMs)).toEqual([160, 150, 140, 130, 120, 110, 100, 90, 80, 70]);
+    // a list where some items have no time keeps Lighthouse's order
+    const mixed = [{ note: "a" }, { note: "b", wastedMs: 300 }];
+    expect(byTimeLost(mixed)).toBe(mixed);
   });
 
   // the shape of a real result: beautiful-jekyll with Lora self-hosted and font-display: swap (CLS 0.116, all fonts)

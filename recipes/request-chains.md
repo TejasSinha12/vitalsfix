@@ -20,7 +20,12 @@ Common chains:
 3. **Preconnect to other domains** the page needs early, at most 3 or 4:
    `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`
    The audit lists "Preconnect candidates" when Lighthouse finds good ones.
-4. **Self-host** small third-party files (fonts, a library from a CDN) so they come from your own domain with no
+4. **Link the final address of a redirect.** A file marked "reached through a redirect" was asked for at an address
+   that answered "moved", often a `-latest.js` or an unversioned CDN URL. The browser then waits a full round trip
+   before it even asks for the real file. Link the versioned address the redirect pointed to (Start Bootstrap's
+   templates link `sb-forms-latest.js`, which redirects to `sb-forms-0.4.1.js`), and update it on purpose when you
+   want a new version.
+5. **Self-host** small third-party files (fonts, a library from a CDN) so they come from your own domain with no
    extra connection.
 
 ## By framework

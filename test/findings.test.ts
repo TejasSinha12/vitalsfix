@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, HINT_RECIPES, OTHER_SERVER_NOTE, byTimeLost, compare, isManifest, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, HINT_RECIPES, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -99,6 +99,17 @@ describe("checks the slow site doesn't have", () => {
       c: { url: "http://127.0.0.1:9000/favicon.ico", navStartToEndTime: 12, children: {} },
     }));
     expect(report.findings[0].items).toEqual([{ url: "http://127.0.0.1:9000/static/merriweather-latin-400.woff2" }]);
+  });
+
+  // the shape of Start Bootstrap's Agency: sb-forms-latest.js answers 302 to sb-forms-0.4.1.js, and Lighthouse names
+  // both steps by the final address
+  it("shows a redirect in a request chain as one file with a note, not the same file twice", () => {
+    const final = "https://cdn.startbootstrap.com/sb-forms-0.4.1.js";
+    const report = toReport(chainAudit({
+      a: { url: final, navStartToEndTime: 204, isLongest: true, children: { a: { url: final, navStartToEndTime: 204, children: {} } } },
+      b: { url: "http://127.0.0.1:9000/css/styles.css", navStartToEndTime: 34, children: {} },
+    }));
+    expect(report.findings[0].items).toEqual([{ url: final, note: REDIRECT_NOTE }]);
   });
 
   it("leaves out the request-chain problem when the only chain is the manifest", () => {

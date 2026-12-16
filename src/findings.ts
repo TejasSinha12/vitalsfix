@@ -260,9 +260,13 @@ export function isManifest(url: string | undefined): boolean {
   return !!url && /(\.webmanifest|\/manifest\.json)(\?|#|$)/i.test(url);
 }
 
+/** The note on a file in a request chain that was reached through a redirect. */
+export const REDIRECT_NOTE = "reached through a redirect: link this final address to skip a round trip";
+
 /**
  * The longest chain of requests in a network-tree, as the URLs that wait on each other (the page itself left out).
  * Web app manifests are skipped: when Lighthouse marks one as the longest chain, the longest of the others is used.
+ * A file that redirects (Start Bootstrap's `sb-forms-latest.js` to `sb-forms-0.4.1.js`) is one step with a note.
  */
 function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
   const out: FindingItem[] = [];
@@ -273,7 +277,9 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
     const next: ChainNode | undefined =
       nodes.find((n) => n.isLongest) ?? [...nodes].sort((a, b) => (b.navStartToEndTime ?? 0) - (a.navStartToEndTime ?? 0))[0];
     if (!next) break;
-    if (depth > 0 && next.url) out.push({ url: next.url });
+    // a redirect shows as a file that waits on itself: Lighthouse names both steps by the final address
+    if (depth > 0 && next.url && out.at(-1)?.url === next.url) out.at(-1)!.note = REDIRECT_NOTE;
+    else if (depth > 0 && next.url) out.push({ url: next.url });
     level = next.children && Object.keys(next.children).length ? next.children : undefined;
     depth++;
   }

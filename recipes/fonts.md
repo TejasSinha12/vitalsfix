@@ -4,7 +4,8 @@
 (vitalsfix's own check: a `font-family` name in the CSS almost matches an `@font-face` name, so that font never loads)
 `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2), `unused-preload`
 (vitalsfix's own check: a preloaded file the page doesn't use), `icon-font` (vitalsfix's own check: icon fonts
-such as Font Awesome, downloaded whole for a few icons, see step 6), and `cls-culprits-insight` when every layout
+such as Font Awesome, downloaded whole for a few icons, see step 6), `icon-script` (vitalsfix's own check: an icon
+script such as Font Awesome's `all.js` that holds every icon, see step 7), and `cls-culprits-insight` when every layout
 shift it explains was made by a web font arriving (see step 5).
 
 ## Fix
@@ -86,6 +87,67 @@ shift it explains was made by a web font arriving (see step 5).
    On beautiful-jekyll, Font Awesome's CSS went from 103 KB to 17 KB (22.6 KB to 2.7 KB gzipped), about 20 KB less
    per page, and the first paint from 1.35 s to 1.2 s on every page, in two rounds of measuring.
 
+7. **Draw icons as SVG at build time instead of with an icon script.** Font Awesome's SVG + JS version (`all.js`,
+   1.4 MB, 520 KB to download) holds about 2,000 icons as JavaScript and turns each `<i class="fa-...">` into an
+   `<svg>` in the browser. It is usually linked in the `<head>`, so the page stays blank until it has arrived and
+   run. Do that work once when you build: this script replaces each `<i>` in the built pages with the icon's `<svg>`,
+   writes Font Awesome's CSS for those SVGs (21 KB, 3 KB gzipped) to `css/fontawesome-svg.css` and links it, and
+   removes the `all.js` / `solid.js` / `brands.js` / `regular.js` script tags. Install the packages at the version
+   the site uses (`npm i -D @fortawesome/fontawesome-svg-core@6.3.0 @fortawesome/free-solid-svg-icons@6.3.0
+   @fortawesome/free-regular-svg-icons@6.3.0 @fortawesome/free-brands-svg-icons@6.3.0`), save this as
+   `fa-inline.mjs`, and run `node fa-inline.mjs dist` after each build (`dist` is the build folder):
+   ```js
+   // Draw Font Awesome icons at build time: replace each <i class="fa-..."> in the built HTML with the icon's <svg>,
+   // write Font Awesome's small CSS for those SVGs next to the pages, and remove the all-icons script.
+   // Usage: node fa-inline.mjs <build folder>
+   import { mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+   import { join, relative, dirname } from "node:path";
+   import { config, dom, icon } from "@fortawesome/fontawesome-svg-core";
+   import { fas } from "@fortawesome/free-solid-svg-icons";
+   import { far } from "@fortawesome/free-regular-svg-icons";
+   import { fab } from "@fortawesome/free-brands-svg-icons";
+
+   config.autoAddCss = false;
+   const dir = process.argv[2] ?? "dist";
+   const styles = { fas, "fa-solid": fas, far, "fa-regular": far, fab, "fa-brands": fab };
+   const byName = {};
+   for (const [prefix, set] of Object.entries(styles)) {
+     byName[prefix] = {};
+     for (const def of Object.values(set)) for (const n of [def.iconName, ...def.icon[2]]) byName[prefix][n] = def;
+   }
+   const pages = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".html"));
+   const used = new Set();
+   const missing = new Set();
+   for (const page of pages) {
+     const file = join(dir, page);
+     let html = readFileSync(file, "utf8");
+     html = html.replace(/<i class="([^"]*\bfa-[^"]*)"([^>]*)><\/i>/g, (tag, cls, attrs) => {
+       const classes = cls.split(/\s+/);
+       const prefix = classes.find((c) => styles[c]) ?? "fas";
+       const name = classes.map((c) => c.replace(/^fa-/, "")).find((n) => byName[prefix][n] && n !== prefix);
+       if (!name || attrs.trim()) return missing.add(cls), tag;
+       used.add(`${prefix} ${name}`);
+       const rest = classes.filter((c) => c !== prefix && c !== `fa-${name}`);
+       return icon(byName[prefix][name], { classes: rest }).html.join("");
+     });
+     html = html.replace(/\s*<script[^>]*src="[^"]*font-?awesome[^"]*\/js\/(?:all|solid|regular|brands)(?:\.min)?\.js"[^>]*><\/script>/gi, "");
+     const css = relative(dirname(file), join(dir, "css", "fontawesome-svg.css")).replaceAll("\\", "/");
+     if (!html.includes("fontawesome-svg.css")) html = html.replace("</head>", `  <link href="${css}" rel="stylesheet" />\n</head>`);
+     writeFileSync(file, html);
+   }
+   mkdirSync(join(dir, "css"), { recursive: true });
+   writeFileSync(join(dir, "css", "fontawesome-svg.css"), dom.css());
+   console.log(`${pages.length} pages, ${used.size} icons: ${[...used].sort().join(", ")}`);
+   if (missing.size) console.log(`not found (left as <i>): ${[...missing].join(" | ")}`);
+   ```
+   It prints the icons it drew, and lists any `<i>` it couldn't (an unknown name, or other attributes on the tag) so
+   you can check those by hand. Icons added later by JavaScript need the SVG in that script instead. On
+   [Start Bootstrap's Agency](../examples/startbootstrap-agency.md) (10 icons) this took the score from 64 to 82, the
+   first paint from 4.5 s to 1.5 s and LCP from 7.9 s to 4.8 s. Linking the icon CSS as its own file or adding it to
+   the main stylesheet measured the same. With a bundler, import only the icons you use instead
+   (`@fortawesome/fontawesome-svg-core` with `library.add(faBars, faXmark)`, `unplugin-icons`, or `lucide-react` /
+   `lucide-vue-next`); the browser builds of Feather and Lucide hold every icon too.
+
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
   fallbacks.
@@ -135,5 +197,5 @@ shift it explains was made by a web font arriving (see step 5).
   same.
 
 ## Check
-Re-audit. `font-display-insight`, `old-font-format` and `icon-font` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
+Re-audit. `font-display-insight`, `old-font-format`, `icon-font` and `icon-script` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
 any generated images and check the text looks the same.

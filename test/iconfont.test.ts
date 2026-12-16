@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toReport } from "../src/findings.js";
-import { iconFontFinding, iconSetOf } from "../src/iconfont.js";
+import { iconFontFinding, iconScriptFinding, iconScriptOf, iconSetOf } from "../src/iconfont.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 // the requests measured on beautiful-jekyll's home page with Font Awesome 6.5.2 copied to the site (npx serve)
@@ -34,7 +34,7 @@ describe("iconFontFinding", () => {
     const finding = iconFontFinding(fontAwesome)!;
     expect(finding).toMatchObject({ check: "icon-font", recipe: "fonts", detail: "2 icon fonts, 268 KB" });
     expect(finding.items.map((i) => i.bytes)).toEqual([156685, 118138]);
-    expect(finding.items[0].note).toBe("Font Awesome: http://localhost:3001/assets/vendor/fontawesome/webfonts/fa-solid-900.woff2");
+    expect(finding.items[0]).toMatchObject({ note: "Font Awesome", url: "http://localhost:3001/assets/vendor/fontawesome/webfonts/fa-solid-900.woff2" });
   });
 
   it("stays quiet once the icon fonts hold only the icons the site uses", () => {
@@ -55,5 +55,54 @@ describe("iconFontFinding", () => {
       audits: { "network-requests": { id: "network-requests", title: "", score: null, details: { type: "table", items: fontAwesome } } },
     } as unknown as LighthouseResult;
     expect(toReport(lhr).findings.map((f) => f.check)).toEqual(["icon-font"]);
+  });
+});
+
+// the script requests measured on Start Bootstrap's Agency (commit b2d5d5c) as it ships, served with npx serve
+const agencyScripts = [
+  { url: "https://use.fontawesome.com/releases/v6.3.0/js/all.js", resourceType: "Script", transferSize: 532075, mimeType: "application/javascript" },
+  { url: "https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js", resourceType: "Script", transferSize: 21233, mimeType: "application/javascript" },
+  { url: "http://127.0.0.1:5101/js/scripts.js", resourceType: "Script", transferSize: 1038, mimeType: "application/javascript" },
+  { url: "https://cdn.startbootstrap.com/sb-forms-0.4.1.js", resourceType: "Script", transferSize: 3141, mimeType: "text/javascript" },
+];
+
+describe("iconScriptOf", () => {
+  it("knows icon scripts that hold their whole set", () => {
+    expect(iconScriptOf("https://use.fontawesome.com/releases/v6.3.0/js/all.js")).toBe("Font Awesome");
+    expect(iconScriptOf("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/all.min.js")).toBe("Font Awesome");
+    expect(iconScriptOf("/node_modules/@fortawesome/fontawesome-free/js/solid.js")).toBe("Font Awesome");
+    expect(iconScriptOf("/assets/vendor/fontawesome/js/brands.min.js?v=6")).toBe("Font Awesome");
+    expect(iconScriptOf("https://unpkg.com/feather-icons@4.29.2/dist/feather.min.js")).toBe("Feather");
+    expect(iconScriptOf("https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js")).toBe("Lucide");
+  });
+
+  it("leaves other scripts alone, Font Awesome's core and kits too", () => {
+    expect(iconScriptOf("https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js")).toBeUndefined();
+    expect(iconScriptOf("/js/all.js")).toBeUndefined();
+    expect(iconScriptOf("/assets/vendor/fontawesome/js/fontawesome.min.js")).toBeUndefined();
+    expect(iconScriptOf("https://kit.fontawesome.com/0123abcd.js")).toBeUndefined();
+  });
+});
+
+describe("iconScriptFinding", () => {
+  it("lists Agency's Font Awesome all.js and none of its other scripts", () => {
+    const finding = iconScriptFinding(agencyScripts)!;
+    expect(finding).toMatchObject({ check: "icon-script", recipe: "fonts", detail: "1 icon script, 520 KB" });
+    expect(finding.items).toEqual([{ note: "Font Awesome", url: agencyScripts[0].url, bytes: 532075 }]);
+  });
+
+  it("stays quiet without an icon script, or with a small one", () => {
+    expect(iconScriptFinding(agencyScripts.slice(1))).toBeUndefined();
+    expect(iconScriptFinding([{ ...agencyScripts[0], transferSize: 9000 }])).toBeUndefined();
+    expect(iconScriptFinding([{ ...agencyScripts[0], resourceType: "Font" }])).toBeUndefined();
+  });
+
+  it("is added to the report from the measured requests", () => {
+    const lhr = {
+      lighthouseVersion: "13.6.0",
+      categories: { performance: { score: 0.64, auditRefs: [] } },
+      audits: { "network-requests": { id: "network-requests", title: "", score: null, details: { type: "table", items: agencyScripts } } },
+    } as unknown as LighthouseResult;
+    expect(toReport(lhr).findings.map((f) => f.check)).toEqual(["icon-script"]);
   });
 });

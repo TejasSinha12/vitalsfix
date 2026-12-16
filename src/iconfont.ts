@@ -46,7 +46,7 @@ export function iconFontFinding(requests: PageRequest[]): Finding | undefined {
     seen.add(request.url);
     const bytes = request.transferSize ?? 0;
     total += bytes;
-    items.push({ note: `${set}: ${request.url}`, url: request.url, bytes });
+    items.push({ note: set, url: request.url, bytes });
   }
   if (!items.length || total < ICON_FONT_MIN_BYTES) return undefined;
   items.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
@@ -55,6 +55,57 @@ export function iconFontFinding(requests: PageRequest[]): Finding | undefined {
     recipe: "fonts",
     problem: "Icon fonts with thousands of icons are downloaded for the few this page shows",
     detail: `${items.length} icon font${items.length > 1 ? "s" : ""}, ${Math.round(total / 1024)} KB`,
+    savings: {},
+    impact: 100 + Math.min(300, Math.round(total / 1000)),
+    items,
+  };
+}
+
+/**
+ * Icon scripts that hold every icon of their set, by file name: Font Awesome's SVG + JS files (all.js is 1.4 MB,
+ * about 2,000 icons as SVG paths in JavaScript), Feather's and Lucide's browser builds. Scripts that fetch each icon
+ * when it is used (Ionicons, Iconify) are left out.
+ */
+const ICON_SCRIPTS: [RegExp, string][] = [
+  [/(?:font-?awesome|fortawesome).*\/(?:all|solid|regular|brands|light|thin|duotone|sharp-[a-z]+)(?:\.min)?\.js$/i, "Font Awesome"],
+  [/\/feather(?:\.min)?\.js$/i, "Feather"],
+  [/\/lucide(?:\.min)?\.js$/i, "Lucide"],
+];
+
+/** The icon set a script request holds whole, or undefined for any other script. */
+export function iconScriptOf(url: string): string | undefined {
+  const path = url.split(/[?#]/)[0];
+  return ICON_SCRIPTS.find(([pattern]) => pattern.test(path))?.[1];
+}
+
+/**
+ * A finding for icon scripts that carry every icon of their set. Font Awesome's SVG + JS version is linked in the
+ * `<head>` by Start Bootstrap's templates and by Font Awesome's own instructions: on Agency, all.js was 534 KB to
+ * download and blocked the page for 3.8 s, for 10 icons. Drawing those icons as SVG at build time took the page from
+ * 64 to 82, the first paint from 4.5 s to 1.5 s and LCP from 7.9 s to 4.8 s. Lighthouse shows the script as
+ * render-blocking, but not that nearly all of it is icons the page never shows. Undefined under 20 KB.
+ */
+export function iconScriptFinding(requests: PageRequest[]): Finding | undefined {
+  const items: FindingItem[] = [];
+  const seen = new Set<string>();
+  let total = 0;
+  for (const request of requests) {
+    if (seen.has(request.url)) continue;
+    if (request.resourceType && request.resourceType !== "Script") continue;
+    const set = iconScriptOf(request.url);
+    if (!set) continue;
+    seen.add(request.url);
+    const bytes = request.transferSize ?? 0;
+    total += bytes;
+    items.push({ note: set, url: request.url, bytes });
+  }
+  if (!items.length || total < ICON_FONT_MIN_BYTES) return undefined;
+  items.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
+  return {
+    check: "icon-script",
+    recipe: "fonts",
+    problem: "An icon script with every icon in the set is downloaded for the few this page shows",
+    detail: `${items.length} icon script${items.length > 1 ? "s" : ""}, ${Math.round(total / 1024)} KB`,
     savings: {},
     impact: 100 + Math.min(300, Math.round(total / 1000)),
     items,

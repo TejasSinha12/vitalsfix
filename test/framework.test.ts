@@ -98,6 +98,18 @@ describe("detectFramework", () => {
     expect(detectFramework(project({ "package.json": pkg({ express: "5" }) }))).toBeNull();
     expect(detectFramework(project({ "package.json": "{ broken" }))).toBeNull();
   });
+
+  // the shape of Start Bootstrap's templates: Pug and Sass in src/, built into dist/, only Bootstrap in package.json
+  it("finds a plain HTML site whose pages are built into dist/", () => {
+    const agency = project({
+      "package.json": JSON.stringify({ scripts: { build: "npm run clean && npm run build:pug" }, dependencies: { bootstrap: "5.2.3" } }),
+      "src/pug/index.pug": "html", "dist/index.html": "<!doctype html>",
+    });
+    expect(detectFramework(agency)!.id).toBe("html");
+    expect(detectFramework(project({ "_site/index.html": "" }))!.id).toBe("html");
+    // a folder that isn't a build output doesn't count
+    expect(detectFramework(project({ "package.json": pkg({ express: "5" }), "public/index.html": "" }))).toBeNull();
+  });
 });
 
 describe("frameworkById", () => {
@@ -154,6 +166,11 @@ describe("productionServe", () => {
 
   it("serves plain HTML as files and leaves WordPress to its own server", () => {
     expect(productionServe(frameworkById("html")!)?.command).toBe("npx serve .");
+    // pages built into a folder: build them, then serve that folder
+    const agency = project({ "package.json": JSON.stringify({ scripts: { build: "node scripts/build-pug.js" } }), "dist/index.html": "" });
+    expect(productionServe(frameworkById("html")!, agency)).toEqual({ command: "npm run build && npx serve dist", url: "http://localhost:3000" });
+    expect(productionServe(frameworkById("html")!, project({ "build/index.html": "" }))?.command).toBe("npx serve build");
+    expect(productionServe(frameworkById("html")!, project({ "index.html": "", "dist/index.html": "" }))?.command).toBe("npx serve .");
     expect(productionServe(frameworkById("wordpress")!)).toBeNull();
   });
 });

@@ -107,8 +107,21 @@ export function detectFramework(dir: string): Framework | null {
     (existsSync(join(dir, "style.css")) && existsSync(join(dir, "functions.php")))) {
     return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
   }
-  if (existsSync(join(dir, "index.html"))) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
+  if (existsSync(join(dir, "index.html")) || builtHtmlFolder(dir)) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
   return null;
+}
+
+/** Build folders that hold a static site's finished HTML. */
+const BUILD_FOLDERS = ["dist", "build", "_site", "out"];
+
+/**
+ * The folder a plain HTML site is built into, when its pages are made by a build step (Pug, Nunjucks, Sass) instead
+ * of written by hand: Start Bootstrap's templates build `src/pug` into `dist/index.html`, with only Bootstrap in
+ * package.json. Undefined when there is an index.html in the project folder itself, or no built one.
+ */
+export function builtHtmlFolder(dir: string): string | undefined {
+  if (existsSync(join(dir, "index.html"))) return undefined;
+  return BUILD_FOLDERS.find((f) => existsSync(join(dir, f, "index.html")));
 }
 
 /** How to build and serve each framework for measuring, and where it listens by default. */
@@ -137,11 +150,17 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
 /**
  * The command that builds and serves a production version of the project, and the page to measure. Dev servers are
  * slow on purpose, so measuring one gives meaningless numbers. Null for WordPress, which runs on its own server.
- * Given the project folder, a VitePress site kept in docs/ (where `vitepress init` suggests) is built from there.
+ * Given the project folder, a VitePress site kept in docs/ (where `vitepress init` suggests) is built from there, and
+ * a plain HTML site whose pages are built into dist/ (or build/, _site/, out/) is built, then served from that folder.
  */
 export function productionServe(framework: Framework, dir?: string): { command: string; url: string } | null {
   const serve = PRODUCTION[framework.id];
   if (!serve) return null;
+  const built = framework.id === "html" && dir ? builtHtmlFolder(dir) : undefined;
+  if (built) {
+    const scripts = readJson(join(dir!, "package.json"))?.scripts as Record<string, string> | undefined;
+    return { ...serve, command: `${scripts?.build ? "npm run build && " : ""}npx serve ${built}` };
+  }
   if (framework.id === "vitepress" && dir && !existsSync(join(dir, ".vitepress")) && existsSync(join(dir, "docs", ".vitepress"))) {
     return { ...serve, command: "npx vitepress build docs && npx vitepress preview docs" };
   }

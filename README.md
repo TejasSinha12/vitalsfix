@@ -41,6 +41,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [AstroPaper](examples/astro-paper.md) (Astro) | Already scored 100; still 30% less to download |
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
 | [beautiful-jekyll](examples/beautiful-jekyll.md) (Jekyll) | Home 913 KB → 239 KB; first paint 1.8 s → 1.2 s on every page; home 85 → 96 and LCP 4.4 s → 2.7 s from cutting Font Awesome to its 14 icons; CLS 0.054 → 0.004 with sized fallback fonts |
+| [Start Bootstrap Agency](examples/startbootstrap-agency.md) (plain HTML, Bootstrap) | Score 65 → 99, first paint 4.3 s → 1.1 s, LCP 8.0 s → 2.1 s, 1.6 MB → 391 KB; Font Awesome's 520 KB icon script replaced by 10 SVG icons |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -71,6 +72,10 @@ show, all found on real sites first:
 - **Icon fonts downloaded whole.** Font Awesome's two fonts are 268 KB for about 2,000 icons; Lighthouse sees two
   compressed, cached fonts. On [beautiful-jekyll](examples/beautiful-jekyll.md), cutting them to the 14 icons the
   site shows took the home page from 85 to 95 and its LCP from 4.4 s to 2.9 s.
+- **Icon scripts that carry every icon.** Font Awesome's `all.js` (the SVG + JavaScript version) is 520 KB to
+  download for about 2,000 icons, linked in the `<head>`. Lighthouse calls it render-blocking, not mostly unused
+  icons. On [Start Bootstrap's Agency](examples/startbootstrap-agency.md), drawing its 10 icons as SVG at build time
+  took the page from 64 to 82 and the first paint from 4.5 s to 1.5 s.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.
@@ -217,7 +222,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 | [`unused-code`](recipes/unused-code.md) | JavaScript and CSS that's sent but never used |
 | [`layout-shift`](recipes/layout-shift.md) | Content jumping while the page loads |
 | [`caching`](recipes/caching.md) | Files re-downloaded on every visit |
-| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load, text that jumps when they arrive, font names that miss their `@font-face` |
+| [`fonts`](recipes/fonts.md) | Invisible text while web fonts load, text that jumps when they arrive, font names that miss their `@font-face`, icon fonts and icon scripts |
 | [`main-thread`](recipes/main-thread.md) | Long JavaScript tasks, slow taps and clicks (INP), forced reflows |
 | [`dom-size`](recipes/dom-size.md) | Too many elements: long lists, hidden menus, `content-visibility` |
 | [`modern-javascript`](recipes/modern-javascript.md) | Old-browser polyfills, duplicated libraries, unminified files |

@@ -4,6 +4,20 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `icon-script`: icon scripts that carry every icon of their set (Font Awesome's SVG + JS `all.js`,
+  `solid.js`, `brands.js`, `regular.js`, and the browser builds of Feather and Lucide), 20 KB or more, from the
+  measured requests. The fonts recipe's new step 7 has a script that draws Font Awesome icons as `<svg>` in the built
+  pages and removes the script tag. Icon notes now name only the icon set, not the address twice.
+- Fourteenth real example: [Start Bootstrap Agency](examples/startbootstrap-agency.md), a plain HTML Bootstrap theme.
+  Icons drawn at build time (64 to 82, first paint 4.5 s to 1.5 s), fonts copied to the site (first paint 1.5 s to
+  1.05 s), smaller images (82 to 99, LCP 4.9 s to about 2 s, 1.1 MB to 391 KB), each measured twice.
+- Plain HTML sites whose pages are built into `dist/`, `build/`, `_site/` or `out/` (Start Bootstrap's templates
+  build Pug into `dist/`) are recognized; `init` and the audit's start hint suggest `npm run build && npx serve dist`.
+- A redirect in a request chain is shown once with the note "reached through a redirect", and the request-chains
+  recipe says to link the final address. Before, the same file was listed twice ("(x2)").
+- Render-blocking files are sorted by time even when Lighthouse gives one of them no time; that file goes last.
+- lcp-image recipe: for a CSS background hero, make the image small before trying a preload. On Agency the preload
+  helped the 233 KB JPEG (LCP 4.88 s to 4.73 s) and not the 13 KB WebP.
 - New check `icon-font`: icon fonts (Font Awesome, Material Icons, Bootstrap Icons, Glyphicons, Ionicons and
   others, by their file names) of 20 KB or more, from the page's measured requests. The fonts recipe's new step 6
   cuts them down to the icons the built pages use with fonttools, then cuts the icon CSS the same way. On

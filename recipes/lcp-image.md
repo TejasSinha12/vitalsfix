@@ -34,8 +34,13 @@ The audit names the LCP element and lists which of these failed:
   (eleventy-base-blog does this), which includes the first one. Attributes written on the tag win, so on the hero:
   `<img src="./hero.png" loading="eager" fetchpriority="high" alt="...">`. On eleventy-base-blog's post with an
   image this took LCP from 1.05 s to 0.90 s (5 runs each).
-- **Plain HTML:** `<img fetchpriority="high">` without `loading="lazy"`; if the hero is a CSS background, preload it
-  with `<link rel="preload" as="image" href="...">`.
+- **Plain HTML:** `<img fetchpriority="high">` without `loading="lazy"`. If the hero is a CSS background, make the
+  image small first (WebP, and a smaller file for phones with a `min-width` media query in the CSS), then try a
+  preload with `<link rel="preload" as="image" href="..." fetchpriority="high">` and keep it only if a 5-run compare
+  shows it helps. On [Start Bootstrap's Agency](../examples/startbootstrap-agency.md) (a 233 KB JPEG behind the
+  header), the preload alone moved LCP from 4.88 s to 4.73 s (measured twice). A 13 KB WebP for phones took it to
+  about 2 s, and adding the preload then didn't help: 2.1 s in all 10 runs, where without it runs gave 1.95 or
+  2.1 s. The check still asks for `fetchpriority=high` on a background, which only a preload can give.
 - **Vite / Create React App / client-rendered React or Vue (SPA):** the image is only drawn after JavaScript renders
   it, so first make that JavaScript smaller (split routes with `React.lazy`, see `vitalsfix recipe unused-code`). A
   preload `<link>` in `index.html` can make things worse: the image then competes with the JavaScript bundle for

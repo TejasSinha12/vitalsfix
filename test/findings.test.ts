@@ -211,9 +211,26 @@ describe("checks the slow site doesn't have", () => {
     expect(items).toHaveLength(10);
     expect(items[0]).toMatchObject({ url: "http://127.0.0.1/f11.css", wastedMs: 160 });
     expect(items.map((i) => i.wastedMs)).toEqual([160, 150, 140, 130, 120, 110, 100, 90, 80, 70]);
-    // a list where some items have no time keeps Lighthouse's order
+    // a list of notes where some have no time keeps Lighthouse's order
     const mixed = [{ note: "a" }, { note: "b", wastedMs: 300 }];
     expect(byTimeLost(mixed)).toBe(mixed);
+    const untimed = [{ url: "http://127.0.0.1/a.css" }, { url: "http://127.0.0.1/b.css" }];
+    expect(byTimeLost(untimed)).toBe(untimed);
+  });
+
+  // the shape of Start Bootstrap's Agency: a Google Fonts stylesheet with bytes but no time among the blocking files
+  it("sorts blocking files by time even when one of them has no time, putting it last", () => {
+    const files = [
+      { url: "https://fonts.googleapis.com/css?family=Roboto+Slab", totalBytes: 849 },
+      { url: "http://127.0.0.1/css/styles.css", totalBytes: 33759, wastedMs: 751 },
+      ...Array.from({ length: 9 }, (_, i) => ({ url: `http://127.0.0.1/f${i}.css`, wastedMs: 10 + i })),
+      { url: "https://use.fontawesome.com/releases/v6.3.0/js/all.js", totalBytes: 534076, wastedMs: 3756 },
+    ];
+    const items = toReport(withAudit("render-blocking-insight", { type: "table", items: files }, { FCP: 3756 })).findings[0].items;
+    expect(items).toHaveLength(10);
+    expect(items[0].url).toBe("https://use.fontawesome.com/releases/v6.3.0/js/all.js");
+    expect(items[1].url).toBe("http://127.0.0.1/css/styles.css");
+    expect(items.some((i) => i.url?.includes("Roboto"))).toBe(false);
   });
 
   // the shape of a real result: beautiful-jekyll with Lora self-hosted and font-display: swap (CLS 0.116, all fonts)

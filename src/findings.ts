@@ -425,11 +425,15 @@ function itemsOf(details: unknown): FindingItem[] {
 /**
  * Items that each cost time (render-blocking files, forced reflows), longest first. Lighthouse lists render-blocking
  * files in the order the page asks for them, which can put a small file first and, past the first 10, drop the one
- * that costs most. Lists where some items have no time keep Lighthouse's order.
+ * that costs most. A file Lighthouse gives no time (on Start Bootstrap's Agency, one of two Google Fonts stylesheets)
+ * goes after the timed ones; that used to stop the sorting for the whole list. Lists where no item has a time, and
+ * lists that are not files (checklist points, notes), keep Lighthouse's order.
  */
 export function byTimeLost(items: FindingItem[]): FindingItem[] {
-  if (items.length < 2 || !items.every((i) => typeof i.wastedMs === "number")) return items;
-  return [...items].sort((a, b) => b.wastedMs! - a.wastedMs!);
+  if (items.length < 2 || !items.some((i) => typeof i.wastedMs === "number")) return items;
+  if (!items.every((i) => typeof i.wastedMs === "number" || i.url)) return items;
+  const timed = items.filter((i) => typeof i.wastedMs === "number").sort((a, b) => b.wastedMs! - a.wastedMs!);
+  return [...timed, ...items.filter((i) => typeof i.wastedMs !== "number")];
 }
 
 const LCP_PHASES: Record<string, { phase: LcpPhase["phase"]; recipe: string }> = {

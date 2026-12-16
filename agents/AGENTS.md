@@ -12,7 +12,9 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    `font-display: swap`. A blocking file marked "from another server" (a CDN's Bootstrap or Google Fonts) can be
    copied to the site: same version, same `integrity` hash, and a long cache time. For `icon-font` (Font Awesome
    and the like), cut the fonts and the icon CSS to the icons the built pages use (fonts recipe, step 6), then check
-   every icon still draws on a page of each kind.
+   every icon still draws on a page of each kind. For `icon-script` (Font Awesome's `all.js`), draw the icons as SVG
+   in the built pages with the script in fonts recipe step 7, after every build, and check the icons it couldn't draw.
+   If the LCP element is a CSS background, make the image small before trying a preload.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat.
    If it says the runs disagreed, the change can be noise: measure before and after again, one right after the

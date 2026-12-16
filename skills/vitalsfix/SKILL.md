@@ -58,6 +58,13 @@ speed-up you didn't measure.
   config are in it. After, open a page of each kind and check every icon still draws (a missing one is an empty box),
   and tell the user to re-run the step when they add an icon, or add it to the build. With a bundler, prefer SVG
   icons imported one by one. On beautiful-jekyll this took the home page from 85 to 96.
+- **Icon scripts** (`icon-script`, e.g. Font Awesome's `all.js`): draw the icons as `<svg>` in the built pages with
+  the fonts recipe's step 7 script, using Font Awesome packages at the version the site links, run after every
+  build. Read what it prints: icons it couldn't draw stay as `<i>` and need a look by hand, and icons added later by
+  the site's own JavaScript need their SVG there. Check a page of each kind after. On Start Bootstrap's Agency this
+  took the page from 64 to 82 and the first paint from 4.5 s to 1.5 s.
+- **A CSS background as the LCP element:** make the image small (WebP, a smaller file for phones) before adding a
+  preload, and keep the preload only if a compare shows it helps.
 - **Blocking files from another server** (marked "from another server" under render-blocking): copy a CDN's
   stylesheet to the site at the same version and check its `integrity` hash matches before switching. Keep the
   files' license notices, and tell the user to give the copied files a long cache time on their host. Google Fonts

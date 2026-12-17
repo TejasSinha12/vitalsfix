@@ -63,8 +63,22 @@ speed-up you didn't measure.
   build. Read what it prints: icons it couldn't draw stay as `<i>` and need a look by hand, and icons added later by
   the site's own JavaScript need their SVG there. Check a page of each kind after. On Start Bootstrap's Agency this
   took the page from 64 to 82 and the first paint from 4.5 s to 1.5 s.
+- **Icon tags that pull in the italic font** (`icon-italic`): add the CSS line the finding gives (`font-style:
+  normal` on the icon classes, e.g. `[class^="bi-"], [class*=" bi-"]`), then check in the browser console that no
+  italic face is in `[...document.fonts].filter(f => f.status === "loaded")` and the icons still draw. On Start
+  Bootstrap's Creative this took the page from 93 to 96.
 - **A CSS background as the LCP element:** make the image small (WebP, a smaller file for phones) before adding a
   preload, and keep the preload only if a compare shows it helps.
+- **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load
+  them with `rel="preload" as="style"` and an `onload` that turns them into a stylesheet, plus a `<noscript>` copy,
+  then open the lightbox once to check it is still styled. It only shows in the numbers once the other blocking files
+  are fixed, so don't undo it when the compare right after shows no change.
+- **After moving fonts to the site**, compare LCP as well as the first paint: on Creative the fonts then downloaded
+  alongside the hero image and LCP went from 5.9 s to 6.9 s until the images were made small and the unneeded italic
+  font was dropped.
+- **Bootstrap built from Sass** (the theme has `src/scss/` importing `bootstrap/scss/bootstrap`): import only the
+  parts whose classes the built pages use, and ask Sass for compressed CSS. Compare every element's position and
+  colors at phone and desktop sizes, with menus open, before and after.
 - **Blocking files from another server** (marked "from another server" under render-blocking): copy a CDN's
   stylesheet to the site at the same version and check its `integrity` hash matches before switching. Keep the
   files' license notices, and tell the user to give the copied files a long cache time on their host. Google Fonts

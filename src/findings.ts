@@ -51,6 +51,8 @@ export const CHECKS: Record<string, Check> = {
   "icon-font": { recipe: "fonts", problem: "Icon fonts with thousands of icons are downloaded for the few this page shows" },
   // vitalsfix's own check, from the measured requests (iconfont.ts): Font Awesome's all.js holds every icon as SVG
   "icon-script": { recipe: "fonts", problem: "An icon script with every icon in the set is downloaded for the few this page shows" },
+  // vitalsfix's own check, from the page's HTML and CSS (italic.ts): empty <i> icon tags load the italic text font
+  "icon-italic": { recipe: "fonts", problem: "Icon tags make the browser download the italic font" },
 };
 
 /** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */

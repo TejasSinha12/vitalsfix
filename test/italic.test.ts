@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHECKS } from "../src/findings.js";
 import { emptyIconTags, iconItalicFinding, iconItalicProblem, italicFaces, matchesIcon } from "../src/italic.js";
 
 // the shape of Start Bootstrap's Creative with its fonts on the site: Merriweather has an italic face, the five
@@ -40,6 +41,10 @@ describe("icon tags that pull in the italic font", () => {
     expect(finding.items[1]).toEqual({ url: "http://127.0.0.1:5213/assets/fonts/merriweather-italic.woff2", bytes: 100_900 });
     // Google Fonts' CSS gives Node other file names than Chrome: the finding stays, without a size
     expect(iconItalicFinding(problem, [])!.detail).toBeUndefined();
+  });
+
+  it("is a known check, so `vitalsfix recipe icon-italic` and compare find it", () => {
+    expect(CHECKS["icon-italic"]).toMatchObject({ recipe: "fonts" });
   });
 
   it("is quiet once the icon tags are set to font-style: normal", () => {

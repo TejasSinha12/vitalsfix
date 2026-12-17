@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, HINT_RECIPES, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, CLICK_ONLY_NOTE, HINT_RECIPES, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -213,6 +213,33 @@ describe("checks the slow site doesn't have", () => {
     // other checks keep their files unmarked
     const cache = withAudit("cache-insight", { type: "table", items: [{ url: "https://cdn.example/a.css", wastedBytes: 9000 }] }, { LCP: 100 });
     expect(toReport(cache).findings[0].items[0].note).toBeUndefined();
+  });
+
+  // Start Bootstrap's Creative, as measured: SimpleLightbox's CSS blocks the page for a gallery that opens on a click
+  it("marks blocking lightbox stylesheets as only needed after a click", () => {
+    const result = withAudit("render-blocking-insight", { type: "table", items: [
+      { url: "https://fonts.googleapis.com/css?family=Merriweather+Sans:400,700", wastedMs: 895 },
+      { url: "https://cdnjs.cloudflare.com/ajax/libs/SimpleLightbox/2.1.0/simpleLightbox.min.css", wastedMs: 834 },
+      { url: "http://127.0.0.1:5201/css/styles.css", wastedMs: 300 },
+    ] }, { FCP: 895 });
+    result.finalDisplayedUrl = "http://127.0.0.1:5201/";
+    expect(toReport(result).findings[0].items.map((i) => i.note)).toEqual([OTHER_SERVER_NOTE, CLICK_ONLY_NOTE, undefined]);
+    const files = [
+      "https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css",
+      "http://127.0.0.1/vendor/lightbox2/css/lightbox.min.css",
+      "https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css",
+      "http://127.0.0.1/css/photoswipe.css",
+      "http://127.0.0.1/css/magnific-popup.css",
+      "http://127.0.0.1/lightgallery/css/lightgallery-bundle.min.css",
+      "http://127.0.0.1/js/simple-lightbox.min.js",
+    ].map((url) => ({ url } as { url: string; note?: string }));
+    markClickOnly(files);
+    expect(files.every((f) => f.note === CLICK_ONLY_NOTE)).toBe(true);
+    // names that only contain such a word stay unmarked
+    const others = ["http://127.0.0.1/css/utility.css", "http://127.0.0.1/css/highlightbox.css", "http://127.0.0.1/css/styles.css"]
+      .map((url) => ({ url } as { url: string; note?: string }));
+    markClickOnly(others);
+    expect(others.map((f) => f.note)).toEqual([undefined, undefined, undefined]);
   });
 
   it("lists blocking files by the time they cost, before keeping the first 10", () => {

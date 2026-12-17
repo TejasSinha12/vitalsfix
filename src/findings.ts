@@ -335,6 +335,30 @@ export function markOtherServers(items: FindingItem[], pageUrl: string): void {
   }
 }
 
+/** Lightbox and gallery libraries: what they draw only shows after a click on a picture. */
+const CLICK_ONLY = /(?:^|[^a-z])(simple-?lightbox|glightbox|lightbox2?|fancybox|photoswipe|magnific-popup|lightgallery|baguettebox|venobox|featherlight)(?:[^a-z]|$)/i;
+
+/** The note on a blocking file from a lightbox library, which the page needs only after a click. */
+export const CLICK_ONLY_NOTE = "a lightbox, only used after a click: load it without blocking the page";
+
+/**
+ * Mark blocking files from lightbox libraries (SimpleLightbox, GLightbox, Fancybox, PhotoSwipe...). Their CSS styles
+ * a gallery that opens on a click, yet a plain `<link rel="stylesheet">` in the head makes the first paint wait for
+ * it. This note comes before "from another server": once it no longer blocks, where it comes from doesn't matter.
+ */
+export function markClickOnly(items: FindingItem[]): void {
+  for (const item of items) {
+    if (!item.url || item.note) continue;
+    let path: string;
+    try {
+      path = new URL(item.url).pathname;
+    } catch {
+      continue;
+    }
+    if (CLICK_ONLY.test(path)) item.note = CLICK_ONLY_NOTE;
+  }
+}
+
 /** Lighthouse's cause for a layout shift made by a web font arriving (cls-culprits-insight). */
 export const WEB_FONT_CAUSE = "Web font";
 
@@ -505,7 +529,10 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
     const cheap = ref.id === "non-composited-animations" && onlyCheapAnimations(items);
-    if (ref.id === "render-blocking-insight") markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
+    if (ref.id === "render-blocking-insight") {
+      markClickOnly(items);
+      markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
+    }
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     findings.push({
       check: ref.id,

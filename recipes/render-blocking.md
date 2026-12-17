@@ -15,6 +15,13 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - Keep one small stylesheet for what's visible at the top (critical CSS) and load the rest without blocking:
   `<link rel="preload" href="/rest.css" as="style" onload="this.rel='stylesheet'">` plus a `<noscript>` fallback.
 - Remove stylesheets that aren't used on this page (see the `unused-code` recipe).
+- **Load lightbox and gallery CSS without blocking** (the audit marks it "a lightbox, only used after a click"):
+  SimpleLightbox, GLightbox, Fancybox, PhotoSwipe and the like style a picture viewer that opens on a click, so the
+  first paint doesn't need it:
+  `<link rel="preload" href="simpleLightbox.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">`
+  plus `<noscript><link rel="stylesheet" href="simpleLightbox.min.css"></noscript>`. On Start Bootstrap's
+  [Creative](../examples/startbootstrap-creative.md) this alone changed nothing while three other CDN stylesheets
+  still blocked the page; once it was the last one, it moved the first paint from 1.42-1.44 s to 1.05 s.
 - **Copy stylesheets from CDNs to your own site** (the audit marks them "from another server"). Before a file on
   another server can start downloading, the browser looks that server up and opens a new secure connection, while
   the page stays blank. Get the same version from npm (`npm pack bootstrap@4.4.1`, then take

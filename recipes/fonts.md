@@ -53,37 +53,46 @@ shift it explains was made by a web font arriving (see step 5).
    the audit's layout-shift finding says every cause is a "Web font", this step is the fix. When it isn't enough,
    the audit says which web fonts have no sized fallback.
 6. **Keep only the icons you use.** Font Awesome's solid and brands fonts are 153 KB and 115 KB as WOFF2 (about
-   2,000 icons); a site usually shows a dozen. Cut them down with fonttools (`pip install fonttools brotli`), from
-   the package's original `webfonts/*.ttf` (`npm pack @fortawesome/fontawesome-free`), the built site and the icon CSS
-   it links, keeping the file names so the CSS still finds them:
+   2,000 icons), Bootstrap Icons' font is 89 KB (about 1,300); a site usually shows a dozen. Cut them down with
+   fonttools (`pip install fonttools brotli`), from the package's original font (`npm pack
+   @fortawesome/fontawesome-free` has `webfonts/*.ttf`; `npm pack bootstrap-icons@<version>` has only
+   `font/fonts/bootstrap-icons.woff2` and `.woff`, which fonttools reads too), the built site and the icon CSS it
+   links, keeping the file names so the CSS still finds them. `P` is the icon class prefix: `fa` for Font Awesome,
+   `bi` for Bootstrap Icons:
    ```bash
-   CSS=assets/vendor/fontawesome/css/all.min.css   # the Font Awesome CSS your pages link
-   CODES=$(for i in $(grep -rhoE "fa-[a-z0-9-]+" _site --include="*.html" | sort -u); do
-     grep -oE "\.$i:before[^{]*\{content:\"\\\\[0-9a-f]+\"" $CSS | grep -oE "[0-9a-f]+\"\$" | tr -d '"' | sed "s/^/U+/"
+   P=fa                                            # or bi
+   CSS=assets/vendor/fontawesome/css/all.min.css   # the icon CSS your pages link
+   CODES=$(for i in $(grep -rhoE "$P-[a-z0-9-]+" _site --include="*.html" | sort -u); do
+     grep -oE "\.$i::?before[^{]*\{ *content: *\"\\\\[0-9a-f]+\"" $CSS | grep -oE "[0-9a-f]+\"\$" | tr -d '"' | sed "s/^/U+/"
    done | paste -sd, -)
    for f in fa-solid-900 fa-brands-400; do
      pyftsubset webfonts/$f.ttf --unicodes=$CODES --flavor=woff2 --output-file=assets/vendor/fontawesome/webfonts/$f.woff2
    done
    ```
    (`_site` is the build folder: `dist`, `public`, `build` or `out` elsewhere.) A code that isn't in one of the fonts
-   is skipped, so one list does for both. On [beautiful-jekyll](../examples/beautiful-jekyll.md) the site's 14 icons
+   is skipped, so one list does for both. For Bootstrap Icons the loop is one font, written once as `--flavor=woff2`
+   and once as `--flavor=woff` (its CSS lists both): `pyftsubset font/fonts/bootstrap-icons.woff2
+   --unicodes=$CODES --flavor=woff2 --output-file=assets/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2`.
+   On [beautiful-jekyll](../examples/beautiful-jekyll.md) the site's 14 icons
    took the two fonts from 274 KB to 3 KB, the home page from 85 to 95 and its LCP from 4.4 s to 2.9 s (the icon
-   fonts downloaded alongside Lora, which the largest text waits for). Run it again after adding an icon, or make it
+   fonts downloaded alongside Lora, which the largest text waits for). On Start Bootstrap's
+   [Creative](../examples/startbootstrap-creative.md), its 5 Bootstrap Icons took the font from 89 KB to 1 KB and the
+   CSS from 66 KB to under 1 KB. Run it again after adding an icon, or make it
    a build step. With a bundler, use SVG icons instead (`@fortawesome/fontawesome-svg-core` with only the icons you
    import, `unplugin-icons`, or `lucide`), which drops the icon CSS too. For Material Symbols from Google Fonts, add
    `&icon_names=home,search,...` (sorted A to Z) to the stylesheet address.
 
    Then cut the icon CSS the same way: it blocks the page, and nearly all of it is one rule per icon. This keeps every
-   rule except those for icons no page uses:
+   rule except those for icons no page uses (the first argument is the prefix again, `fa` or `bi`):
    ```bash
    node -e '
-   const fs = require("fs"), [css, ...pages] = process.argv.slice(1);
-   const used = new Set(pages.flatMap((p) => fs.readFileSync(p, "utf8").match(/fa-[a-z0-9-]+/g) ?? []));
-   fs.writeFileSync(css, fs.readFileSync(css, "utf8").replace(/([^{}]+)\{content:"\\[0-9a-f]+"\}/g, (rule, sel) => {
-     const names = [...sel.matchAll(/\.(fa-[a-z0-9-]+):before/g)].map((m) => m[1]);
+   const fs = require("fs"), [prefix, css, ...pages] = process.argv.slice(1);
+   const used = new Set(pages.flatMap((p) => fs.readFileSync(p, "utf8").match(new RegExp(prefix + "-[a-z0-9-]+", "g")) ?? []));
+   fs.writeFileSync(css, fs.readFileSync(css, "utf8").replace(/([^{}]+)\{\s*content:\s*"\\[0-9a-f]+";?\s*\}/g, (rule, sel) => {
+     const names = [...sel.matchAll(new RegExp("\\.(" + prefix + "-[a-z0-9-]+)::?before", "g"))].map((m) => m[1]);
      return names.length && !names.some((n) => used.has(n)) ? "" : rule;
    }));
-   ' assets/vendor/fontawesome/css/all.min.css $(find _site -name "*.html")
+   ' fa assets/vendor/fontawesome/css/all.min.css $(find _site -name "*.html")
    ```
    On beautiful-jekyll, Font Awesome's CSS went from 103 KB to 17 KB (22.6 KB to 2.7 KB gzipped), about 20 KB less
    per page, and the first paint from 1.35 s to 1.2 s on every page, in two rounds of measuring.

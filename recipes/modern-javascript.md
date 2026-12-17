@@ -44,7 +44,10 @@ bundler handles it).
 - **WordPress:** themes and plugins come prebuilt, so you can't change their build. Look for plugins that load their
   own copy of a library WordPress already has (a second jQuery), and for the same library loaded by two plugins.
 - **Plain HTML:** use the `.min.js` / `.min.css` builds of libraries, and their modern (ES module) builds where they
-  have one.
+  have one. A theme's own Sass build often writes expanded CSS: ask for compressed output
+  (`style: "compressed"` in `sass.compile`, `outputStyle: 'compressed'` in the older `sass.renderSync` that Start
+  Bootstrap's `scripts/render-scss.js` uses). On Creative that took the CSS from 245 KB to 203 KB (31 KB to 29 KB
+  gzipped); the first paint didn't move, so do it, but expect more from importing less (`unused-code` recipe).
 - **VitePress:** set Vite options under `vite` in `.vitepress/config` (`vite: { build: { target } }`); the default
   target is already modern. Old-browser code usually comes from a dependency of a theme component.
 - **Docusaurus:** `browserslist.production` in package.json decides how much old-browser code is added (the

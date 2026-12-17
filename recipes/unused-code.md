@@ -21,6 +21,15 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
 - Remove CSS for components that no longer exist. Split CSS per page or component where the framework supports it.
 - `npx purgecss` can find unused selectors, but **check the results by hand**: classes added by JavaScript look
   unused to it.
+- **Bootstrap built from Sass: import only the parts the site uses.** Replace `@import "bootstrap/scss/bootstrap"`
+  with the import list from Bootstrap's own `scss/bootstrap.scss`, keeping `functions`, `variables`, `maps`,
+  `mixins`, `utilities`, `root`, `reboot` and `utilities/api` (with the theme's variables still before them), and
+  leaving out each component whose classes appear in no built page (`grep -rl "card\|modal\|dropdown" dist`):
+  cards, modals, dropdowns, carousels, accordions, toasts and the rest. Bootstrap's JavaScript doesn't need the CSS
+  of components the page doesn't have. On Start Bootstrap's [Creative](../examples/startbootstrap-creative.md),
+  leaving out 20 of its 38 imports took the (compressed) CSS from 29 KB to 19 KB gzipped and the first paint from
+  1.2 s to 1.05 s, measured twice. Check the page looks the same at phone and desktop sizes, with menus open:
+  there, every element's position, size and colors were compared, and none changed.
 - **CSS inlined in the page** (the audit says "CSS inlined in the page's <style> tag"): some builds, Gatsby by
   default, put all global CSS into every page's HTML, so unused rules are downloaded again on every page and never
   cached. Look first at font packages: `@fontsource/<font>` imports every language subset. On Gatsby's blog starter,
@@ -41,7 +50,8 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
 - **WordPress:** plugins often load their scripts and styles on every page. Dequeue them on pages that don't use them
   (`wp_dequeue_script` / `wp_dequeue_style` in the theme's functions.php, with a page condition).
 - **Plain HTML:** load page-specific scripts only on the page that uses them, and drop libraries the page no longer
-  calls (old jQuery plugins, sliders).
+  calls (old jQuery plugins, sliders). A theme built with Sass (Start Bootstrap's templates: `src/scss/styles.scss`) can
+  import only the Bootstrap parts it uses (see Fix CSS).
 - **Hugo:** with Tailwind or PurgeCSS, turn on `build.buildStats` so Hugo writes the classes it used to
   `hugo_stats.json`, and point the CSS tool at that file. Load page-specific JavaScript only on the page types that
   use it (`{{ if eq .Section "docs" }}`), with `js.Build` per entry.

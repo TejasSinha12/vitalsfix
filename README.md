@@ -42,6 +42,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Eleventy blog starter](examples/eleventy-base-blog.md) | Largest paint 1.05 s → 0.90 s on a post |
 | [beautiful-jekyll](examples/beautiful-jekyll.md) (Jekyll) | Home 913 KB → 239 KB; first paint 1.8 s → 1.2 s on every page; home 85 → 96 and LCP 4.4 s → 2.7 s from cutting Font Awesome to its 14 icons; CLS 0.054 → 0.004 with sized fallback fonts |
 | [Start Bootstrap Agency](examples/startbootstrap-agency.md) (plain HTML, Bootstrap) | Score 65 → 99, first paint 4.3 s → 1.1 s, LCP 8.0 s → 2.1 s, 1.6 MB → 391 KB; Font Awesome's 520 KB icon script replaced by 10 SVG icons |
+| [Start Bootstrap Creative](examples/startbootstrap-creative.md) (plain HTML, Bootstrap) | Score 77 → 97, first paint 1.8 s → 1.1 s, LCP 5.8 s → 2.6 s, 1.2 MB → 342 KB; a 98 KB italic font that only the icon tags asked for |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -76,6 +77,10 @@ show, all found on real sites first:
   download for about 2,000 icons, linked in the `<head>`. Lighthouse calls it render-blocking, not mostly unused
   icons. On [Start Bootstrap's Agency](examples/startbootstrap-agency.md), drawing its 10 icons as SVG at build time
   took the page from 64 to 82 and the first paint from 4.5 s to 1.5 s.
+- **Icons that download the italic font.** Icons written as `<i>` tags are italic, so the browser loads the page's
+  italic font for them even when no text is italic; Bootstrap Icons doesn't reset it. On
+  [Start Bootstrap's Creative](examples/startbootstrap-creative.md) that was 98 KB, and one CSS line took the page
+  from 93 to 96 and LCP from 3.2 s to 2.7 s.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.

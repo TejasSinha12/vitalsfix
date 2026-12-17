@@ -4,6 +4,21 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `icon-italic`: icons written as empty `<i>` tags make the browser download the italic file of the page's
+  text font, even with no italic text, when the icon CSS sets `font-style: normal` only on `::before` (Bootstrap
+  Icons). Read from the page's HTML and CSS; the finding gives the CSS line that fixes it. Fonts recipe step 8. On
+  Start Bootstrap's Creative: 98 KB less, 93 to 96, LCP 3.2 s to 2.7 s.
+- Render-blocking lightbox and gallery stylesheets (SimpleLightbox, GLightbox, Fancybox, PhotoSwipe and others) are
+  marked "a lightbox, only used after a click", and the render-blocking recipe says how to load them without
+  blocking. On Creative it moved the first paint from 1.42 s to 1.05 s, but only once the other CDN files were gone.
+- Fonts recipe step 6 (keep only the icons a site uses) works for Bootstrap Icons as well as Font Awesome, with the
+  icon class prefix as a variable; same result as before on Font Awesome's CSS.
+- unused-code recipe: import only the Bootstrap parts a Sass-built site uses (Creative: CSS 29 KB to 19 KB gzipped,
+  first paint 1.2 s to 1.05 s); modern-javascript recipe: ask Sass for compressed CSS.
+- Fifteenth real example: [Start Bootstrap Creative](examples/startbootstrap-creative.md). Six fixes, each measured
+  twice: 77 to 97, first paint 1.8 s to 1.05 s, LCP 5.8 s to 2.6 s, 1.2 MB to 342 KB. It also records what didn't
+  help on its own (the lightbox CSS before the other fixes) and what made LCP worse for a while (fonts moved to the
+  site while the header image was still big).
 - New check `icon-script`: icon scripts that carry every icon of their set (Font Awesome's SVG + JS `all.js`,
   `solid.js`, `brands.js`, `regular.js`, and the browser builds of Feather and Lucide), 20 KB or more, from the
   measured requests. The fonts recipe's new step 7 has a script that draws Font Awesome icons as `<svg>` in the built

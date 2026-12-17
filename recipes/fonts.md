@@ -5,7 +5,8 @@
 `old-font-format` (vitalsfix's own check: fonts sent as TTF, OTF or WOFF instead of WOFF2), `unused-preload`
 (vitalsfix's own check: a preloaded file the page doesn't use), `icon-font` (vitalsfix's own check: icon fonts
 such as Font Awesome, downloaded whole for a few icons, see step 6), `icon-script` (vitalsfix's own check: an icon
-script such as Font Awesome's `all.js` that holds every icon, see step 7), and `cls-culprits-insight` when every layout
+script such as Font Awesome's `all.js` that holds every icon, see step 7), `icon-italic` (vitalsfix's own check: icons
+written as `<i>` tags make the browser download the italic font, see step 8), and `cls-culprits-insight` when every layout
 shift it explains was made by a web font arriving (see step 5).
 
 ## Fix
@@ -147,6 +148,20 @@ shift it explains was made by a web font arriving (see step 5).
    the main stylesheet measured the same. With a bundler, import only the icons you use instead
    (`@fortawesome/fontawesome-svg-core` with `library.add(faBars, faXmark)`, `unplugin-icons`, or `lucide-react` /
    `lucide-vue-next`); the browser builds of Feather and Lucide hold every icon too.
+
+8. **Don't let icon tags download the italic font.** `<i>` is italic, and even an empty one makes the browser load
+   its own font in italic to lay out the line, though the icon is drawn in the icon font. Font Awesome's CSS sets
+   `font-style: normal` on the tag; Bootstrap Icons sets it only on the `::before` that draws the icon. So a page
+   with no italic text downloads its text font's italic file for nothing. Add, for Bootstrap Icons:
+   ```css
+   .bi, [class^="bi-"], [class*=" bi-"] { font-style: normal; }
+   ```
+   (the audit's `icon-italic` finding gives the selector for the icon classes it found). Check in the browser
+   console that `[...document.fonts].filter(f => f.status === "loaded")` no longer lists an italic face. On Start
+   Bootstrap's [Creative](../examples/startbootstrap-creative.md) the italic Merriweather (100 KB) went away: score
+   93 to 96, LCP 3.2 s to 2.7 s, measured twice. It mattered more there because the fonts were on the site by then:
+   moving them from Google Fonts had taken the first paint from 1.8 s to 1.2 s but LCP from 2.3 s to 3.2 s, as all
+   three font files now downloaded alongside the hero image from the same server. After moving fonts, check LCP too.
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted

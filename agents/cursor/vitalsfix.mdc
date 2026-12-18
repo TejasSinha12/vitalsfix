@@ -21,7 +21,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    For `icon-italic`, add the CSS line the finding gives (font-style: normal on the icon classes) and check the
    italic font no longer loads. A blocking file marked "a lightbox, only used after a click" can load with
    `rel="preload" as="style"` and an `onload` (plus `<noscript>`); it shows in the numbers only once the other
-   blocking files are gone. After moving fonts to the site, compare LCP as well as the first paint. A theme built
+   blocking files are gone. After moving fonts to the site, compare LCP as well as the first paint, and cut an
+   icon font to the used icons in the same change. A theme built
    from Bootstrap's Sass can import only the parts its built pages use.
    If the LCP element is a CSS background, make the image small before trying a preload.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.

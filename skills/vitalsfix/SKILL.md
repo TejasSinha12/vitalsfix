@@ -75,7 +75,9 @@ speed-up you didn't measure.
   are fixed, so don't undo it when the compare right after shows no change.
 - **After moving fonts to the site**, compare LCP as well as the first paint: on Creative the fonts then downloaded
   alongside the hero image and LCP went from 5.9 s to 6.9 s until the images were made small and the unneeded italic
-  font was dropped.
+  font was dropped. An icon font moved to the site does the same: cut it to the used icons (fonts recipe step 6) in
+  the same change. On Landing Page the whole Bootstrap Icons font on the site took LCP from 2.33 s to 2.78 s, and
+  cutting it to 6 icons brought it to 2.25 s.
 - **Bootstrap built from Sass** (the theme has `src/scss/` importing `bootstrap/scss/bootstrap`): import only the
   parts whose classes the built pages use, and ask Sass for compressed CSS. Compare every element's position and
   colors at phone and desktop sizes, with menus open, before and after.

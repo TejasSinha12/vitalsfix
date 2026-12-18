@@ -171,6 +171,11 @@ shift it explains was made by a web font arriving (see step 5).
    93 to 96, LCP 3.2 s to 2.7 s, measured twice. It mattered more there because the fonts were on the site by then:
    moving them from Google Fonts had taken the first paint from 1.8 s to 1.2 s but LCP from 2.3 s to 3.2 s, as all
    three font files now downloaded alongside the hero image from the same server. After moving fonts, check LCP too.
+   On Start Bootstrap's [Landing Page](../examples/startbootstrap-landing-page.md) the italic Lato was 15 KB and
+   removing it moved nothing; there the icon font was what competed with the header: copying Lato and the whole
+   Bootstrap Icons font (89 KB) to the site took the first paint from 1.5 s to 1.2 s but LCP from 2.33 s to 2.78 s,
+   and cutting the icon font to the page's 6 icons (step 6, 1 KB) brought LCP to 2.25 s. When you move an icon font
+   to your site, cut it down in the same change.
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted

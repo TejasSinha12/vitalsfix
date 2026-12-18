@@ -103,10 +103,8 @@ function prefixOf(classes: string[]): string | undefined {
 }
 
 export interface IconItalic {
-  /** italic text font families the page's CSS declares */
-  families: string[];
-  /** the italic font files those @font-face rules point to, as written in the CSS */
-  urls: string[];
+  /** the italic text fonts the page's CSS declares, with the files their @font-face rules point to, as written */
+  faces: { family: string; urls: string[] }[];
   icons: number;
   prefix?: string;
 }
@@ -123,8 +121,7 @@ export function iconItalicProblem(html: string, css: string): IconItalic | undef
   const icons = emptyIconTags(html).filter((classes) => !normal.some((sel) => matchesIcon(sel, classes)));
   if (!icons.length || mayHaveItalicText(html, css)) return undefined;
   return {
-    families: [...new Set(faces.map((f) => f.family))],
-    urls: [...new Set(faces.flatMap((f) => f.urls))],
+    faces,
     icons: icons.length,
     prefix: icons.map(prefixOf).find(Boolean),
   };
@@ -132,11 +129,23 @@ export function iconItalicProblem(html: string, css: string): IconItalic | undef
 
 const fileName = (url: string) => url.split(/[?#]/)[0].split("/").pop() ?? "";
 
-/** A finding for icon tags that pull in an italic font, with the italic files the page downloaded when known. */
+/** "A", "A and B", "A, B and C" */
+function listOf(names: string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * A finding for icon tags that pull in an italic font, with the italic files the page downloaded when known. Only
+ * the fonts whose italic files were downloaded are named: Start Bootstrap's New Age declares italic Newsreader,
+ * Mulish and Kanit, and its icons, set in Mulish, pulled in only the italic Mulish.
+ */
 export function iconItalicFinding(problem: IconItalic | undefined, requests: PageRequest[]): Finding | undefined {
   if (!problem) return undefined;
-  const names = new Set(problem.urls.map(fileName).filter(Boolean));
-  const downloaded = requests.filter((r) => names.has(fileName(r.url)) && !r.url.startsWith("data:"));
+  const live = requests.filter((r) => !r.url.startsWith("data:"));
+  const got = (face: IconItalic["faces"][number]) => live.filter((r) => face.urls.some((u) => fileName(u) && fileName(u) === fileName(r.url)));
+  const downloaded = [...new Set(problem.faces.flatMap(got))];
+  const named = downloaded.length ? problem.faces.filter((f) => got(f).length) : problem.faces;
+  const families = [...new Set(named.map((f) => f.family))];
   const bytes = downloaded.reduce((sum, r) => sum + (r.transferSize ?? 0), 0);
   const p = problem.prefix;
   const fix = p
@@ -149,7 +158,7 @@ export function iconItalicFinding(problem: IconItalic | undefined, requests: Pag
   return {
     check: "icon-italic",
     recipe: "fonts",
-    problem: `Icon tags make the browser download the italic ${problem.families.join(" and ")} font`,
+    problem: `Icon tags make the browser download the italic ${listOf(families)} font${families.length > 1 ? "s" : ""}`,
     detail: bytes ? `${Math.round(bytes / 1024)} KB` : undefined,
     savings: {},
     impact: 100 + Math.min(200, Math.round(bytes / 1000)),

@@ -30,7 +30,7 @@ body { font-family: "Merriweather", serif; }`;
 describe("icon tags that pull in the italic font", () => {
   it("finds Creative's icons, with the italic file it downloaded and the CSS that fixes it", () => {
     const problem = iconItalicProblem(CREATIVE_HTML, CREATIVE_CSS);
-    expect(problem).toEqual({ families: ["Merriweather"], urls: ["../assets/fonts/merriweather-italic.woff2"], icons: 3, prefix: "bi" });
+    expect(problem).toEqual({ faces: [{ family: "Merriweather", urls: ["../assets/fonts/merriweather-italic.woff2"] }], icons: 3, prefix: "bi" });
     const finding = iconItalicFinding(problem, [
       { url: "http://127.0.0.1:5213/assets/fonts/merriweather.woff2", transferSize: 97_900 },
       { url: "http://127.0.0.1:5213/assets/fonts/merriweather-italic.woff2", transferSize: 100_900 },
@@ -41,6 +41,21 @@ describe("icon tags that pull in the italic font", () => {
     expect(finding.items[1]).toEqual({ url: "http://127.0.0.1:5213/assets/fonts/merriweather-italic.woff2", bytes: 100_900 });
     // Google Fonts' CSS gives Node other file names than Chrome: the finding stays, without a size
     expect(iconItalicFinding(problem, [])!.detail).toBeUndefined();
+  });
+
+  // Start Bootstrap's New Age, as measured: three italic fonts declared by Google Fonts, only Mulish's downloaded
+  it("names only the fonts whose italic files were downloaded", () => {
+    const faces = [
+      { family: "Newsreader", urls: ["https://fonts.gstatic.com/s/newsreader/v20/cY9kfjOCX1hbuyalUrK439vogqC9yFZCYg7oRZaLP4obnf7fTXglsMwoT-ZFHDWwgECi.woff2"] },
+      { family: "Mulish", urls: ["https://fonts.gstatic.com/s/mulish/v18/1Pttg83HX_SGhgqk2jovaqRFB_ie.woff2"] },
+      { family: "Kanit", urls: ["https://fonts.gstatic.com/s/kanit/v15/nKKV-Go6G5tXcraQI2GwZoREDFs.woff2"] },
+    ];
+    const problem = { faces, icons: 6, prefix: "bi" };
+    const finding = iconItalicFinding(problem, [{ url: faces[1].urls[0], transferSize: 32_500 }])!;
+    expect(finding.problem).toBe("Icon tags make the browser download the italic Mulish font");
+    expect(finding.detail).toBe("32 KB");
+    // nothing measured to go by: all of them, as a list
+    expect(iconItalicFinding(problem, [])!.problem).toBe("Icon tags make the browser download the italic Newsreader, Mulish and Kanit fonts");
   });
 
   it("is a known check, so `vitalsfix recipe icon-italic` and compare find it", () => {

@@ -4,6 +4,19 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit no longer says "JavaScript draws" an LCP element that is plain HTML when Lighthouse's label for it has
+  several lines (a header with a form: its hidden labels sit between the lines in the HTML), or when the label is
+  only a selector (an element with no text). Found on Start Bootstrap's Landing Page and New Age.
+- Render-blocking files are ranked by the costliest file's time when that is more than Lighthouse's estimate for the
+  whole check. On Creative they moved from 10th to 5th; on Landing Page, loading the two blocking files from other
+  servers without blocking took the first paint from 1.5-1.6 s to 0.9 s, close to the costliest file's 895 ms.
+- Stylesheets are fetched with Chrome's user agent, so Google Fonts gives the same `.woff2` files Chrome downloads;
+  `icon-italic` now shows the italic file and its size for Google Fonts too, and names only the fonts whose italic
+  files were downloaded ("A, B and C fonts" when several were).
+- Sixteenth real example: [Start Bootstrap Landing Page](examples/startbootstrap-landing-page.md). Four fixes, each
+  measured twice: 75 to 98, first paint 1.5 s to 1.2 s, LCP 11.0 s to 2.25 s, 2.2 MB to 242 KB. It records a fix
+  that moved nothing (a 15 KB italic font) and one that made LCP worse until the next (the whole icon font moved to
+  the site). The fonts recipe now says to cut an icon font in the same change that moves it.
 - New check `icon-italic`: icons written as empty `<i>` tags make the browser download the italic file of the page's
   text font, even with no italic text, when the icon CSS sets `font-style: normal` only on `::before` (Bootstrap
   Icons). Read from the page's HTML and CSS; the finding gives the CSS line that fixes it. Fonts recipe step 8. On

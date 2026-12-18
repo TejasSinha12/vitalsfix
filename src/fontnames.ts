@@ -120,11 +120,18 @@ export function stylesheetLinks(html: string, pageUrl: string): string[] {
  * The page's own CSS: its <style> tags and the stylesheets it links from the same site (at most 15 files, each
  * under 2 MB). Font CSS from other sites (Google Fonts) is fetched too, since it holds the @font-face rules.
  */
+/**
+ * Asked as Chrome, since Google Fonts sends each browser its own CSS: with no user agent it points to .ttf files, so
+ * the italic Lato on Start Bootstrap's Landing Page didn't match the .woff2 file Chrome downloaded.
+ */
+export const CHROME_UA =
+  "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36";
+
 export async function pageCss(html: string, pageUrl: string, timeoutMs = 10_000): Promise<string> {
   const parts = [styleTags(html)];
   for (const href of stylesheetLinks(html, pageUrl).slice(0, 15)) {
     try {
-      const res = await fetch(href, { signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetch(href, { headers: { "user-agent": CHROME_UA }, signal: AbortSignal.timeout(timeoutMs) });
       if (!res.ok) continue;
       const text = await res.text();
       if (text.length < 2_000_000) parts.push(text);

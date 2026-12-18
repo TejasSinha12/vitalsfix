@@ -84,6 +84,8 @@ describe("checking a real page", () => {
   const files: Record<string, [string, string]> = {
     "/": ["text/html", `<!doctype html><html><head><link rel="stylesheet" href="/theme.css"><style>${GATSBY_CSS.split(":root")[0]}</style></head><body><h1>Blog</h1></body></html>`],
     "/theme.css": ["text/css", ":root" + GATSBY_CSS.split(":root")[1]],
+    "/fonts.css": ["text/css", ""],
+    "/gf": ["text/html", `<!doctype html><link href="/fonts.css" rel="stylesheet"><h1>Fonts</h1>`],
     "/fine": ["text/html", `<!doctype html><style>@font-face{font-family:Lora;src:url(l.woff2)} body{font-family:Lora,serif}</style><h1>Fine</h1>`],
   };
 
@@ -91,6 +93,13 @@ describe("checking a real page", () => {
     server = createServer((req, res) => {
       const file = files[req.url ?? ""];
       if (!file) return res.writeHead(404).end();
+      // like Google Fonts: .woff2 files for Chrome, .ttf files for a client it doesn't know
+      if (req.url === "/fonts.css") {
+        const woff2 = /Chrome\//.test(req.headers["user-agent"] ?? "");
+        return res.writeHead(200, { "content-type": "text/css" }).end(woff2
+          ? "@font-face{font-family:'Lato';font-style:italic;src:url(https://fonts.gstatic.com/s/lato/v25/S6u_w4BMUTPHjxsI9w2_FQft1dw.woff2) format('woff2')}"
+          : "@font-face{font-family:'Lato';font-style:italic;src:url(https://fonts.gstatic.com/s/lato/v25/S6u_w4BMUTPHjxsI9w2_Gwfo.ttf) format('truetype')}");
+      }
       res.writeHead(200, { "content-type": file[0] }).end(file[1]);
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -102,6 +111,12 @@ describe("checking a real page", () => {
     const css = await pageCss(files["/"][1], base + "/");
     expect(declaredFamilies(css)).toContain("Montserrat Variable");
     expect(usedFamilies(css)).toContain("MontserratVariable");
+  });
+
+  it("asks for stylesheets as Chrome, so font files have the names Chrome downloaded", async () => {
+    const css = await pageCss(files["/gf"][1], base + "/gf");
+    expect(css).toContain("S6u_w4BMUTPHjxsI9w2_FQft1dw.woff2");
+    expect(css).not.toContain(".ttf");
   });
 
   const blank = (): Report => ({ url: base, measuredAt: "", device: "mobile", lighthouseVersion: "13.6.0", score: 90, metrics: {}, findings: [] });

@@ -48,6 +48,25 @@ describe("lcpInHtml", () => {
     expect(lcpInHtml(`${SPA}<script>window.__DATA__={"title":"Welcome to my portfolio site"}</script>`, lcp)).toBe(false);
   });
 
+  // Start Bootstrap's Landing Page, as measured: the header's visible text skips the form's hidden labels
+  it("looks up the first line of a block's text on its own", () => {
+    const lcp = { snippet: '<header class="masthead">', text: "Generate more leads with a professional landing page!\nSubmit" };
+    const html = '<header class="masthead"><h1 class="mb-5">Generate more leads with a professional landing page!</h1>' +
+      '<form><input placeholder="Email Address"><div class="invalid-feedback">An email is required.</div>' +
+      '<button class="btn" type="submit">Submit</button></form></header>';
+    expect(lcpInHtml(html, lcp)).toBe(true);
+    expect(lcpInHtml(SPA, lcp)).toBe(false);
+    // a short first line is skipped for the next long one
+    expect(lcpInHtml("<p>Hi</p><p>Welcome to the shop</p>", { text: "Hi\nWelcome to the shop" })).toBe(true);
+  });
+
+  // Start Bootstrap's New Age, as measured: an empty phone frame, labelled with its selector
+  it("says nothing when the element's label is its selector", () => {
+    const text = "div.col-lg-6 > div.masthead-device-mockup > div.device-wrapper > div.device";
+    expect(lcpInHtml('<div class="device" data-device="iPhoneX"></div>', { snippet: '<div class="device">', text })).toBeUndefined();
+    expect(lcpInHtml(SPA, { text: "body#page-top > header.masthead" })).toBeUndefined();
+  });
+
   it("says nothing when there is nothing to look for", () => {
     expect(lcpInHtml(SPA, { snippet: '<div class="hero-bg">' })).toBeUndefined();
     expect(lcpInHtml(SPA, { snippet: "<p>", text: "Hi" })).toBeUndefined();

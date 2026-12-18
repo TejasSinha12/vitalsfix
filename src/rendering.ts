@@ -42,14 +42,25 @@ function imagePath(snippet: string): string | undefined {
  * client-rendered app). An image is looked up by its file path, text by its first words. Returns undefined when the
  * element gives nothing to look for (a background image, an image with no src, very short text).
  */
+/**
+ * A CSS selector path like "div.col-lg-6 > div.device-wrapper > div.device": what Lighthouse gives as the element's
+ * label when it has no text (Start Bootstrap's New Age, whose LCP element is an empty phone frame).
+ */
+const SELECTOR = /^[a-z][\w-]*(?:[.#][\w-]+)*(?:\s*>\s*[a-z][\w-]*(?:[.#:][\w()-]+)*)+$/i;
+
 export function lcpInHtml(html: string, lcp: Pick<LcpBreakdown, "snippet" | "text">): boolean | undefined {
   const path = lcp.snippet && /^<img\b/i.test(lcp.snippet) ? imagePath(lcp.snippet) : undefined;
   if (path) {
     const file = path.split("/").pop()!;
     return html.includes(path) || (file.length > 4 && html.includes(file));
   }
-  const words = lcp.text?.replace(/…$/, "").replace(/\s+/g, " ").trim().toLowerCase();
-  if (!words || words.length < 8) return undefined;
+  if (!lcp.text || SELECTOR.test(lcp.text.trim())) return undefined;
+  // Lighthouse puts each block of the element's text on its own line, and only the visible text: on Start
+  // Bootstrap's Landing Page the header reads "Generate more leads…!\nSubmit", with the form's hidden labels between
+  // the two in the HTML. The first line long enough is looked up on its own.
+  const lines = lcp.text.replace(/…$/, "").split("\n").map((l) => l.replace(/\s+/g, " ").trim().toLowerCase());
+  const words = lines.find((l) => l.length >= 8);
+  if (!words) return undefined;
   // compared without spaces: a tag turns "<strong>hydration</strong>." into "hydration ." in textOf, while
   // Lighthouse reads "hydration."; VitePress adds a zero-width space after headings
   const squash = (text: string) => text.replace(/[\s\u200b]+/g, "");

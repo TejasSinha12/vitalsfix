@@ -513,6 +513,20 @@ function impactOf(savings: Record<string, number>, score: number | null): number
   return Math.round(total);
 }
 
+/**
+ * Rank render-blocking files by the time the costliest one holds back first paint, when that is more than
+ * Lighthouse's estimate for the whole check. The estimate can be far too low: on Start Bootstrap's Landing Page it
+ * was 0 to 150 ms while the blocking files listed 895, 814 and 602 ms, and loading the two from other servers
+ * without blocking took first paint from 1.5-1.6 s to 0.9 s (5 runs, twice); on Creative fixing them took it from
+ * 1.8 to 1.05 s. The files load side by side, so their times are not added up.
+ */
+function blockingImpact(check: string, items: FindingItem[], savings: Record<string, number>, score: number | null): number | undefined {
+  if (check !== "render-blocking-insight") return undefined;
+  const costliest = Math.max(0, ...items.map((i) => i.wastedMs ?? 0));
+  if (costliest <= (savings.FCP ?? 0)) return undefined;
+  return impactOf({ ...savings, FCP: costliest }, score);
+}
+
 /** Turn a Lighthouse result into a vitalsfix report: score, metrics and failing checks, biggest impact first. */
 export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "mobile"): Report {
   const findings: Finding[] = [];
@@ -542,7 +556,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color or visibility changes: cheap, fix last" : audit.displayValue || undefined,
       savings,
-      impact: cheap ? 10 : listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score),
+      impact: cheap ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

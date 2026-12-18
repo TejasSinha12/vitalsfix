@@ -242,6 +242,27 @@ describe("checks the slow site doesn't have", () => {
     expect(others.map((f) => f.note)).toEqual([undefined, undefined, undefined]);
   });
 
+  // Start Bootstrap's Landing Page and Creative, as measured: Lighthouse estimated 0 or 150 ms for the whole check, and
+  // loading the blocking files from other servers without blocking moved first paint by 0.6 to 0.75 s
+  it("ranks blocking files by the costliest file's time when Lighthouse's estimate is lower", () => {
+    const files = [
+      { url: "https://fonts.googleapis.com/css?family=Lato:300,400,700", wastedMs: 895 },
+      { url: "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.css", wastedMs: 814 },
+      { url: "http://127.0.0.1:5302/css/styles.css", wastedMs: 602 },
+    ];
+    const impact = (savings: Record<string, number>, items: unknown[] = files) =>
+      toReport(withAudit("render-blocking-insight", { type: "table", items }, savings)).findings[0].impact;
+    expect(impact({})).toBe(358);
+    expect(impact({ FCP: 150 })).toBe(358);
+    // the saved FCP stays Lighthouse's own estimate
+    expect(toReport(withAudit("render-blocking-insight", { type: "table", items: files }, { FCP: 150 })).findings[0].savings).toEqual({ FCP: 150 });
+    // a bigger estimate, or one for LCP, still counts
+    expect(impact({ FCP: 2000 })).toBe(800);
+    expect(impact({ FCP: 150, LCP: 900 })).toBe(1258);
+    // no times and no estimate: ranked from the check's score as before (score 0 here)
+    expect(impact({}, [{ url: "http://127.0.0.1/a.css" }])).toBe(400);
+  });
+
   it("lists blocking files by the time they cost, before keeping the first 10", () => {
     // 12 files in page order: small ones first, the costly one last, where the cut to 10 used to drop it
     const files = Array.from({ length: 12 }, (_, i) => ({ url: `http://127.0.0.1/f${i}.css`, wastedMs: 50 + i * 10 }));

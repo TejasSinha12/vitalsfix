@@ -44,6 +44,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Start Bootstrap Agency](examples/startbootstrap-agency.md) (plain HTML, Bootstrap) | Score 65 → 99, first paint 4.3 s → 1.1 s, LCP 8.0 s → 2.1 s, 1.6 MB → 391 KB; Font Awesome's 520 KB icon script replaced by 10 SVG icons |
 | [Start Bootstrap Creative](examples/startbootstrap-creative.md) (plain HTML, Bootstrap) | Score 77 → 97, first paint 1.8 s → 1.1 s, LCP 5.8 s → 2.6 s, 1.2 MB → 342 KB; a 98 KB italic font that only the icon tags asked for |
 | [Start Bootstrap Landing Page](examples/startbootstrap-landing-page.md) (plain HTML, Bootstrap) | Score 75 → 98, first paint 1.5 s → 1.2 s, LCP 11.0 s → 2.25 s, 2.2 MB → 242 KB; fonts moved to the site made LCP worse until the icon font was cut to 6 icons |
+| [Hugo theme Stack](examples/hugo-theme-stack.md) (Hugo) | Posts 97-98 → 100, gallery post LCP 2.5 s → 1.43 s, CLS → 0; Lato on the site without its Windows-only hinting, 18 KB less per page |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -82,6 +83,10 @@ show, all found on real sites first:
   italic font for them even when no text is italic; Bootstrap Icons doesn't reset it. On
   [Start Bootstrap's Creative](examples/startbootstrap-creative.md) that was 98 KB, and one CSS line took the page
   from 93 to 96 and LCP from 3.2 s to 2.7 s.
+- **Fonts that carry hinting only Windows uses.** Google Fonts sends phones fonts without hinting, but a font copied
+  to your site (Fontsource's files) keeps it for everyone. vitalsfix reads each WOFF2 file and says what it would
+  lose: on [Hugo's Stack theme](examples/hugo-theme-stack.md) it said 18 KB, and removing it took the gallery post's
+  LCP from 1.58 s to 1.43 s.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.

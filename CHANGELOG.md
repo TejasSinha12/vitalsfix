@@ -4,6 +4,23 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `font-hinting`: the site's own WOFF2 fonts that carry hinting (instructions only Windows uses for small
+  text), with what each file would lose without it, worked out by compressing the font again without them. Google
+  Fonts sends phones files without hinting; Fontsource's files keep it. Fonts recipe step 9 removes it with
+  fonttools. On Hugo's Stack theme: 18 KB per page, LCP 1.58 s to 1.43 s on the gallery post.
+- Scroll-driven animations (`animation-timeline: scroll()` or `view()`) are marked "scroll-driven": they redraw only
+  while their element scrolls. When every animation listed is one (or a cheap color or visibility change), the
+  finding goes last. Stack's sideways category list fades its edges this way.
+- A request chain of one script the page links itself (no redirect) goes last with "only a script the page links
+  itself": nothing waits on another file. On Stack's posts a 1.6 KB `gallery.js` imported by an inline module script
+  had been ranked above the Google Fonts stylesheet.
+- lcp-image and fonts recipes, Hugo: change a theme's file through a copy at the same path in the site's own
+  `layouts/` folder. On Stack, the post header partial without `loading="lazy"` took the gallery post from 97 to
+  100 and LCP from 2.5 s to 1.5 s; the head partial with Lato on the site took a post's LCP from 2.3 s to 1.7 s and
+  CLS to 0.
+- Seventeenth real example: [Hugo theme Stack](examples/hugo-theme-stack.md). Three fixes, each measured twice:
+  posts 97-98 to 100, gallery post LCP 2.5 s to 1.43 s, Markdown post 2.43 s to 1.65 s, CLS to 0.
+
 - The audit no longer says "JavaScript draws" an LCP element that is plain HTML when Lighthouse's label for it has
   several lines (a header with a form: its hidden labels sit between the lines in the HTML), or when the label is
   only a selector (an element with no text). Found on Start Bootstrap's Landing Page and New Age.

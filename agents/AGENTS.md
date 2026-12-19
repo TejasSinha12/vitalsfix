@@ -18,8 +18,10 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    italic font no longer loads. A blocking file marked "a lightbox, only used after a click" can load with
    `rel="preload" as="style"` and an `onload` (plus `<noscript>`); it shows in the numbers only once the other
    blocking files are gone. After moving fonts to the site, compare LCP as well as the first paint, and cut an
-   icon font to the used icons in the same change. A theme built
-   from Bootstrap's Sass can import only the parts its built pages use.
+   icon font to the used icons in the same change. For `font-hinting`, remove the hinting from the site's fonts
+   with fonts recipe step 9 (every character kept). A theme built
+   from Bootstrap's Sass can import only the parts its built pages use. In a Hugo site, change a theme's file by
+   copying it to the same path under the site's own `layouts/` folder, never in the theme itself.
    If the LCP element is a CSS background, make the image small before trying a preload.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat.

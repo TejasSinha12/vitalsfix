@@ -67,6 +67,12 @@ speed-up you didn't measure.
   normal` on the icon classes, e.g. `[class^="bi-"], [class*=" bi-"]`), then check in the browser console that no
   italic face is in `[...document.fonts].filter(f => f.status === "loaded")` and the icons still draw. On Start
   Bootstrap's Creative this took the page from 93 to 96.
+- **Fonts with hinting** (`font-hinting`): remove the hinting from the site's own fonts with the fonts recipe's
+  step 9 command (it keeps every character and feature), then check the text still looks right. On Hugo's Stack
+  theme Lato's three files went from 70 KB to 42 KB and the gallery post's LCP from 1.58 s to 1.43 s.
+- **A file from a Hugo theme** (a lazy cover image, a Google Fonts link in a head partial): copy it to the same path
+  under the site's own `layouts/` folder and change the copy; Hugo uses it instead, and the theme stays as it was.
+  On Stack, a copy of the post header partial without `loading="lazy"` took the gallery post from 97 to 100.
 - **A CSS background as the LCP element:** make the image small (WebP, a smaller file for phones) before adding a
   preload, and keep the preload only if a compare shows it helps.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load

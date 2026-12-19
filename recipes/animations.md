@@ -18,6 +18,11 @@ The same goes for a **`color` transition** ("color: Unsupported CSS Property: co
 to another color on hover: it repaints only that text, only while the hover lasts. The audit marks both as "cheap,
 fix last". A `@keyframes` animation of color runs all the time and is not cheap.
 
+A **scroll-driven animation** (`animation-timeline: scroll()` or `view()`) follows the scroll position, not the
+clock: it redraws only while its element scrolls. The audit marks those rows "scroll-driven" (Hugo's Stack theme fades
+the edges of its sideways article list this way). Leave them for last, and fix one only if it animates a big area
+while the whole page scrolls.
+
 ## Fix
 1. **Move with `transform`, not position.** `left`/`top`/`margin` → `transform: translate(...)`.
 2. **Grow with `transform: scale()`, not size.** `width`/`height` → `scale`. For open/close panels, animate

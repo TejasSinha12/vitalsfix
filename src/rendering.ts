@@ -2,6 +2,7 @@ import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, pageCss } from "./fontnames.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
+import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -133,7 +134,8 @@ export function devServerOf(html: string, server?: string): string | undefined {
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), whether icon tags
  * pull in an italic font (see iconItalicProblem), whether text that
- * jumps when web fonts arrive has sized fallbacks (see fallbackNote), and which of its prefetch links were downloaded
+ * jumps when web fonts arrive has sized fallbacks (see fallbackNote), which animations run on a scroll timeline (see
+ * markScrollDriven), and which of its prefetch links were downloaded
  * while the page loaded (see prefetchFinding; needs the measured requests). When the HTML preloads files, the page is
  * loaded once more in Chrome to see which preloads it used (see unusedPreloads).
  */
@@ -153,6 +155,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   const fontShift = report.findings.find((f) => f.check === "cls-culprits-insight" && f.recipe === "fonts");
   const note = fontShift && fallbackNote(css);
   if (note) fontShift.items.unshift({ note });
+  markScrollDriven(report, scrollDrivenAnimations(css));
   const preloads = preloadLinks(html, url);
   if (preloads.length && !dev) {
     try {

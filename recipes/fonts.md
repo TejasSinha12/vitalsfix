@@ -6,7 +6,8 @@
 (vitalsfix's own check: a preloaded file the page doesn't use), `icon-font` (vitalsfix's own check: icon fonts
 such as Font Awesome, downloaded whole for a few icons, see step 6), `icon-script` (vitalsfix's own check: an icon
 script such as Font Awesome's `all.js` that holds every icon, see step 7), `icon-italic` (vitalsfix's own check: icons
-written as `<i>` tags make the browser download the italic font, see step 8), and `cls-culprits-insight` when every layout
+written as `<i>` tags make the browser download the italic font, see step 8), `font-hinting` (vitalsfix's own check:
+fonts on your site that carry hinting only Windows uses, see step 9), and `cls-culprits-insight` when every layout
 shift it explains was made by a web font arriving (see step 5).
 
 ## Fix
@@ -176,6 +177,23 @@ shift it explains was made by a web font arriving (see step 5).
    Bootstrap Icons font (89 KB) to the site took the first paint from 1.5 s to 1.2 s but LCP from 2.33 s to 2.78 s,
    and cutting the icon font to the page's 6 icons (step 6, 1 KB) brought LCP to 2.25 s. When you move an icon font
    to your site, cut it down in the same change.
+9. **Drop the hinting from fonts you copied to your site.** Hinting is a set of instructions in the font that only
+   Windows uses to line small text up with the pixels; phones and Macs ignore it. Google Fonts sends each browser
+   its own file (Lato 400: 23.6 KB with hinting for Windows, 14 KB without for Android), but a font on your own site
+   is one file for everyone, and Fontsource's files keep the hinting. The audit's `font-hinting` finding lists the
+   fonts and about how much each would lose. Remove it with fonttools, keeping every character and feature:
+   ```bash
+   pip install fonttools brotli
+   for f in static/fonts/*.woff2; do
+     pyftsubset "$f" --glyphs='*' --layout-features='*' --name-IDs='*' --name-languages='*' --notdef-outline \
+       --no-hinting --flavor=woff2 --output-file="${f%.woff2}.nohint.woff2" && mv "${f%.woff2}.nohint.woff2" "$f"
+   done
+   ```
+   (or copy the files Google Fonts sends to Chrome on Android: fetch the CSS with that browser's user agent and
+   download the `latin` files). Small text may look a little less sharp on Windows; keep the hinting for a site
+   that mostly Windows users read at small sizes. On Hugo's [Stack theme](../examples/hugo-theme-stack.md), Lato
+   300/400/700 from Fontsource were 70 KB; Google's unhinted files were 42 KB, 18 KB less per page, and LCP on the
+   gallery post was 1.43 s instead of 1.58 s (5 runs, twice).
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted

@@ -53,6 +53,7 @@ export const CHECKS: Record<string, Check> = {
   "icon-script": { recipe: "fonts", problem: "An icon script with every icon in the set is downloaded for the few this page shows" },
   // vitalsfix's own check, from the page's HTML and CSS (italic.ts): empty <i> icon tags load the italic text font
   "icon-italic": { recipe: "fonts", problem: "Icon tags make the browser download the italic font" },
+  "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },
 };
 
 /** Recipes the audit points to from its own hints rather than from a Lighthouse check (see report.ts). */

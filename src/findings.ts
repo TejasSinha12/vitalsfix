@@ -290,6 +290,19 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
   return out;
 }
 
+export const LONE_SCRIPT_NOTE = "only a script the page links itself, nothing waits on another file: fix last";
+
+/**
+ * Whether the longest chain is one script that the page links itself, with no redirect: nothing in it waits on
+ * another file, so flattening has nothing to do. Hugo's Stack theme imports a 1.6 KB gallery.js from an inline module
+ * script on every post; Lighthouse gave the check no LCP savings, but scoring it from the failed check alone put it
+ * first on the post page, above the Google Fonts stylesheet that held back first paint by 890 ms. A lone font or
+ * image is kept: one found that early can still be preloaded.
+ */
+export function loneScript(items: FindingItem[]): boolean {
+  return items.length === 1 && !items[0].note && /\.m?js(\?|#|$)/i.test(items[0].url ?? "");
+}
+
 /** Lighthouse's label for a <style> tag (its CSS text, e.g. "@font-face{font-display:swap;…} …"), not an address. */
 function isInlineCss(url: string): boolean {
   return url.includes("{") && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url);
@@ -550,13 +563,14 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
+    const lone = ref.id === "network-dependency-tree-insight" && loneScript(items);
     findings.push({
       check: ref.id,
       recipe: fontShift ? "fonts" : known?.recipe ?? null,
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
-      detail: cheap ? "only color or visibility changes: cheap, fix last" : audit.displayValue || undefined,
+      detail: cheap ? "only color or visibility changes: cheap, fix last" : lone ? LONE_SCRIPT_NOTE : audit.displayValue || undefined,
       savings,
-      impact: cheap ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

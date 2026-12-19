@@ -230,7 +230,12 @@ shift it explains was made by a web font arriving (see step 5).
   and the post page's LCP from 5.6 s to 4.7 s, with CLS 0.002-0.004.
 - **Hugo:** fonts usually live in `static/fonts/` and their `@font-face` rules in the theme's CSS. Convert TTF/OTF
   files to WOFF2, and preload only the regular font from the head partial: on the
-  [Hugo docs](../examples/hugo-docs.md) that took the home page from 463 KB to 341 KB.
+  [Hugo docs](../examples/hugo-docs.md) that took the home page from 463 KB to 341 KB. When a theme links Google
+  Fonts from a partial (Stack: `layouts/_partials/head/custom-font.html`), copy that partial to your site's
+  `layouts/` folder and replace the links with a `<style>` holding the `@font-face` rules for the files in
+  `static/fonts/`, plus a preload of the regular weight. On the [Stack demo](../examples/hugo-theme-stack.md) the
+  home page and a post went from 98 to 100, the post's LCP from 2.3 s to 1.7 s, and CLS from 0.025-0.048 to 0
+  (see step 9 for which font files to copy).
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

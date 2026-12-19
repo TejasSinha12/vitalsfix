@@ -58,6 +58,12 @@ The audit names the LCP element and lists which of these failed:
 - **Hugo:** a Markdown render hook or theme partial that adds `loading="lazy"` to every image also lazy-loads the
   hero. Print the hero from the template instead (`{{ with .Resources.GetMatch "cover.*" }}`), with
   `fetchpriority="high"` and no `loading="lazy"`, and `.Process "resize 1200x webp"` so it isn't the full-size file.
+  When the lazy image comes from a theme, don't edit the theme: copy the partial to the same path under your site's
+  own `layouts/` folder, which Hugo uses instead, and change it there. Hugo's Stack theme lazy-loads each post's
+  cover image in `layouts/_partials/article/components/header.html`; the copy uses
+  `"loading" (cond $IsList "lazy" "eager")` and `"fetchpriority" (cond $IsList "auto" "high")`, so cover images
+  in lists stay lazy. On the [Stack demo](../examples/hugo-theme-stack.md) the gallery post went from 97 to 100 and
+  LCP from 2.5 s to 1.5 s (5 runs, twice).
 
 ## Don't
 - Don't put `fetchpriority="high"` on many images: only the one LCP element.

@@ -293,6 +293,11 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
 
 export const LONE_SCRIPT_NOTE = "only a script the page links itself, nothing waits on another file: fix last";
 export const LONE_STYLESHEET_NOTE = "only a stylesheet the page links itself, nothing waits on another file: fix last";
+/**
+ * The note on a chain made only of a lightbox's files. Hugo Stack's posts add PhotoSwipe's stylesheet from a script
+ * once the page has loaded; nothing on screen waits on it, yet it was ranked 2nd on the gallery post.
+ */
+export const LIGHTBOX_CHAIN_NOTE = "only a lightbox's files, used after a click: nothing on screen waits on them, fix last";
 
 /**
  * When the longest chain is one script or stylesheet that the page links itself, with no redirect, the note that says
@@ -303,6 +308,7 @@ export const LONE_STYLESHEET_NOTE = "only a stylesheet the page links itself, no
  * render-blocking finding already has it. A lone font or image is kept: one found that early can still be preloaded.
  */
 export function loneFileNote(items: FindingItem[]): string | undefined {
+  if (items.length && items.every((i) => !i.note && isClickOnly(i.url))) return LIGHTBOX_CHAIN_NOTE;
   if (items.length !== 1 || items[0].note) return undefined;
   const url = items[0].url ?? "";
   if (/\.m?js(\?|#|$)/i.test(url)) return LONE_SCRIPT_NOTE;
@@ -369,15 +375,16 @@ export const CLICK_ONLY_NOTE = "a lightbox, only used after a click: load it wit
  * it. This note comes before "from another server": once it no longer blocks, where it comes from doesn't matter.
  */
 export function markClickOnly(items: FindingItem[]): void {
-  for (const item of items) {
-    if (!item.url || item.note) continue;
-    let path: string;
-    try {
-      path = new URL(item.url).pathname;
-    } catch {
-      continue;
-    }
-    if (CLICK_ONLY.test(path)) item.note = CLICK_ONLY_NOTE;
+  for (const item of items) if (!item.note && isClickOnly(item.url)) item.note = CLICK_ONLY_NOTE;
+}
+
+/** Whether an address is a lightbox library's file, by its path. */
+function isClickOnly(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    return CLICK_ONLY.test(new URL(url).pathname);
+  } catch {
+    return false;
   }
 }
 

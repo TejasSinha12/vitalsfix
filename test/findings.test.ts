@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, CLICK_ONLY_NOTE, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, CLICK_ONLY_NOTE, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -131,6 +131,17 @@ describe("checks the slow site doesn't have", () => {
     const font = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/style.css", isLongest: true, children: {
       b: { url: "http://127.0.0.1:9000/lato.woff2", isLongest: true, children: {} } } } }));
     expect(font.findings[0].impact).toBe(400);
+  });
+
+  // Hugo Stack 4.0.4's gallery post, measured on 2026-12-20: an inline script adds PhotoSwipe's stylesheet after load
+  it("puts a chain of only a lightbox's files last", () => {
+    const report = toReport(chainAudit({
+      a: { url: "https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css", navStartToEndTime: 900, isLongest: true, children: {} },
+    }));
+    expect(report.findings[0]).toMatchObject({ impact: 10, detail: LIGHTBOX_CHAIN_NOTE });
+    expect(loneFileNote([{ url: "https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js" }, { url: "https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" }])).toBe(LIGHTBOX_CHAIN_NOTE);
+    // a lightbox behind the page's own loader script is still a chain
+    expect(loneFileNote([{ url: "http://127.0.0.1/js/loader.js" }, { url: "http://127.0.0.1/css/photoswipe.css" }])).toBeUndefined();
   });
 
   it("keeps a chain of one font, or of a script that loads another, where it was", () => {

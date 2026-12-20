@@ -192,8 +192,11 @@ shift it explains was made by a web font arriving (see step 5).
        --no-hinting --flavor=woff2 --output-file="${f%.woff2}.nohint.woff2" && mv "${f%.woff2}.nohint.woff2" "$f"
    done
    ```
-   (or copy the files Google Fonts sends to Chrome on Android: fetch the CSS with that browser's user agent and
-   download the `latin` files). Small text may look a little less sharp on Windows; keep the hinting for a site
+   A WOFF or TTF font (the audit reads those too) is written as WOFF2 in the same step: give pyftsubset the `.ttf`
+   or `.woff` file with `--flavor=woff2 --output-file=Lato.woff2`, then point the `@font-face` at the new file with
+   `format("woff2")`. Fontsource's Lato 400 as a hinted TTF is 60.5 KB (29.8 KB gzipped); this made it 13.7 KB.
+   Or copy the files Google Fonts sends to Chrome on Android: fetch the CSS with that browser's user agent and
+   download the `latin` files. Small text may look a little less sharp on Windows; keep the hinting for a site
    that mostly Windows users read at small sizes. On Hugo's [Stack theme](../examples/hugo-theme-stack.md), Lato
    300/400/700 from Fontsource were 70 KB; Google's unhinted files were 42 KB, 18 KB less per page, and LCP on the
    gallery post was 1.43 s instead of 1.58 s (5 runs, twice).

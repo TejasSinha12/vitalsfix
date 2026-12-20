@@ -34,7 +34,10 @@ shift it explains was made by a web font arriving (see step 5).
    `type="font/woff2"`. WOFF2 is smaller even than a TTF the server compresses: on the Hugo docs site two variable
    fonts went from 202 KB (gzipped TTF) to 161 KB ([example](../examples/hugo-docs.md)). Fontsource's default import
    (`import "@fontsource/merriweather"`) brings `@font-face` rules for every language; for an English site import the
-   Latin file of each weight you use instead (`@fontsource/merriweather/latin-400.css`).
+   Latin file of each weight you use instead (`@fontsource/merriweather/latin-400.css`). A file named `.woff2` can
+   be another format inside: the server then sends it as `font/woff2` and Lighthouse doesn't notice, so the audit
+   reads the first bytes of the site's own fonts and lists these as "WOFF named .woff2". `head -c4 font.woff2`
+   prints `wOF2` for a real WOFF2 file. Convert it the same way.
 4. **Check each font is really used.** The `font-family` name in your CSS must match the `@font-face` name exactly:
    Fontsource variable fonts are named with "Variable" and a space (`"Montserrat Variable"`), so CSS asking for
    `"MontserratVariable"` never loads the font but still ships its `@font-face` rules. In the browser console,

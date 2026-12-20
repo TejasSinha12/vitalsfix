@@ -2,7 +2,8 @@ import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, pageCss } from "./fontnames.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
-import { checkFontHinting } from "./hinting.js";
+import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
+import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
 
@@ -134,7 +135,8 @@ export function devServerOf(html: string, server?: string): string | undefined {
 /**
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), whether icon tags
- * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting),
+ * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting) or
+ * are another format named .woff2 (see mislabelledFonts),
  * whether text that jumps when web fonts arrive has sized fallbacks (see fallbackNote), which animations run on a
  * scroll timeline (see markScrollDriven), and which of its prefetch links were downloaded while the page loaded
  * (see prefetchFinding; needs the measured requests). When the HTML preloads files, the page is loaded once more in
@@ -147,17 +149,19 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   const dev = devServerOf(html, page.server);
   if (dev) report.devServer = dev;
   const css = await pageCss(html, url);
+  const fonts = await downloadOwnFonts(requests, url);
   const found = [
     fontNameFinding(fontNameProblems(css, html)),
     prefetchFinding(prefetchLinks(html, url), requests),
     iconItalicFinding(iconItalicProblem(html, css), requests),
-    await checkFontHinting(requests, url),
+    checkFontHinting(fonts),
   ];
   // text that jumps when web fonts arrive (see onlyFontShifts): say whether the CSS has the sized fallbacks that fix it
   const fontShift = report.findings.find((f) => f.check === "cls-culprits-insight" && f.recipe === "fonts");
   const note = fontShift && fallbackNote(css);
   if (note) fontShift.items.unshift({ note });
   markScrollDriven(report, scrollDrivenAnimations(css));
+  addMislabelledFonts(report.findings, mislabelledFonts(fonts));
   const preloads = preloadLinks(html, url);
   if (preloads.length && !dev) {
     try {

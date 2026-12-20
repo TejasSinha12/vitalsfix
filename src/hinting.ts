@@ -169,19 +169,32 @@ export function ownFonts(requests: PageRequest[], pageUrl: string): PageRequest[
   });
 }
 
-/** Download the page's own WOFF2 fonts (at most 8) and say which carry hinting. */
-export async function checkFontHinting(requests: PageRequest[], pageUrl: string, timeoutMs = 10_000): Promise<Finding | undefined> {
-  const fonts: { request: PageRequest; size: number; hinting: FontHinting }[] = [];
+/** A font file of the page's own, as downloaded. */
+export interface OwnFont {
+  request: PageRequest;
+  bytes: Uint8Array;
+}
+
+/** Download the page's own font files (at most 8); a font that doesn't load is left out. */
+export async function downloadOwnFonts(requests: PageRequest[], pageUrl: string, timeoutMs = 10_000): Promise<OwnFont[]> {
+  const fonts: OwnFont[] = [];
   for (const request of ownFonts(requests, pageUrl).slice(0, 8)) {
     try {
       const res = await fetch(request.url, { signal: AbortSignal.timeout(timeoutMs) });
-      if (!res.ok) continue;
-      const buf = new Uint8Array(await res.arrayBuffer());
-      const hinting = woff2Hinting(buf);
-      if (hinting) fonts.push({ request, size: buf.length, hinting });
+      if (res.ok) fonts.push({ request, bytes: new Uint8Array(await res.arrayBuffer()) });
     } catch {
       // a font that doesn't load is not this check's business
     }
   }
-  return fontHintingFinding(fonts);
+  return fonts;
+}
+
+/** Which of the downloaded fonts carry hinting (see woff2Hinting). */
+export function checkFontHinting(fonts: OwnFont[]): Finding | undefined {
+  const read: { request: PageRequest; size: number; hinting: FontHinting }[] = [];
+  for (const { request, bytes } of fonts) {
+    const hinting = woff2Hinting(bytes);
+    if (hinting) read.push({ request, size: bytes.length, hinting });
+  }
+  return fontHintingFinding(read);
 }

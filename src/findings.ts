@@ -292,16 +292,22 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
 }
 
 export const LONE_SCRIPT_NOTE = "only a script the page links itself, nothing waits on another file: fix last";
+export const LONE_STYLESHEET_NOTE = "only a stylesheet the page links itself, nothing waits on another file: fix last";
 
 /**
- * Whether the longest chain is one script that the page links itself, with no redirect: nothing in it waits on
- * another file, so flattening has nothing to do. Hugo's Stack theme imports a 1.6 KB gallery.js from an inline module
- * script on every post; Lighthouse gave the check no LCP savings, but scoring it from the failed check alone put it
- * first on the post page, above the Google Fonts stylesheet that held back first paint by 890 ms. A lone font or
- * image is kept: one found that early can still be preloaded.
+ * When the longest chain is one script or stylesheet that the page links itself, with no redirect, the note that says
+ * so: nothing in it waits on another file, so flattening has nothing to do. Hugo's Stack theme imports a 1.6 KB
+ * gallery.js from an inline module script on every post; Lighthouse gave the check no LCP savings, but scoring it from
+ * the failed check alone put it first on the post page, above the Google Fonts stylesheet that held back first paint
+ * by 890 ms. On Stack's home page the chain was its own stylesheet, ranked 2nd; when it blocks the first paint, the
+ * render-blocking finding already has it. A lone font or image is kept: one found that early can still be preloaded.
  */
-export function loneScript(items: FindingItem[]): boolean {
-  return items.length === 1 && !items[0].note && /\.m?js(\?|#|$)/i.test(items[0].url ?? "");
+export function loneFileNote(items: FindingItem[]): string | undefined {
+  if (items.length !== 1 || items[0].note) return undefined;
+  const url = items[0].url ?? "";
+  if (/\.m?js(\?|#|$)/i.test(url)) return LONE_SCRIPT_NOTE;
+  if (/\.css(\?|#|$)/i.test(url)) return LONE_STYLESHEET_NOTE;
+  return undefined;
 }
 
 /** Lighthouse's label for a <style> tag (its CSS text, e.g. "@font-face{font-display:swap;…} …"), not an address. */
@@ -564,12 +570,12 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
-    const lone = ref.id === "network-dependency-tree-insight" && loneScript(items);
+    const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
     findings.push({
       check: ref.id,
       recipe: fontShift ? "fonts" : known?.recipe ?? null,
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
-      detail: cheap ? "only color or visibility changes: cheap, fix last" : lone ? LONE_SCRIPT_NOTE : audit.displayValue || undefined,
+      detail: cheap ? "only color or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
       savings,
       impact: cheap || lone ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,

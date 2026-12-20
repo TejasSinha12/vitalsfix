@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, CLICK_ONLY_NOTE, HINT_RECIPES, LONE_SCRIPT_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneScript, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, CLICK_ONLY_NOTE, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -121,13 +121,25 @@ describe("checks the slow site doesn't have", () => {
     expect(report.findings[0]).toMatchObject({ impact: 10, detail: LONE_SCRIPT_NOTE, items: [{ url: "http://127.0.0.1:8082/ts/gallery.js" }] });
   });
 
+  // Hugo Stack 4.0.4's home page, measured on 2026-12-20: the longest chain was the page's own stylesheet, ranked 2nd
+  it("puts a chain of one stylesheet the page links itself last", () => {
+    const report = toReport(chainAudit({
+      a: { url: "http://127.0.0.1:8092/scss/style.min.9dd7af98b07e23aa.css", navStartToEndTime: 160, isLongest: true, children: {} },
+    }));
+    expect(report.findings[0]).toMatchObject({ impact: 10, detail: LONE_STYLESHEET_NOTE });
+    // a stylesheet that loads a font is a real chain
+    const font = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/style.css", isLongest: true, children: {
+      b: { url: "http://127.0.0.1:9000/lato.woff2", isLongest: true, children: {} } } } }));
+    expect(font.findings[0].impact).toBe(400);
+  });
+
   it("keeps a chain of one font, or of a script that loads another, where it was", () => {
     const font = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/static/lato.woff2", isLongest: true, children: {} } }));
     expect(font.findings[0].impact).toBe(400);
     const two = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/loader.js", isLongest: true, children: {
       b: { url: "http://127.0.0.1:9000/app.js", isLongest: true, children: {} } } } }));
     expect(two.findings[0].impact).toBe(400);
-    expect(loneScript([{ url: "https://cdn.startbootstrap.com/sb-forms-0.4.1.js", note: REDIRECT_NOTE }])).toBe(false);
+    expect(loneFileNote([{ url: "https://cdn.startbootstrap.com/sb-forms-0.4.1.js", note: REDIRECT_NOTE }])).toBeUndefined();
   });
 
   it("leaves out the request-chain problem when the only chain is the manifest", () => {

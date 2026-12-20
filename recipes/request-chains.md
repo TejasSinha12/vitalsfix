@@ -11,8 +11,9 @@ Common chains:
 - the main image or font only mentioned in CSS or JavaScript, so the browser finds it late;
 - requests to a new domain (CDN, font host, API) that first need a DNS lookup and a TLS handshake.
 
-When the longest "chain" is a single script the page links itself (the audit says "only a script the page links
-itself"), nothing waits on another file and there is nothing to flatten: move on to the bigger problems.
+When the longest "chain" is a single script or stylesheet the page links itself (the audit says "only a script the
+page links itself" or "only a stylesheet..."), nothing waits on another file and there is nothing to flatten: move on
+to the bigger problems. If that stylesheet holds back the first paint, the render-blocking finding lists it.
 
 ## Fix
 1. **Flatten the chain.** Replace CSS `@import` with separate `<link rel="stylesheet">` tags in the HTML (or let the

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fontFormat, fontFormatFinding } from "../src/fontformat.js";
 import { toReport } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
+import { itemText } from "../src/report.js";
 
 // the two font requests measured on the Hugo docs site (hugo --gc --minify, served by `serve`, which gzips them)
 const hugoDocsFonts = [
@@ -26,7 +27,8 @@ describe("fontFormatFinding", () => {
   it("lists the Hugo docs site's TTF fonts, biggest first, with the bytes sent", () => {
     const finding = fontFormatFinding(hugoDocsFonts)!;
     expect(finding).toMatchObject({ check: "old-font-format", recipe: "fonts", detail: "2 fonts, 198 KB" });
-    expect(finding.items.map((i) => i.note)).toEqual([
+    // printed once each, with the format after the address
+    expect(finding.items.map(itemText)).toEqual([
       "http://localhost:3000/fonts/Mulish-Italic-VariableFont_wght.ttf (TTF)",
       "http://localhost:3000/fonts/Mulish-VariableFont_wght.ttf (TTF)",
     ]);

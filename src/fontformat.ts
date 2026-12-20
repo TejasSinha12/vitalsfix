@@ -37,7 +37,7 @@ export function fontFormatFinding(requests: PageRequest[]): Finding | undefined 
     seen.add(request.url);
     const bytes = request.transferSize ?? 0;
     total += bytes;
-    items.push({ note: `${request.url} (${format.toUpperCase()})`, url: request.url, bytes });
+    items.push({ note: format.toUpperCase(), url: request.url, bytes });
   }
   if (!items.length) return undefined;
   items.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));

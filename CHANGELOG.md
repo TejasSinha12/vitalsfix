@@ -4,6 +4,19 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `font-hinting` reads the site's WOFF and TTF fonts too, not only WOFF2. For a TTF file that the server gzips, it
+  counts the gzipped bytes the hinting costs (hinted Lato 400 as TTF: it says 11.6 KB, gzip measured 12.1 KB).
+  Fonts recipe step 9 writes such a font as WOFF2 without hinting in one step (60.5 KB TTF to 13.7 KB).
+- `old-font-format` reads the first bytes of the site's own fonts and lists a WOFF or TTF file named `.woff2` ("WOFF
+  named .woff2"). The server sends such a file as `font/woff2`, so Lighthouse doesn't see it.
+- `old-font-format` printed each font's address twice; it now prints it once, with the format after it.
+- A request chain of one stylesheet the page links itself goes last, like a lone script ("only a stylesheet the page
+  links itself"). On Stack's home page the theme's own CSS was ranked 2nd; render-blocking already lists it.
+- A request chain made only of a lightbox's files goes last ("only a lightbox's files, used after a click"). Stack
+  adds PhotoSwipe's stylesheet from a script after load; it had been ranked 2nd on the gallery post.
+- Stack example: printing the home page's first cover image without `loading="lazy"` was measured and changed
+  nothing (LCP 1.35 s both ways with Lato on the site), so it is written down under "Not fixed".
+
 - New check `font-hinting`: the site's own WOFF2 fonts that carry hinting (instructions only Windows uses for small
   text), with what each file would lose without it, worked out by compressing the font again without them. Google
   Fonts sends phones files without hinting; Fontsource's files keep it. Fonts recipe step 9 removes it with

@@ -84,9 +84,11 @@ show, all found on real sites first:
   [Start Bootstrap's Creative](examples/startbootstrap-creative.md) that was 98 KB, and one CSS line took the page
   from 93 to 96 and LCP from 3.2 s to 2.7 s.
 - **Fonts that carry hinting only Windows uses.** Google Fonts sends phones fonts without hinting, but a font copied
-  to your site (Fontsource's files) keeps it for everyone. vitalsfix reads each WOFF2 file and says what it would
-  lose: on [Hugo's Stack theme](examples/hugo-theme-stack.md) it said 18 KB, and removing it took the gallery post's
+  to your site (Fontsource's files) keeps it for everyone. vitalsfix reads each WOFF2, WOFF and TTF file and says
+  what it would lose: on [Hugo's Stack theme](examples/hugo-theme-stack.md) it said 18 KB, and removing it took the gallery post's
   LCP from 1.58 s to 1.43 s.
+- **Fonts named .woff2 that aren't WOFF2.** The server sends them as WOFF2, so Lighthouse says nothing. vitalsfix
+  reads the first bytes of each of the site's fonts and lists a WOFF or TTF file behind a `.woff2` name.
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.

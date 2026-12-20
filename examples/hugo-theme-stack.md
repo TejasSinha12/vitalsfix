@@ -93,10 +93,16 @@ see [fonts recipe step 9](../recipes/fonts.md).
 
 ## Not fixed
 
-- The home page lazy-loads its first post's cover, which is its LCP element (the list keeps `"lazy"` in fix 1). It
-  scored 100 with LCP 1.35 s, so it was left.
+- The home page lazy-loads its first post's cover, which is its LCP element (the list keeps `"lazy"` in fix 1).
+  Tried on 2026-12-20, and it changed nothing: copies of `home.html`, `article-list/default.html` and the header
+  partial that pass the loop's `$index` down and print the first cover with `loading="eager"` and
+  `fetchpriority="high"`. Lighthouse's "loading too late" finding went away, but the time moved to drawing. With
+  Google Fonts still linked, LCP was 2.37 s and 2.38 s without and with it. With Lato on the site (unhinted
+  Fontsource files), it was 1.35 s and 1.20 s without it and 1.35 s with it (two rounds of 5 runs each, the order
+  swapped). It was left out.
 - The gallery post's images are bigger than shown (49 KB, Lighthouse's estimate), and its lightbox script loads
-  `photoswipe.css` from jsDelivr.
+  `photoswipe.css` from jsDelivr. That stylesheet is added by a script after the page loads, so nothing on screen
+  waits on it; the audit now puts it last ("only a lightbox's files") instead of 2nd.
 - No file has a cache lifetime: `npx serve` sends none (only an ETag). Set it on the real host
   ([caching recipe](../recipes/caching.md)).
 

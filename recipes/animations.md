@@ -19,6 +19,8 @@ The same goes for a **transition of a color or of rounded corners** ("color: Uns
 a card whose colors and corners change once when its content arrives (Fuwari's GitHub card): it repaints only that
 element, only while the change lasts. The audit marks these as "cheap, fix last". A `@keyframes` animation of color
 runs all the time and is not cheap, and neither is a `box-shadow` transition on a big element.
+A row marked **"no size on screen"** is an element that takes no room (0 by 0 px), such as a hidden scrollbar handle
+(Fuwari's OverlayScrollbars handle, "Unsupported CSS Property: clear"): it redraws nothing, so leave it.
 
 A **scroll-driven animation** (`animation-timeline: scroll()` or `view()`) follows the scroll position, not the
 clock: it redraws only while its element scrolls. The audit marks those rows "scroll-driven" (Hugo's Stack theme fades

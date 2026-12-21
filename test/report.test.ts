@@ -130,6 +130,14 @@ describe("shownLines", () => {
   });
 });
 
+describe("itemText", () => {
+  it("says when an animated element has no size on screen", () => {
+    expect(itemText({ element: "div.os-scrollbar-handle", note: "Unsupported CSS Property: clear", noSize: true })).toBe(
+      "div.os-scrollbar-handle: Unsupported CSS Property: clear (no size on screen)",
+    );
+  });
+});
+
 describe("itemLines", () => {
   it("shows items that read the same once, with a count", () => {
     const loader = { element: "div > span.canvas-loader", note: "mulShdSpin: Unsupported CSS Property: box-shadow" };

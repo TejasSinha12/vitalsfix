@@ -402,6 +402,15 @@ describe("checks the slow site doesn't have", () => {
     // a transition of a shadow repaints its blur over a bigger area, and a named animation of corners runs on and on
     expect(animations([{ failureReason: "Unsupported CSS Property: box-shadow", animation: "box-shadow" }]).impact).toBe(200);
     expect(animations([{ failureReason: "Unsupported CSS Property: border-top-left-radius", animation: "morph" }]).impact).toBe(200);
+    // a hidden element (Fuwari's scrollbar handle, 0 by 0 px) redraws nothing, whatever it animates
+    const hidden = withAudit("non-composited-animations", { type: "table", items: [
+      { node: { type: "node", selector: "div.os-scrollbar-handle", boundingRect: { width: 0, height: 0 } }, subItems: { type: "subitems", items: [{ failureReason: "Unsupported CSS Property: clear" }] } },
+      { node: { type: "node", selector: "div#GC-forks", boundingRect: { width: 40, height: 20 } }, subItems: { type: "subitems", items: [{ failureReason: "Unsupported CSS Property: color", animation: "color" }] } },
+    ] }, { CLS: 0 });
+    hidden.audits["non-composited-animations"].score = 1;
+    hidden.audits["non-composited-animations"].scoreDisplayMode = "informative";
+    expect(toReport(hidden).findings[0]).toMatchObject({ impact: 10, items: [{ noSize: true }, {}] });
+    expect(animations([{ failureReason: "Unsupported CSS Property: clear" }]).impact).toBe(200);
     // a @keyframes animation of color runs on and on, and height changes the layout: both still count
     expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "pulse" }]).impact).toBe(200);
     expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "color" }, { failureReason: "Unsupported CSS Property: height", animation: "grow" }]).impact).toBe(200);

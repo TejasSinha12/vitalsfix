@@ -80,11 +80,15 @@ const PAINT_ONLY = /^(color|background-color|border(-(top|right|bottom|left))?-c
  * ranked 5th of 8 on the post, above unused CSS.
  */
 export function onlyCheapAnimations(items: FindingItem[]): boolean {
-  const reasons = items.flatMap((i) => (i.note ?? "").split("; ")).filter(Boolean);
-  return reasons.length > 0 && reasons.every((reason) => {
-    const m = /^(?:([^:]+): )?Unsupported CSS Propert(?:y|ies): (.+)$/.exec(reason);
-    if (!m) return false;
-    return m[2].split(/,\s*/).every((prop) => prop === "visibility" || (PAINT_ONLY.test(prop) && m[1] === prop));
+  return items.length > 0 && items.every((item) => {
+    // an element with no size on screen has nothing to redraw
+    if (item.noSize) return true;
+    const reasons = (item.note ?? "").split("; ").filter(Boolean);
+    return reasons.length > 0 && reasons.every((reason) => {
+      const m = /^(?:([^:]+): )?Unsupported CSS Propert(?:y|ies): (.+)$/.exec(reason);
+      if (!m) return false;
+      return m[2].split(/,\s*/).every((prop) => prop === "visibility" || (PAINT_ONLY.test(prop) && m[1] === prop));
+    });
   });
 }
 
@@ -111,6 +115,11 @@ export interface FindingItem {
   bytes?: number;
   /** Main-thread time a file or kind of work takes (bootup-time, mainthread-work-breakdown), in ms. */
   ms?: number;
+  /**
+   * The element takes no room on screen (0 by 0 px), so an animation on it redraws nothing. Fuwari's hidden scrollbar
+   * handle (OverlayScrollbars) was listed with "Unsupported CSS Property: clear" on every page.
+   */
+  noSize?: boolean;
 }
 
 export interface Finding {
@@ -471,7 +480,7 @@ function itemsOf(details: unknown): FindingItem[] {
   for (const row of rows) {
     // time Lighthouse can't tie to any file: nothing to act on
     if (row.url === "Unattributable") continue;
-    const node = row.node as { type?: string; selector?: string; snippet?: string } | undefined;
+    const node = row.node as { type?: string; selector?: string; snippet?: string; boundingRect?: { width?: number; height?: number } } | undefined;
     const item: FindingItem = {};
     if (typeof row.url === "string") {
       // unused-css-rules names a <style> tag in the HTML by its first characters instead of a file address
@@ -517,6 +526,7 @@ function itemsOf(details: unknown): FindingItem[] {
     if (node?.type === "node") {
       if (node.selector) item.element = node.selector;
       if (node.snippet) item.snippet = node.snippet;
+      if (node.boundingRect?.width === 0 && node.boundingRect?.height === 0) item.noSize = true;
     }
     if (typeof row.totalBytes === "number") item.bytes = Math.round(row.totalBytes);
     if (typeof row.wastedBytes === "number") item.wastedBytes = Math.round(row.wastedBytes);

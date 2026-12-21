@@ -351,7 +351,7 @@ function isApiAddress(url: URL): boolean {
  * scripts have downloaded and run, then wait on a server the site doesn't control. On Fuwari (an Astro theme) every
  * page's navbar icons came from api.iconify.design after two script files; a post's GitHub card asked
  * api.github.com for its text, and in 2 or 3 of 5 runs that card was the largest element, with LCP 3.2 to 3.9 s
- * instead of 1.5 s. Filled at build time, all 10 runs gave 1.5 s.
+ * instead of 1.5 s. Filled at build time, all 15 runs gave 1.5 s.
  */
 export function markRuntimeFetches(items: FindingItem[], pageUrl: string): void {
   const page = serverOf(pageUrl);

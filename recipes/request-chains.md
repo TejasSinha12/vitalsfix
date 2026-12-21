@@ -9,7 +9,10 @@ Common chains:
 - a stylesheet that `@import`s another stylesheet, or a font from a CSS file loaded by another CSS file;
 - a script that loads another script, which loads the real app;
 - the main image or font only mentioned in CSS or JavaScript, so the browser finds it late;
-- requests to a new domain (CDN, font host, API) that first need a DNS lookup and a TLS handshake.
+- requests to a new domain (CDN, font host, API) that first need a DNS lookup and a TLS handshake;
+- icons or data that a script asks another server's API for (the audit marks them "icons fetched from Iconify's
+  API" or "data a script fetches from another server"). They start only after the scripts have downloaded and run,
+  and then wait on a server you don't control.
 
 When the longest "chain" is a single script or stylesheet the page links itself (the audit says "only a script the
 page links itself" or "only a stylesheet..."), nothing waits on another file and there is nothing to flatten: move on
@@ -33,6 +36,16 @@ page has loaded: they are used after a click on a picture, and nothing on screen
    want a new version.
 5. **Self-host** small third-party files (fonts, a library from a CDN) so they come from your own domain with no
    extra connection.
+6. **Bundle the icons the site uses.** Iconify's components (`@iconify/svelte`, `@iconify/react`, `@iconify/vue`)
+   fetch each icon from `api.iconify.design` the first time it is shown. Put the few icons the site uses into the
+   bundle instead: pick them from the `@iconify-json/<set>` package with `getIcons()` from `@iconify/utils` into a
+   small file that calls `addCollection(...)`, and import that file where `Icon` is used. On Fuwari the six icons
+   came to a 3 KB file, and the request to Iconify left every page. No number moved there (the icons are small and
+   nothing waited on them), so do it after the bigger problems; with `astro-icon` or `unplugin-icons` the icons are
+   already in the HTML or bundle.
+7. **Fetch data when the site is built**, not in the reader's browser, when it is the same for everyone (a GitHub
+   repository's description and stars, a list of posts). See `vitalsfix recipe client-rendering`: on Fuwari's post
+   with a GitHub card, that took LCP from 3.2-3.9 s in some runs to 1.5 s in all of them.
 
 ## By framework
 - **Next.js:** `next/font` removes the font chain; `<Image priority />` preloads the main image. Avoid loading

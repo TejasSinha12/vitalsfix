@@ -31,7 +31,14 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
 - **Nuxt:** server-rendered by default. Look for `ssr: false` in nuxt.config, `<ClientOnly>` around the hero, or data
   fetched in `onMounted`; use `useFetch` / `useAsyncData`, which run on the server. For a static host, `nuxi generate`.
 - **Astro:** pages are static HTML. A missing LCP element is inside a component with `client:only`; switch to
-  `client:load` (rendered on the server, then made interactive) or make the hero a plain `.astro` component.
+  `client:load` (rendered on the server, then made interactive) or make the hero a plain `.astro` component. It can
+  also be a box in the HTML whose text an inline script fills from another server's API, such as Fuwari's GitHub
+  repository card (`::github{repo="owner/repo"}`), which asks `api.github.com` in every reader's browser. Fetch that
+  data when the site is built instead: a rehype plugin (they may be `async`) that runs after the one making the card
+  can fetch the repository, write its text into the card and drop the script. On Fuwari's markdown-extended post the
+  card was the largest element in 2 or 3 of 5 runs, with LCP 3.2 to 3.9 s; filled at build time (and its 64 px
+  avatar put in the page as a data URL), all 15 runs of three rounds gave 1.5 s, and the page went from 360 to 333 KB.
+  See the [Fuwari example](../examples/fuwari.md).
 - **SvelteKit:** server-rendered by default. Look for `export const ssr = false` in a `+page.js` / `+layout.js`; for
   a static site use `export const prerender = true` with `@sveltejs/adapter-static` instead.
 - **Vite:** prerender with `vite-react-ssg` (React) or `vite-ssg` (Vue), or move to a framework that

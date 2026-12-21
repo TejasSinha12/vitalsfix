@@ -4,6 +4,19 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A Lighthouse run that fails with "The page did not paint any content" (NO_FCP) is tried once more instead of
+  ending the audit and throwing away the other runs. It happened twice in about 110 runs on pages that loaded fine.
+- Request-chain steps where a script fetches icons from Iconify's API ("icons fetched from Iconify's API") or data
+  from another server's API ("data a script fetches from another server") are marked. A chain longer than 3 files
+  prints its first file, how many are left out and its last two, so that step shows.
+- Transitions of colors and rounded corners count as cheap, like color transitions, and so does an animation on an
+  element with no size on screen ("no size on screen"), such as a hidden scrollbar handle.
+- render-blocking recipe, Astro: `build: { inlineStylesheets: "always" }`, measured (first paint 1.2-1.5 s to
+  0.92-1.1 s on Fuwari, for about 50 KB more HTML per page). request-chains recipe: bundle Iconify icons
+  (`addCollection`); client-rendering recipe: fill data from an API, such as a GitHub card, at build time.
+- Eighteenth real example: [Fuwari](examples/fuwari.md) (Astro). Icons bundled, the GitHub card filled at build time
+  (a post's LCP from 3.2-3.9 s in some runs to 1.5 s in all 15), CSS in the HTML (1.1 s), each measured twice.
+
 - `font-hinting` reads the site's WOFF and TTF fonts too, not only WOFF2. For a TTF file that the server gzips, it
   counts the gzipped bytes the hinting costs (hinted Lato 400 as TTF: it says 11.6 KB, gzip measured 12.1 KB).
   Fonts recipe step 9 writes such a font as WOFF2 without hinting in one step (60.5 KB TTF to 13.7 KB).

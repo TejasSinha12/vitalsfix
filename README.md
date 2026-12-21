@@ -45,6 +45,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Start Bootstrap Creative](examples/startbootstrap-creative.md) (plain HTML, Bootstrap) | Score 77 → 97, first paint 1.8 s → 1.1 s, LCP 5.8 s → 2.6 s, 1.2 MB → 342 KB; a 98 KB italic font that only the icon tags asked for |
 | [Start Bootstrap Landing Page](examples/startbootstrap-landing-page.md) (plain HTML, Bootstrap) | Score 75 → 98, first paint 1.5 s → 1.2 s, LCP 11.0 s → 2.25 s, 2.2 MB → 242 KB; fonts moved to the site made LCP worse until the icon font was cut to 6 icons |
 | [Hugo theme Stack](examples/hugo-theme-stack.md) (Hugo) | Posts 97-98 → 100, gallery post LCP 2.5 s → 1.43 s, CLS → 0; Lato on the site without its Windows-only hinting, 18 KB less per page |
+| [Fuwari](examples/fuwari.md) (Astro) | Already 100 on most pages; a post with a GitHub card from LCP 3.2-3.9 s in some runs to 1.5 s in all, then first paint 1.5 s → 1.1 s with the CSS in the HTML |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -92,6 +93,10 @@ show, all found on real sites first:
 - **Prefetches that start too early.** `<link rel="prefetch">` for later pages downloads while this page is still
   loading, sometimes files the page already has. Removing four on the [Vite PWA docs](examples/vitepress-docs.md)
   moved LCP from 2.3 s to 2.0 s.
+- **Icons and data fetched from another server's API.** A request chain that ends at `api.iconify.design` or a
+  service's API is marked, and a long chain prints its last steps. On [Fuwari](examples/fuwari.md) a post's GitHub
+  card was filled from `api.github.com` in the reader's browser; filled at build time, the post's LCP went from 3.2-3.9 s
+  in some runs to 1.5 s in all of them.
 - **Runs that disagree.** With `--runs 3` or more it warns when the runs differ a lot, and `compare` says a change that
   size can be noise. Five runs of one [SvelteKit blog post](examples/sveltekit-blog-starter.md) gave a first paint of
   753 ms in some and 1.4 s in others.

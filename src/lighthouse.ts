@@ -50,6 +50,20 @@ export async function launchChrome(
   throw new Error(`Chrome did not start (tried ${attempts} times): ${(lastError as Error)?.message ?? lastError}`);
 }
 
+/** Lighthouse loaded the page but reported a runtime error, with its code (e.g. "NO_FCP"). */
+export class LoadError extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+  }
+}
+
+/**
+ * Runtime errors worth one more try with a fresh Chrome. NO_FCP ("The page did not paint any content") came twice on
+ * one day of measuring a Fuwari (Astro) blog served with `npx serve`, each time on a page that loaded fine in every
+ * other run, and the second try painted. Before, one such run threw away the other runs of a `--runs 5` audit.
+ */
+export const RETRY_CODES = new Set(["NO_FCP"]);
+
 /** Measure one page with Lighthouse in headless Chrome. Only the performance category is run. */
 export async function measure(url: string, options: RunOptions = {}): Promise<LighthouseResult> {
   const chrome = await launchChrome();
@@ -61,17 +75,32 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
     );
     if (!result) throw new Error("Lighthouse returned no result for " + url);
     const lhr = result.lhr as unknown as LighthouseResult & { runtimeError?: { code: string; message: string } };
-    if (lhr.runtimeError) throw new Error(`Lighthouse could not load ${url}: ${lhr.runtimeError.message}`);
+    if (lhr.runtimeError) throw new LoadError(`Lighthouse could not load ${url}: ${lhr.runtimeError.message}`, lhr.runtimeError.code);
     return lhr;
   } finally {
     await chrome.kill();
   }
 }
 
-/** Measure a page `runs` times (at least once) and return every result, in the order they ran. */
-export async function measureRuns(url: string, runs: number, options: RunOptions = {}): Promise<LighthouseResult[]> {
+/**
+ * Measure a page `runs` times (at least once) and return every result, in the order they ran. A run that fails with
+ * one of RETRY_CODES is tried once more; a page that fails twice in a row stops the audit with that error.
+ */
+export async function measureRuns(
+  url: string,
+  runs: number,
+  options: RunOptions = {},
+  measureOnce: (url: string, options: RunOptions) => Promise<LighthouseResult> = measure,
+): Promise<LighthouseResult[]> {
   const results: LighthouseResult[] = [];
-  for (let i = 0; i < Math.max(1, runs); i++) results.push(await measure(url, options));
+  for (let i = 0; i < Math.max(1, runs); i++) {
+    try {
+      results.push(await measureOnce(url, options));
+    } catch (error) {
+      if (!(error instanceof LoadError) || !RETRY_CODES.has(error.code)) throw error;
+      results.push(await measureOnce(url, options));
+    }
+  }
   return results;
 }
 

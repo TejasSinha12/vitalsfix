@@ -66,17 +66,25 @@ export const HINT_RECIPES = ["client-rendering"];
 const SHOW_WHEN_LISTED = new Set(["non-composited-animations"]);
 
 /**
- * Whether every listed animation is a cheap one: a `visibility` change (flips once, not every frame) or a `color`
- * transition (a link's text changing color on hover: it repaints only that text, and only while the state changes).
- * A transition is named after its property in Chrome, so "color: Unsupported CSS Property: color" is a transition;
- * a `@keyframes` animation of color has its own name and still counts.
+ * Properties a transition can change by repainting only its own element, with no layout: colors and rounded corners.
+ * Chrome lists each side's color and corner as its own property ("border-top-left-radius").
+ */
+const PAINT_ONLY = /^(color|background-color|border(-(top|right|bottom|left))?-color|border-(top|bottom)-(left|right)-radius|outline-color|text-decoration-color|fill|stroke)$/;
+
+/**
+ * Whether every listed animation is a cheap one: a `visibility` change (flips once, not every frame) or a transition
+ * of a color or rounded corners (a link's text changing color on hover, a card's corners when it is filled in): it
+ * repaints only that element, and only while the state changes. A transition is named after its property in Chrome,
+ * so "color: Unsupported CSS Property: color" is a transition; a `@keyframes` animation of color has its own name and
+ * still counts. Fuwari's GitHub card transitions its color and four corners once, when its text arrives; that was
+ * ranked 5th of 8 on the post, above unused CSS.
  */
 export function onlyCheapAnimations(items: FindingItem[]): boolean {
   const reasons = items.flatMap((i) => (i.note ?? "").split("; ")).filter(Boolean);
   return reasons.length > 0 && reasons.every((reason) => {
     const m = /^(?:([^:]+): )?Unsupported CSS Propert(?:y|ies): (.+)$/.exec(reason);
     if (!m) return false;
-    return m[2].split(/,\s*/).every((prop) => prop === "visibility" || (prop === "color" && m[1] === "color"));
+    return m[2].split(/,\s*/).every((prop) => prop === "visibility" || (PAINT_ONLY.test(prop) && m[1] === prop));
   });
 }
 
@@ -618,7 +626,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       check: ref.id,
       recipe: fontShift ? "fonts" : known?.recipe ?? null,
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
-      detail: cheap ? "only color or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
+      detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
       savings,
       impact: cheap || lone ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,

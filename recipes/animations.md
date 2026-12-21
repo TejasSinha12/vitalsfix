@@ -14,9 +14,11 @@ Search the CSS for the `@keyframes` or `transition` that animates that property 
 If the only reason is **`visibility`** (often from `transition-all` or a fade-in/out that also sets `visibility`),
 it's cheap: `visibility` flips once instead of changing every frame. Fix it only if it's a one-word change, such as
 listing `opacity` instead of `all` in the transition; otherwise move on to bigger problems.
-The same goes for a **`color` transition** ("color: Unsupported CSS Property: color"), like a link whose text fades
-to another color on hover: it repaints only that text, only while the hover lasts. The audit marks both as "cheap,
-fix last". A `@keyframes` animation of color runs all the time and is not cheap.
+The same goes for a **transition of a color or of rounded corners** ("color: Unsupported CSS Property: color",
+"background-color: ...", "border-top-left-radius: ..."), like a link whose text fades to another color on hover, or
+a card whose colors and corners change once when its content arrives (Fuwari's GitHub card): it repaints only that
+element, only while the change lasts. The audit marks these as "cheap, fix last". A `@keyframes` animation of color
+runs all the time and is not cheap, and neither is a `box-shadow` transition on a big element.
 
 A **scroll-driven animation** (`animation-timeline: scroll()` or `view()`) follows the scroll position, not the
 clock: it redraws only while its element scrolls. The audit marks those rows "scroll-driven" (Hugo's Stack theme fades

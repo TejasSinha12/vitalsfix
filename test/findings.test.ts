@@ -392,9 +392,16 @@ describe("checks the slow site doesn't have", () => {
     };
     // a VitePress sidebar link fading its text color on hover
     expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "color" }])).toMatchObject({
-      impact: 10, detail: "only color or visibility changes: cheap, fix last",
+      impact: 10, detail: "only color, corner or visibility changes: cheap, fix last",
     });
     expect(animations([{ failureReason: "Unsupported CSS Properties: color, visibility", animation: "color" }]).impact).toBe(10);
+    // Fuwari's GitHub card (2026-12-21): its color and corners change once, when the card's text arrives
+    const corners = ["top-left", "top-right", "bottom-left", "bottom-right"].map((c) => ({ failureReason: `Unsupported CSS Property: border-${c}-radius`, animation: `border-${c}-radius` }));
+    expect(animations([...corners, { failureReason: "Unsupported CSS Property: color", animation: "color" }]).impact).toBe(10);
+    expect(animations([{ failureReason: "Unsupported CSS Property: background-color", animation: "background-color" }]).impact).toBe(10);
+    // a transition of a shadow repaints its blur over a bigger area, and a named animation of corners runs on and on
+    expect(animations([{ failureReason: "Unsupported CSS Property: box-shadow", animation: "box-shadow" }]).impact).toBe(200);
+    expect(animations([{ failureReason: "Unsupported CSS Property: border-top-left-radius", animation: "morph" }]).impact).toBe(200);
     // a @keyframes animation of color runs on and on, and height changes the layout: both still count
     expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "pulse" }]).impact).toBe(200);
     expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "color" }, { failureReason: "Unsupported CSS Property: height", animation: "grow" }]).impact).toBe(200);

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, CLICK_ONLY_NOTE, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -142,6 +142,31 @@ describe("checks the slow site doesn't have", () => {
     expect(loneFileNote([{ url: "https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js" }, { url: "https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" }])).toBe(LIGHTBOX_CHAIN_NOTE);
     // a lightbox behind the page's own loader script is still a chain
     expect(loneFileNote([{ url: "http://127.0.0.1/js/loader.js" }, { url: "http://127.0.0.1/css/photoswipe.css" }])).toBeUndefined();
+  });
+
+  // Fuwari (Astro theme, commit 6d39b0d), measured on 2026-12-21: the navbar's icons come from Iconify's API after
+  // two scripts on every page, and a post's GitHub card asks api.github.com for its text
+  it("marks icons and data a script fetches from another server's API", () => {
+    const report = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/_astro/LightDarkSwitch.C4ULN93C.js", isLongest: true, children: {
+      b: { url: "http://127.0.0.1:9000/_astro/Icon.D1kTP2rD.js", isLongest: true, children: {
+        c: { url: "https://api.iconify.design/material-symbols.json?icons=search", isLongest: true, children: {} } } } } } }));
+    expect(report.findings[0].items.map((i) => i.note)).toEqual([undefined, undefined, ICON_API_NOTE]);
+    expect(report.findings[0].impact).toBe(400);
+    const items = [{ url: "http://127.0.0.1:4321/_astro/ec.g1fg5.js" }, { url: "https://api.github.com/repos/Fabrizz/MMM-OnSpotify" }];
+    markRuntimeFetches(items, "http://127.0.0.1:4321/posts/markdown-extended/");
+    expect(items[1]).toMatchObject({ note: DATA_API_NOTE });
+    // a lone fetch of data is a real chain, not "only a script the page links itself"
+    expect(loneFileNote([{ url: "https://example.org/api/posts", note: DATA_API_NOTE }])).toBeUndefined();
+  });
+
+  it("leaves files from other servers and the site's own API alone", () => {
+    const items = [
+      { url: "https://fonts.googleapis.com/css2?family=Lato" },
+      { url: "https://cdn.jsdelivr.net/npm/katex/dist/katex.min.js" },
+      { url: "http://localhost:4321/api/posts.json" },
+    ];
+    markRuntimeFetches(items, "http://127.0.0.1:4321/");
+    expect(items.every((i) => !("note" in i))).toBe(true);
   });
 
   it("keeps a chain of one font, or of a script that loads another, where it was", () => {

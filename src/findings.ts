@@ -316,6 +316,41 @@ export function loneFileNote(items: FindingItem[]): string | undefined {
   return undefined;
 }
 
+/** The note on icons a script fetches from Iconify's public API (what @iconify/svelte, -react and -vue do by default). */
+export const ICON_API_NOTE = "icons fetched from Iconify's API after the scripts run: bundle the icons the site uses";
+/** The note on data a script fetches from another server's API while the page loads. */
+export const DATA_API_NOTE = "data a script fetches from another server while the page loads: fetch it when the site is built";
+
+/** Iconify's public API servers, which its icon components ask for every icon they have no data for. */
+const ICONIFY_HOSTS = new Set(["api.iconify.design", "api.simplesvg.com", "api.unisvg.com"]);
+
+/** Whether an address looks like an API rather than a file: an api. server, an /api/ path, or a .json file. */
+function isApiAddress(url: URL): boolean {
+  return url.hostname.startsWith("api.") || /\/api\//i.test(url.pathname) || /\.json$/i.test(url.pathname);
+}
+
+/**
+ * Mark the steps of a request chain that a script fetches from another server's API: they start only after the
+ * scripts have downloaded and run, then wait on a server the site doesn't control. On Fuwari (an Astro theme) every
+ * page's navbar icons came from api.iconify.design after two script files; a post's GitHub card asked
+ * api.github.com for its text, and in 2 or 3 of 5 runs that card was the largest element, with LCP 3.2 to 3.9 s
+ * instead of 1.5 s. Filled at build time, all 10 runs gave 1.5 s.
+ */
+export function markRuntimeFetches(items: FindingItem[], pageUrl: string): void {
+  const page = serverOf(pageUrl);
+  for (const item of items) {
+    if (item.note || !item.url) continue;
+    let url: URL;
+    try {
+      url = new URL(item.url);
+    } catch {
+      continue;
+    }
+    if (ICONIFY_HOSTS.has(url.hostname)) item.note = ICON_API_NOTE;
+    else if (page && serverOf(item.url) !== page && isApiAddress(url)) item.note = DATA_API_NOTE;
+  }
+}
+
 /** Lighthouse's label for a <style> tag (its CSS text, e.g. "@font-face{font-display:swap;…} …"), not an address. */
 function isInlineCss(url: string): boolean {
   return url.includes("{") && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url);
@@ -577,6 +612,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
+    if (ref.id === "network-dependency-tree-insight") markRuntimeFetches(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
     findings.push({
       check: ref.id,

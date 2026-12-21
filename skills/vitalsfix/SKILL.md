@@ -46,7 +46,8 @@ speed-up you didn't measure.
 - **Unused preloads** (`unused-preload`): remove a font preload when no text on this page uses the font (often the
   italic or bold file), but only from pages that don't use it: if the tag is in a shared layout, check the other
   pages first, or audit them together. Add `crossorigin` to a font preload that lacks it instead of removing it.
-  Problems the audit marks "cheap, fix last" (a link's hover color) come after everything else.
+  Problems the audit marks "cheap, fix last" (a link's hover color, a card's corners, an element with no size on
+  screen) come after everything else.
 - **Text that jumps when web fonts arrive** (the layout-shift finding sent to the fonts recipe, every cause a "Web
   font"): keep `font-display: swap` and add a fallback `@font-face` with the web font's sizes (Capsize prints it,
   fonts recipe step 5), named right after the font in `font-family`. Never add swap without measuring CLS after: on
@@ -74,6 +75,18 @@ speed-up you didn't measure.
 - **A file from a Hugo theme** (a lazy cover image, a Google Fonts link in a head partial): copy it to the same path
   under the site's own `layouts/` folder and change the copy; Hugo uses it instead, and the theme stays as it was.
   On Stack, a copy of the post header partial without `loading="lazy"` took the gallery post from 97 to 100.
+- **Icons from Iconify's API** (a request-chain step marked "icons fetched from Iconify's API"): put the icons the
+  site uses into the bundle (request-chains recipe, step 6): a small file that calls `addCollection(...)` with them,
+  imported where `Icon` is used. Then check in the network panel that no request goes to `api.iconify.design` and
+  every icon still draws.
+- **Data fetched from another server's API** (marked "data a script fetches from another server"), such as a GitHub
+  repository card: when it is the same for every reader, fetch it at build time and write it into the HTML (on
+  Astro, a rehype plugin after the one that makes the element), and keep the script for when the build's fetch fails.
+  Small images that come with the data (an avatar) can go in the page as a data URL. On Fuwari this took a post's LCP
+  from 3.2-3.9 s in some runs to 1.5 s in every run.
+- **Astro's own CSS blocking the first paint:** try `build: { inlineStylesheets: "always" }` and measure two pages:
+  on Fuwari first paint went from 1.2-1.5 s to 0.92-1.1 s, but each page's HTML grew by about 50 KB (gzip), sent
+  again with every page.
 - **A CSS background as the LCP element:** make the image small (WebP, a smaller file for phones) before adding a
   preload, and keep the preload only if a compare shows it helps.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load

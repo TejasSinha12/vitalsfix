@@ -22,6 +22,10 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    with fonts recipe step 9 (every character kept); write a WOFF or TTF font as WOFF2 in the same step. A theme built
    from Bootstrap's Sass can import only the parts its built pages use. In a Hugo site, change a theme's file by
    copying it to the same path under the site's own `layouts/` folder, never in the theme itself.
+   A request-chain step marked "icons fetched from Iconify's API" goes away when the icons the site uses are bundled
+   (request-chains recipe, step 6); one marked "data a script fetches from another server" is fetched at build time
+   and written into the HTML when it is the same for every reader. On Astro, `build: { inlineStylesheets: "always" }`
+   removes its blocking CSS files; measure two pages, since the CSS is then sent with every page.
    If the LCP element is a CSS background, make the image small before trying a preload.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat.

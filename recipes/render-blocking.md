@@ -43,6 +43,11 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   measure it when the CSS is big, since it is then sent with every page instead of cached.
 - **Nuxt / Astro / SvelteKit / Vite:** their own bundles are already deferred. Look for tags added by hand in
   `app.head` (nuxt.config), a layout's `<head>` (Astro), `src/app.html` (SvelteKit) or `index.html` (Vite).
+- **Astro:** its own CSS files block the first paint, and Astro only puts files under 4 KB in the HTML.
+  `build: { inlineStylesheets: "always" }` in `astro.config.mjs` puts all of it in the HTML. On Fuwari (5 blocking
+  CSS files), first paint went from 1.2-1.5 s to 0.92-1.1 s on the home page and two posts, in two rounds of 5 runs.
+  The cost: each page's HTML grew from 14-16 KB to 65-68 KB (gzip), sent again with every page instead of cached
+  once, which suits sites where most visitors read one page ([example](../examples/fuwari.md)).
 - **SvelteKit:** stylesheets in `static/` linked from `<svelte:head>` are not bundled or hashed: each one blocks
   the page and can't be cached for long. Move them to `src/lib/` and `import '$lib/.../file.css'` in
   `+layout.svelte`, so Vite makes one hashed file in `/_app/immutable/`. On a SvelteKit blog starter with 12 such

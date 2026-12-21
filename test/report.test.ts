@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { formatBytes, isNoise, itemLines, itemText, printComparison, printReport, problemName, sharesMayMislead } from "../src/report.js";
+import { formatBytes, isNoise, itemLines, itemText, printComparison, printReport, problemName, sharesMayMislead, shownLines } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -106,6 +106,27 @@ describe("itemText", () => {
   it("prints main-thread time next to the file", () => {
     const text = printed({ ...base, findings: [{ check: "bootup-time", recipe: "main-thread", problem: "JavaScript takes too long to run", savings: {}, impact: 1, items: [{ url: "http://127.0.0.1:4173/assets/index.js", ms: 2418 }] }] });
     expect(text).toContain("http://127.0.0.1:4173/assets/index.js 2.4 s");
+  });
+});
+
+describe("shownLines", () => {
+  // Fuwari's markdown-extended post, measured on 2026-12-21: the step that matters is the last one
+  it("shows the first and last two files of a request chain longer than 3", () => {
+    const items = [
+      { url: "http://127.0.0.1:4321/_astro/ec.g1fg5.js" },
+      { url: "http://127.0.0.1:4321/_astro/LightDarkSwitch.C4ULN93C.js" },
+      { url: "http://127.0.0.1:4321/_astro/Icon.D1kTP2rD.js" },
+      { url: "https://api.iconify.design/material-symbols.json?icons=search", note: "icons fetched" },
+    ];
+    expect(shownLines({ check: "network-dependency-tree-insight", items })).toEqual([
+      "http://127.0.0.1:4321/_astro/ec.g1fg5.js",
+      "... 1 more file in between",
+      "http://127.0.0.1:4321/_astro/Icon.D1kTP2rD.js",
+      "https://api.iconify.design/material-symbols.json?icons=search (icons fetched)",
+    ]);
+    expect(shownLines({ check: "network-dependency-tree-insight", items: items.slice(1) })).toHaveLength(3);
+    // other checks list their biggest items first, so the first 3 stay
+    expect(shownLines({ check: "unused-javascript", items })).toHaveLength(3);
   });
 });
 

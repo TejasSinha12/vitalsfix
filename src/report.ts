@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import { CHECKS, unsteadyMetrics, type Comparison, type FindingItem, type Report } from "./findings.js";
+import { CHECKS, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -175,11 +175,23 @@ export function printReport(report: Report) {
       const fix = f.recipe ? dim(`  fix: vitalsfix recipe ${f.recipe}`) : dim("  no recipe yet");
       lines.push(`${String(i + 1).padStart(3)}. ${f.problem}${f.detail ? dim(` (${f.detail})`) : ""}`);
       lines.push(`     ${fix}`);
-      for (const line of itemLines(f.items).slice(0, 3)) lines.push(dim(`       - ${line}`));
+      for (const line of shownLines(f)) lines.push(dim(`       - ${line}`));
     });
   }
   lines.push("");
   console.log(lines.join("\n"));
+}
+
+/**
+ * The item lines printed under a finding: the first 3. A request chain longer than that shows its first file, how
+ * many are left out, and its last two, since the end of a chain is what waits longest: on Fuwari it was the icons a
+ * script fetches from Iconify's API, 4th in a chain of 4, which the first 3 lines left out.
+ */
+export function shownLines(finding: Pick<Finding, "check" | "items">): string[] {
+  const all = itemLines(finding.items);
+  if (finding.check !== "network-dependency-tree-insight" || all.length <= 3) return all.slice(0, 3);
+  const skipped = all.length - 3;
+  return [all[0], `... ${skipped} more file${skipped > 1 ? "s" : ""} in between`, ...all.slice(-2)];
 }
 
 /**

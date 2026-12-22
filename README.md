@@ -46,6 +46,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Start Bootstrap Landing Page](examples/startbootstrap-landing-page.md) (plain HTML, Bootstrap) | Score 75 → 98, first paint 1.5 s → 1.2 s, LCP 11.0 s → 2.25 s, 2.2 MB → 242 KB; fonts moved to the site made LCP worse until the icon font was cut to 6 icons |
 | [Hugo theme Stack](examples/hugo-theme-stack.md) (Hugo) | Posts 97-98 → 100, gallery post LCP 2.5 s → 1.43 s, CLS → 0; Lato on the site without its Windows-only hinting, 18 KB less per page |
 | [Fuwari](examples/fuwari.md) (Astro) | Already 100 on most pages; a post with a GitHub card from LCP 3.2-3.9 s in some runs to 1.5 s in all, then first paint 1.5 s → 1.1 s with the CSS in the HTML |
+| [HTML5 UP Dimension](examples/html5up-dimension.md) (plain HTML, jQuery) | Score 81-84 → 100, LCP 2.9-3.2 s → 0.9 s, CLS 0.19 → 0.002, 246 KB → 163 KB; the page no longer hides itself until everything has loaded (its opening animation goes too) |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -97,6 +98,12 @@ show, all found on real sites first:
   service's API is marked, and a long chain prints its last steps. On [Fuwari](examples/fuwari.md) a post's GitHub
   card was filled from `api.github.com` in the reader's browser; filled at build time, the post's LCP went from 3.2-3.9 s
   in some runs to 1.5 s in all of them.
+- **The script that makes the page jump.** Lighthouse names images, fonts and iframes as causes of layout shift, not a
+  script that hides or shows something. When a page jumps, vitalsfix loads it once more on slow 4G and says what
+  happened right before: on [HTML5 UP's Dimension](examples/html5up-dimension.md), "header moved 102 px down right
+  after a script hid div#main". One attribute in the HTML took CLS from 0.75-0.82 to 0.105.
+- **A page that hides itself until everything has loaded.** Some templates make their first screen transparent and show
+  it after the `load` event. Lighthouse only shows a late largest element; vitalsfix names the class and what it hides.
 - **Runs that disagree.** With `--runs 3` or more it warns when the runs differ a lot, and `compare` says a change that
   size can be noise. Five runs of one [SvelteKit blog post](examples/sveltekit-blog-starter.md) gave a first paint of
   753 ms in some and 1.4 s in others.
@@ -236,7 +243,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 |---|---|
 | [`images`](recipes/images.md) | Oversized images: modern formats, right sizes, compression |
 | [`lcp-image`](recipes/lcp-image.md) | The main image loading late: no lazy-load, `fetchpriority`, preload |
-| [`render-blocking`](recipes/render-blocking.md) | Scripts and CSS that stop the page from showing |
+| [`render-blocking`](recipes/render-blocking.md) | Scripts and CSS that stop the page from showing, pages hidden until everything has loaded |
 | [`unused-code`](recipes/unused-code.md) | JavaScript and CSS that's sent but never used |
 | [`layout-shift`](recipes/layout-shift.md) | Content jumping while the page loads |
 | [`caching`](recipes/caching.md) | Files re-downloaded on every visit |
@@ -260,7 +267,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, Docusaurus, Hugo, Jekyll
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [x] Before and after results on real open-source sites (thirteen so far, see [Real results](#real-results))
+- [x] Before and after results on real open-source sites (nineteen so far, see [Real results](#real-results))
 - [ ] More real results on bigger real-world sites
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

@@ -4,6 +4,22 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `hidden-until-load`: a script takes a class off the page after the `load` event, and until then the CSS
+  hides content with it (`is-preload` in HTML5 UP's templates). It says what is hidden and whether the largest element
+  is in it. render-blocking recipe: how to remove it, and what to measure after.
+- Layout shifts made by a script are named. When a page jumps (CLS 0.1 or more) for a reason other than images without
+  a size, it is loaded once more on slow 4G, and the audit says what a script hid, showed, added or changed right
+  before: "header#header moved 102 px down (CLS 0.74) right after a script hid div#main". When that is most of the
+  shift, the finding points to the layout-shift recipe instead of fonts. This adds about 5 to 10 s to such an audit.
+- CSS `@import` is followed (3 levels deep), so the font checks see fonts that a stylesheet imports. A request-chain
+  step found that way says so ("found through @import in main.css").
+- The audit, `--markdown` and `compare` warn when CLS was far higher in some runs than in others.
+- The list of largest elements says how many runs Lighthouse named none for, so the counts add up.
+- "no size on screen" is printed only for animations, no longer for an element that jumped and was hidden later.
+- layout-shift recipe: hide in the HTML what a script hides when it runs.
+- Nineteenth real example: [HTML5 UP Dimension](examples/html5up-dimension.md) (plain HTML, jQuery). Five fixes, each
+  measured twice: 81-84 to 100, LCP 2.9-3.2 s to 0.9 s, CLS 0.19 to 0.002.
+
 - A Lighthouse run that fails with "The page did not paint any content" (NO_FCP) is tried once more instead of
   ending the audit and throwing away the other runs. It happened twice in about 110 runs on pages that loaded fine.
 - Request-chain steps where a script fetches icons from Iconify's API ("icons fetched from Iconify's API") or data

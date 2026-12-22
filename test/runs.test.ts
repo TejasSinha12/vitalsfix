@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compare, runSpreadOf, unsteadyMetrics, type Report } from "../src/findings.js";
+import { compare, runSpreadOf, unsteadyCls, unsteadyMetrics, type Report } from "../src/findings.js";
 import { medianRun, type LighthouseResult } from "../src/lighthouse.js";
 import { reportMarkdown } from "../src/markdown.js";
 import { printReport } from "../src/report.js";
@@ -92,6 +92,22 @@ describe("several runs of one page", () => {
     expect(log.mock.calls.map((c) => c.join(" ")).join("\n")).toContain("not named by Lighthouse: 1 run");
     // the same element in every run: nothing to name
     expect(runSpreadOf([withElement(2771, heading), withElement(4449, heading)])!.lcpElements).toBeUndefined();
+  });
+
+  it("warns when layout shift was good in some runs and bad in others", () => {
+    const withCls = (cls: number) => {
+      const r = run(0.9, 1700, 3000);
+      r.audits["cumulative-layout-shift"] = { id: "cumulative-layout-shift", title: "", score: 1, numericValue: cls };
+      return r;
+    };
+    const spread = runSpreadOf([withCls(0.7661), withCls(0), withCls(0.7661)])!;
+    expect(spread.cls).toEqual([0, 0.766]);
+    const report = { ...base, metrics: { cls: 0.766 }, runs: spread };
+    expect(unsteadyCls(report)).toEqual({ min: 0, max: 0.766 });
+    expect(reportMarkdown(report)).toContain("The 3 runs disagreed on layout shift: CLS 0.000 to 0.766.");
+    expect(compare(report, base).mismatches).toEqual(["the before report's 3 runs disagreed on layout shift (CLS 0.000 to 0.766), so a change that size can be noise"]);
+    // bad in every run, good in every run, or barely across the line: nothing to warn about
+    for (const cls of [[0.15, 0.4], [0, 0.09], [0.08, 0.11]] as [number, number][]) expect(unsteadyCls({ ...base, runs: { count: 3, cls } })).toBeUndefined();
   });
 
   it("tells compare that a change in an unsteady metric can be noise", () => {

@@ -186,6 +186,7 @@ export interface RunSpread {
   count: number;
   fcp?: [min: number, max: number];
   lcp?: [min: number, max: number];
+  cls?: [min: number, max: number];
   /**
    * Set when the LCP element was not the same in every run: each element, in how many runs it was the largest, and
    * the lowest and highest LCP of those runs. Earliest first.
@@ -199,7 +200,7 @@ export interface RunSpread {
 export function runSpreadOf(results: LighthouseResult[]): RunSpread | undefined {
   if (results.length < 2) return undefined;
   const out: RunSpread = { count: results.length };
-  for (const key of ["fcp", "lcp"] as const) {
+  for (const key of ["fcp", "lcp", "cls"] as const) {
     const values = results.map((r) => metricsOf(r)[key]).filter((v): v is number => v !== undefined);
     if (values.length) out[key] = [Math.min(...values), Math.max(...values)];
   }
@@ -230,6 +231,18 @@ function lcpElementsOf(results: LighthouseResult[]): RunSpread["lcpElements"] {
   return [...groups]
     .map(([element, lcps]) => ({ element, runs: lcps.length, lcp: [Math.min(...lcps), Math.max(...lcps)] as [number, number] }))
     .sort((a, b) => a.lcp[0] - b.lcp[0]);
+}
+
+/**
+ * The lowest and highest CLS when the runs disagreed enough to change the verdict: one under Google's "good" 0.1 and
+ * one over it, at least 0.05 apart. A shift only counts once something is painted, so a script that moves the page can
+ * run just before the first paint in one run and just after it in the next: on HTML5 UP's Dimension with its text
+ * shown from the start, one build gave CLS 0 in some runs and 0.77 in others.
+ */
+export function unsteadyCls(report: Report): { min: number; max: number } | undefined {
+  const range = report.runs?.cls;
+  if (!range || range[0] >= 0.1 || range[1] < 0.1 || range[1] - range[0] < 0.05) return undefined;
+  return { min: range[0], max: range[1] };
 }
 
 /**
@@ -712,6 +725,8 @@ export function mismatchesOf(before: Report, after: Report): string[] {
       const why = u.metric === "lcp" && r.runs!.lcpElements ? " and on which element was the largest" : "";
       out.push(`the ${when} report's ${r.runs!.count} runs disagreed on ${u.metric === "fcp" ? "first paint" : "LCP"} (${spreadText(u.min, u.max)})${why}, so a change that size can be noise`);
     }
+    const cls = unsteadyCls(r);
+    if (cls) out.push(`the ${when} report's ${r.runs!.count} runs disagreed on layout shift (CLS ${cls.min.toFixed(3)} to ${cls.max.toFixed(3)}), so a change that size can be noise`);
   }
   return out;
 }

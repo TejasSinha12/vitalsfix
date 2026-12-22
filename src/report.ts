@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import { CHECKS, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type Report } from "./findings.js";
+import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -104,6 +104,19 @@ export function sharesMayMislead(report: Report) {
  * then move by that much between two reports with nothing changed.
  */
 export function unsteadyLines(report: Report): string[] {
+  const cls = unsteadyCls(report);
+  return [
+    ...unsteadyTimeLines(report),
+    ...(cls
+      ? [
+          `  The ${report.runs!.count} runs disagreed on layout shift: CLS ${cls.min.toFixed(3)} to ${cls.max.toFixed(3)}. Something moves the page around the`,
+          `  time it first shows, and only counts when it comes after. Visitors get both, so fix the higher one.`,
+        ]
+      : []),
+  ];
+}
+
+function unsteadyTimeLines(report: Report): string[] {
   const unsteady = unsteadyMetrics(report);
   if (!unsteady.length) return [];
   const what = unsteady.map((u) => `${u.metric === "fcp" ? "first paint" : "LCP"} ${formatMs(u.min)} to ${formatMs(u.max)}`).join(", ");

@@ -1,5 +1,6 @@
 import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyles } from "./fontnames.js";
+import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
@@ -158,6 +159,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     prefetchFinding(prefetchLinks(html, url), requests),
     iconItalicFinding(iconItalicProblem(html, css), requests),
     checkFontHinting(fonts),
+    hiddenUntilLoadFinding(hiddenUntilLoad(html, css, await ownScripts(html, url), report.lcp)),
   ];
   // text that jumps when web fonts arrive (see onlyFontShifts): say whether the CSS has the sized fallbacks that fix it
   const fontShift = report.findings.find((f) => f.check === "cls-culprits-insight" && f.recipe === "fonts");

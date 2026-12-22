@@ -1,6 +1,7 @@
 # Recipe: render-blocking
 
-**Fixes:** `render-blocking-insight` (scripts and stylesheets that stop the page from showing until they download).
+**Fixes:** `render-blocking-insight` (scripts and stylesheets that stop the page from showing until they download)
+and `hidden-until-load` (vitalsfix's own check: a class on the page hides its content until everything has loaded).
 
 ## Find them
 The audit lists each blocking file and how long it delays the first paint. Look for them in the `<head>`.
@@ -34,6 +35,20 @@ The audit lists each blocking file and how long it delays the first paint. Look 
 - Load fonts' CSS with `preconnect` to the font host, or better, self-host the fonts (see the `fonts` recipe): on the
   same site, self-hosting Lora and Open Sans moved the first paint again, from 1.5 s to 1.35 s.
 
+## Show the page before it has finished loading
+The audit's `hidden-until-load` finding means a script puts a class on `<body>` (or the HTML has it), the CSS hides
+content with it (`body.is-preload #header > * { opacity: 0 }`), and the script takes it off after the window's `load`
+event: after every image, font and script, not only what the first screen needs. HTML5 UP's templates do this for
+their opening animation (`is-preload`, or `is-loading` in older ones).
+- Delete the lines that add and remove the class (in HTML5 UP's `main.js`, under "Disable animations/transitions until
+  the page has loaded" or "Play initial animations on page load"), and the class from the `<body>` tag if it is there.
+  The page then starts in its final state. **The opening animation goes too**, so ask the site's owner first.
+- **Measure CLS right after.** Hidden elements that move don't count as layout shift; visible ones do. On HTML5 UP's
+  [Dimension](../examples/html5up-dimension.md) this alone took the speed index from 4.0-4.3 s to 1.7 s, but LCP only
+  from 2.9-3.2 s to 2.9-3.0 s (the text then waited for its fonts), and CLS went from 0.19 to 0.77: a script moved the
+  header, which nobody had seen while it was hidden. Fix the fonts (`vitalsfix recipe fonts`) and the shift
+  (`vitalsfix recipe layout-shift`) with it: all together, LCP was 0.9 s and CLS 0.002.
+
 ## By framework
 - **Next.js:** its own bundles are already deferred. What blocks is usually a `<script>` or `<link>` added by hand in
   the root layout or `_document`: use `next/script` with `strategy="afterInteractive"` or `"lazyOnload"`.
@@ -64,7 +79,10 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   `gatsby`.
 - **React Router / Remix:** its `<Scripts />` are deferred modules. Each stylesheet in a `links` export blocks while
   its route shows, so keep the root's CSS small and import page CSS in the route that uses it.
-- **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head.
+- **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head. Look for `@import` at the top of the
+  CSS too: HTML5 UP's templates get Google Fonts and Font Awesome that way, so both wait for `main.css` first. Link
+  Font Awesome's CSS in the HTML and put the fonts on the site. On Dimension that took the first paint from 1.6-1.7 s
+  to 0.9-1.4 s.
 - **VitePress:** its scripts are deferred modules and its CSS is one file. Blocking tags come from `head` in
   `.vitepress/config` or from `transformHead`. VitePress also links `/vp-icons.css` (the social link icons, about
   5 KB) in every page; it is small, so leave it.

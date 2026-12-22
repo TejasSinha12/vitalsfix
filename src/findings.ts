@@ -53,6 +53,8 @@ export const CHECKS: Record<string, Check> = {
   "icon-script": { recipe: "fonts", problem: "An icon script with every icon in the set is downloaded for the few this page shows" },
   // vitalsfix's own check, from the page's HTML and CSS (italic.ts): empty <i> icon tags load the italic text font
   "icon-italic": { recipe: "fonts", problem: "Icon tags make the browser download the italic font" },
+  // vitalsfix's own check, from the page's CSS and scripts (hiddenload.ts): Lighthouse only sees a late largest element
+  "hidden-until-load": { recipe: "render-blocking", problem: "The page stays hidden until everything on it has loaded" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },
 };
 

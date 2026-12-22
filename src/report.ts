@@ -112,6 +112,7 @@ export function unsteadyLines(report: Report): string[] {
     return [
       `  The ${report.runs!.count} runs disagreed: ${what}. The largest element was not the same in every run:`,
       ...elements.map((e) => `    ${shortSelector(e.element)}: ${e.runs} run${e.runs > 1 ? "s" : ""}, LCP ${rangeText(e.lcp)}`),
+      ...(report.runs!.lcpUnnamed ? [`    not named by Lighthouse: ${report.runs!.lcpUnnamed} run${report.runs!.lcpUnnamed > 1 ? "s" : ""}`] : []),
       `  Make the slower one appear sooner: in the runs where it is the largest, it sets the LCP. Compare only`,
       `  with a report measured right before or after this one, with more runs (--runs 5).`,
     ];

@@ -83,6 +83,13 @@ describe("several runs of one page", () => {
     expect(text).not.toContain("how busy the machine is");
     const before = { ...base, metrics: { fcp: 1780, lcp: 2800 }, runs: spread };
     expect(compare(before, base).mismatches).toContain("the before report's 5 runs disagreed on LCP (2.8 s to 4.4 s) and on which element was the largest, so a change that size can be noise");
+    expect(spread.lcpUnnamed).toBeUndefined();
+    // a run with no LCP element is counted, so the listed runs add up to all of them
+    const partly = runSpreadOf([withElement(4449, post), withElement(2771, heading), run(0.9, 1780, 2800)])!;
+    expect(partly.lcpUnnamed).toBe(1);
+    log.mockClear();
+    printReport({ ...base, metrics: { fcp: 1780, lcp: 2800 }, runs: partly });
+    expect(log.mock.calls.map((c) => c.join(" ")).join("\n")).toContain("not named by Lighthouse: 1 run");
     // the same element in every run: nothing to name
     expect(runSpreadOf([withElement(2771, heading), withElement(4449, heading)])!.lcpElements).toBeUndefined();
   });

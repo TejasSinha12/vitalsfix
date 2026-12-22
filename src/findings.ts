@@ -191,6 +191,8 @@ export interface RunSpread {
    * the lowest and highest LCP of those runs. Earliest first.
    */
   lcpElements?: { element: string; runs: number; lcp: [min: number, max: number] }[];
+  /** With lcpElements: how many runs Lighthouse named no LCP element for, so the counts there don't add up to `count`. */
+  lcpUnnamed?: number;
 }
 
 /** The lowest and highest first paint and LCP over several runs of the same page (undefined for one run). */
@@ -202,7 +204,11 @@ export function runSpreadOf(results: LighthouseResult[]): RunSpread | undefined 
     if (values.length) out[key] = [Math.min(...values), Math.max(...values)];
   }
   const elements = lcpElementsOf(results);
-  if (elements) out.lcpElements = elements;
+  if (elements) {
+    out.lcpElements = elements;
+    const unnamed = results.length - elements.reduce((sum, e) => sum + e.runs, 0);
+    if (unnamed) out.lcpUnnamed = unnamed;
+  }
   return out;
 }
 

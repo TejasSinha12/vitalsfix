@@ -545,7 +545,8 @@ function itemsOf(details: unknown): FindingItem[] {
     if (node?.type === "node") {
       if (node.selector) item.element = node.selector;
       if (node.snippet) item.snippet = node.snippet;
-      if (node.boundingRect?.width === 0 && node.boundingRect?.height === 0) item.noSize = true;
+      // only for animations: an element that moved and was hidden later (cls-culprits) has no size now, but had one
+      if (reasons.length && node.boundingRect?.width === 0 && node.boundingRect?.height === 0) item.noSize = true;
     }
     if (typeof row.totalBytes === "number") item.bytes = Math.round(row.totalBytes);
     if (typeof row.wastedBytes === "number") item.wastedBytes = Math.round(row.wastedBytes);

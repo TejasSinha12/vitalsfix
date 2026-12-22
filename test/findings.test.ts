@@ -410,6 +410,11 @@ describe("checks the slow site doesn't have", () => {
     hidden.audits["non-composited-animations"].score = 1;
     hidden.audits["non-composited-animations"].scoreDisplayMode = "informative";
     expect(toReport(hidden).findings[0]).toMatchObject({ impact: 10, items: [{ noSize: true }, {}] });
+    // an element that jumped and was then hidden by a script (Dimension's #main) is not "no size on screen"
+    const jumped = withAudit("cls-culprits-insight", { type: "table", items: [
+      { node: { type: "node", selector: "div#main", boundingRect: { width: 0, height: 0 } }, score: 0.07 },
+    ] }, { CLS: 0 });
+    expect(toReport(jumped).findings.find((f) => f.check === "cls-culprits-insight")!.items).toEqual([{ element: "div#main" }]);
     expect(animations([{ failureReason: "Unsupported CSS Property: clear" }]).impact).toBe(200);
     // a @keyframes animation of color runs on and on, and height changes the layout: both still count
     expect(animations([{ failureReason: "Unsupported CSS Property: color", animation: "pulse" }]).impact).toBe(200);

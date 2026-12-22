@@ -54,6 +54,13 @@ speed-up you didn't measure.
   beautiful-jekyll swap alone took a post's CLS from 0.004 to 0.116, and the sized fallbacks brought it to 0.002.
   The finding's first line says what the CSS lacks: no sized fallback, one missing for a font, or fallbacks no
   `font-family` list names.
+- **A script that moves the page** (the layout-shift finding says "... moved ... right after a script hid ..."): put the
+  page in that state in the HTML already, e.g. an inline `style="display: none"` on the element the script hides, and
+  show it again in a `<noscript>` stylesheet. Then open and close whatever the script controls to check it still works.
+- **A page hidden until it has loaded** (`hidden-until-load`): the fix removes an opening animation, so ask the user
+  first. Fix the blocking fonts and any layout shift together with it, then compare: CLS can go up when hidden
+  movement becomes visible (on HTML5 UP's Dimension 0.19 to 0.77, then 0.002 with the shift and fonts fixed). That is
+  the shift showing, not a reason to undo; find what moves.
 - **Icon fonts** (`icon-font`): cut the fonts and the icon CSS to the icons the *built* pages use (fonts recipe step
   6), keeping file names. Build the icon list from the build folder, not the templates, so icons from content and
   config are in it. After, open a page of each kind and check every icon still draws (a missing one is an empty box),

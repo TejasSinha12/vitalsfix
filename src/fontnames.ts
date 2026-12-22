@@ -117,29 +117,96 @@ export function stylesheetLinks(html: string, pageUrl: string): string[] {
 }
 
 /**
- * The page's own CSS: its <style> tags and the stylesheets it links from the same site (at most 15 files, each
- * under 2 MB). Font CSS from other sites (Google Fonts) is fetched too, since it holds the @font-face rules.
- */
-/**
  * Asked as Chrome, since Google Fonts sends each browser its own CSS: with no user agent it points to .ttf files, so
  * the italic Lato on Start Bootstrap's Landing Page didn't match the .woff2 file Chrome downloaded.
  */
 export const CHROME_UA =
   "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36";
 
-export async function pageCss(html: string, pageUrl: string, timeoutMs = 10_000): Promise<string> {
-  const parts = [styleTags(html)];
-  for (const href of stylesheetLinks(html, pageUrl).slice(0, 15)) {
+/** A stylesheet another one asks for with `@import`, and the address of the one that asks (the page for a <style> tag). */
+export interface CssImport {
+  url: string;
+  from: string;
+}
+
+/** The addresses a stylesheet asks for with `@import`. Only those before its first rule count, as in the browser. */
+export function cssImports(css: string, base: string): string[] {
+  const out: string[] = [];
+  let rest = stripComments(css).trimStart();
+  // @charset and @layer may come before or between imports; an address may hold ";" (Google Fonts' wght@400;700)
+  for (;;) {
+    const skip = /^@(?:charset|layer)\b[^;{]*;\s*/i.exec(rest);
+    if (skip) {
+      rest = rest.slice(skip[0].length);
+      continue;
+    }
+    const m = /^@import\s*(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]*))\s*\)|"([^"]*)"|'([^']*)')[^;]*(?:;\s*|$)/i.exec(rest);
+    if (!m) break;
+    const href = m.slice(1).find(Boolean);
+    if (href) {
+      try {
+        out.push(new URL(href, base).href);
+      } catch {
+        // not an address
+      }
+    }
+    rest = rest.slice(m[0].length);
+  }
+  return out;
+}
+
+/** How many stylesheets of a page are read, and how deep `@import` is followed. */
+const MAX_SHEETS = 15;
+const MAX_IMPORT_DEPTH = 3;
+
+/**
+ * The page's own CSS: its <style> tags and the stylesheets it links (at most 15 files, each under 2 MB), with the
+ * stylesheets those ask for through `@import`. Font CSS from other sites (Google Fonts) is fetched too, since it
+ * holds the @font-face rules: HTML5 UP's templates get both Google Fonts and Font Awesome with `@import` in main.css,
+ * so without following it none of the font checks saw a single @font-face.
+ */
+export async function pageStyles(html: string, pageUrl: string, timeoutMs = 10_000): Promise<{ css: string; imports: CssImport[] }> {
+  const imports: CssImport[] = [];
+  const seen = new Set<string>();
+  const follow = async (css: string, base: string, depth: number): Promise<string> => {
+    const parts: string[] = [];
+    for (const url of cssImports(css, base)) {
+      if (!imports.some((i) => i.url === url)) imports.push({ url, from: base });
+      if (depth < MAX_IMPORT_DEPTH) parts.push(await read(url, depth + 1));
+    }
+    return [...parts, css].join("\n");
+  };
+  const read = async (href: string, depth: number): Promise<string> => {
+    if (seen.has(href) || seen.size >= MAX_SHEETS) return "";
+    seen.add(href);
     try {
       const res = await fetch(href, { headers: { "user-agent": CHROME_UA }, signal: AbortSignal.timeout(timeoutMs) });
-      if (!res.ok) continue;
+      if (!res.ok) return "";
       const text = await res.text();
-      if (text.length < 2_000_000) parts.push(text);
+      return text.length < 2_000_000 ? await follow(text, href, depth) : "";
     } catch {
-      // a stylesheet that doesn't load is not this check's business
+      return ""; // a stylesheet that does not load is not this check's business
     }
+  };
+  const parts = [await follow(styleTags(html), pageUrl, 0)];
+  for (const href of stylesheetLinks(html, pageUrl)) parts.push(await read(href, 0));
+  return { css: parts.join("\n"), imports };
+}
+
+/** The note on a request-chain step that a stylesheet asks for with `@import`. */
+export const IMPORT_NOTE = "found through @import in";
+
+/**
+ * Mark the steps of a request chain that a stylesheet asks for with `@import`: the browser can't start them before
+ * that stylesheet has arrived. A `<link>` for each in the HTML starts them all at once.
+ */
+export function markImports(items: FindingItem[], imports: CssImport[]): void {
+  for (const item of items) {
+    const found = !item.note && imports.find((i) => i.url === item.url);
+    if (!found) continue;
+    const file = new URL(found.from).pathname.split("/").pop();
+    item.note = `${IMPORT_NOTE} ${file && file.endsWith(".css") ? file : "a <style> tag"}: link it in the HTML so it starts right away`;
   }
-  return parts.join("\n");
 }
 
 /** A @font-face rule that changes the sizes of the font it names: a fallback sized like a web font. */

@@ -6,7 +6,8 @@
 The audit lists the longest chain: the page loads file A, A asks for B, B asks for C... Each step is a full round
 trip to the server before the next one can even start. On a phone on 4G that's often 150 ms or more per step.
 Common chains:
-- a stylesheet that `@import`s another stylesheet, or a font from a CSS file loaded by another CSS file;
+- a stylesheet that `@import`s another stylesheet, or a font from a CSS file loaded by another CSS file
+  (the audit marks it "found through @import in main.css");
 - a script that loads another script, which loads the real app;
 - the main image or font only mentioned in CSS or JavaScript, so the browser finds it late;
 - requests to a new domain (CDN, font host, API) that first need a DNS lookup and a TLS handshake;
@@ -60,7 +61,8 @@ page has loaded: they are used after a click on a picture, and nothing on screen
   from the HTML, not from JavaScript.
 - **React Router / Remix:** route files are already preloaded with `modulepreload`. A chain usually means data comes
   from a `clientLoader` (HTML, then JavaScript, then the data): fetch it in `loader` so it arrives with the HTML.
-- **Plain HTML / WordPress:** look for `@import` in the theme's CSS and for `<script>` tags that inject more scripts.
+- **Plain HTML / WordPress:** look for `@import` in the theme's CSS (HTML5 UP's templates start `main.css` with two,
+  Font Awesome and Google Fonts) and for `<script>` tags that inject more scripts.
 - **VitePress:** page scripts are already preloaded with `modulepreload`. Chains come from `@import` or font URLs
   in the theme's CSS, and from components that fetch data in `onMounted`; load that data at build time with a
   data loader (`*.data.ts`) instead.

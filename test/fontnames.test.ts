@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Report } from "../src/findings.js";
-import { declaredFamilies, fallbackNote, fontFaces, fontNameFinding, fontNameProblems, pageCss, stylesheetLinks, usedFamilies } from "../src/fontnames.js";
+import { cssImports, declaredFamilies, fallbackNote, fontFaces, fontNameFinding, fontNameProblems, markImports, pageStyles, stylesheetLinks, usedFamilies } from "../src/fontnames.js";
 import { checkPageHtml } from "../src/rendering.js";
 
 // the shape of Gatsby's blog starter on day 8: Fontsource names the font "Montserrat Variable", the theme asked for
@@ -78,6 +78,34 @@ describe("stylesheetLinks", () => {
   });
 });
 
+describe("cssImports", () => {
+  it("reads every way to write @import, before the first rule only", () => {
+    // the first two lines are HTML5 UP's Dimension
+    const css = `/* Dimension */ @import url(font-awesome.min.css);
+@import url("https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap");
+@layer base, theme; @import 'print.css' print;
+body{margin:0} @import "too-late.css";`;
+    expect(cssImports(css, "http://127.0.0.1:4401/assets/css/main.css")).toEqual([
+      "http://127.0.0.1:4401/assets/css/font-awesome.min.css",
+      "https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap",
+      "http://127.0.0.1:4401/assets/css/print.css",
+    ]);
+    expect(cssImports("body{margin:0}", "http://127.0.0.1/a.css")).toEqual([]);
+  });
+});
+
+describe("markImports", () => {
+  it("says which stylesheet asks for a step of a request chain", () => {
+    const items = [{ url: "http://127.0.0.1/main.css" }, { url: "http://127.0.0.1/fa.css" }, { url: "http://127.0.0.1/x.css" }];
+    markImports(items, [{ url: "http://127.0.0.1/fa.css", from: "http://127.0.0.1/main.css" }, { url: "http://127.0.0.1/x.css", from: "http://127.0.0.1/" }]);
+    expect(items).toEqual([
+      { url: "http://127.0.0.1/main.css" },
+      { url: "http://127.0.0.1/fa.css", note: "found through @import in main.css: link it in the HTML so it starts right away" },
+      { url: "http://127.0.0.1/x.css", note: "found through @import in a <style> tag: link it in the HTML so it starts right away" },
+    ]);
+  });
+});
+
 describe("checking a real page", () => {
   let server: Server;
   let base = "";
@@ -86,6 +114,10 @@ describe("checking a real page", () => {
     "/theme.css": ["text/css", ":root" + GATSBY_CSS.split(":root")[1]],
     "/fonts.css": ["text/css", ""],
     "/gf": ["text/html", `<!doctype html><link href="/fonts.css" rel="stylesheet"><h1>Fonts</h1>`],
+    "/imports": ["text/html", `<!doctype html><link rel="stylesheet" href="/main.css"><h1>Imports</h1>`],
+    // main.css imports fonts.css, and loop.css which imports main.css again
+    "/main.css": ["text/css", `@import url(fonts.css);@import "loop.css";body{font-family:Lato}`],
+    "/loop.css": ["text/css", `@import "main.css";p{margin:0}`],
     "/fine": ["text/html", `<!doctype html><style>@font-face{font-family:Lora;src:url(l.woff2)} body{font-family:Lora,serif}</style><h1>Fine</h1>`],
   };
 
@@ -108,15 +140,26 @@ describe("checking a real page", () => {
   afterAll(() => server.close());
 
   it("joins the <style> tags and linked stylesheets", async () => {
-    const css = await pageCss(files["/"][1], base + "/");
+    const { css } = await pageStyles(files["/"][1], base + "/");
     expect(declaredFamilies(css)).toContain("Montserrat Variable");
     expect(usedFamilies(css)).toContain("MontserratVariable");
   });
 
   it("asks for stylesheets as Chrome, so font files have the names Chrome downloaded", async () => {
-    const css = await pageCss(files["/gf"][1], base + "/gf");
+    const { css } = await pageStyles(files["/gf"][1], base + "/gf");
     expect(css).toContain("S6u_w4BMUTPHjxsI9w2_FQft1dw.woff2");
     expect(css).not.toContain(".ttf");
+  });
+
+  it("follows @import, each stylesheet once, and remembers who asked for it", async () => {
+    const { css, imports } = await pageStyles(files["/imports"][1], base + "/imports");
+    expect(declaredFamilies(css)).toEqual(["Lato"]);
+    expect(css.match(/margin:0/g)).toHaveLength(1);
+    expect(imports).toEqual([
+      { url: base + "/fonts.css", from: base + "/main.css" },
+      { url: base + "/loop.css", from: base + "/main.css" },
+      { url: base + "/main.css", from: base + "/loop.css" },
+    ]);
   });
 
   const blank = (): Report => ({ url: base, measuredAt: "", device: "mobile", lighthouseVersion: "13.6.0", score: 90, metrics: {}, findings: [] });

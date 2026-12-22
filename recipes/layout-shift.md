@@ -6,16 +6,26 @@ CLS (Cumulative Layout Shift) under 0.1 is good, over 0.25 is poor.
 ## Find it
 The audit names the elements that moved and, when Chrome could tell, what made them move: "Unsized image element"
 (with the image), "Web font" (with the font file) or "Injected iframe". When every cause it found is a web font, the
-audit sends you to the `fonts` recipe instead. The usual causes:
+audit sends you to the `fonts` recipe instead. When the page jumps and Lighthouse can't fully say why, vitalsfix loads
+it once more on slow 4G and names what a script did right before: "header moved 102 px down right after a script hid
+div#main". The usual causes:
 1. **Images and videos without a size**: the space is 0 until the file arrives, then everything below jumps.
 2. **Things inserted above existing content**: banners, cookie bars, ads, embeds.
 3. **Web fonts** swapping in with different sizes (see the `fonts` recipe).
+4. **A script that hides or shows part of the page** once it runs, after the first paint: closed tabs, menus and
+   articles that are open in the HTML until JavaScript closes them.
 
 ## Fix
 - Give every `<img>`, `<video>` and `<iframe>` **`width` and `height` attributes** (the real pixel size of the file;
   CSS can still make it responsive with `height: auto`). Or reserve the space with CSS `aspect-ratio`.
 - Reserve space for anything that loads later: `min-height` on ad slots, embeds and banners.
 - Show cookie bars and notices as overlays (fixed position) instead of pushing content down.
+- **Start in the state the script will set.** If a script hides a block when it runs, hide it in the HTML already:
+  `<div id="main" style="display: none">`, and show it for visitors without JavaScript in a `<noscript>` stylesheet
+  (`#main { display: flex !important; }`). Use the inline style when jQuery's `.show()` opens it later: that only
+  clears the inline style, so the CSS's own `display: flex` comes back. On HTML5 UP's
+  [Dimension](../examples/html5up-dimension.md), whose `main.js` hides its articles below the header, that one
+  attribute took CLS from 0.75-0.82 to 0.105 and the score from 76 to 97.
 - Animate with `transform`, not `top`/`height`/`margin`.
 
 ## By framework
@@ -25,6 +35,8 @@ audit sends you to the `fonts` recipe instead. The usual causes:
 - **Vite / React / Vue / plain HTML:** write `width` and `height` on every `<img>`, with `height: auto` in CSS.
 - **WordPress:** images in post content get sizes from WordPress; check images in the theme, sliders, ads and
   embeds, and reserve space for them with `aspect-ratio` or `min-height`.
+- **HTML5 UP templates (plain HTML):** in Dimension, `$main.hide()` in `main.js` moves the header after it is drawn;
+  give `<div id="main">` the inline style above and the rule to `noscript.css`.
 - **Markdown / CMS content:** add sizes in the renderer, or set `aspect-ratio` in CSS for content images.
 - **Docusaurus:** give the navbar logo a size in `docusaurus.config.js`
   (`navbar: { logo: { src: 'img/logo.svg', width: 32, height: 32 } }`); without it every page lists the logo as an

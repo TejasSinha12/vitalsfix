@@ -94,7 +94,7 @@ describe("several runs of one page", () => {
     expect(runSpreadOf([withElement(2771, heading), withElement(4449, heading)])!.lcpElements).toBeUndefined();
   });
 
-  it("warns when layout shift was good in some runs and bad in others", () => {
+  it("warns when layout shift was far higher in some runs than in others", () => {
     const withCls = (cls: number) => {
       const r = run(0.9, 1700, 3000);
       r.audits["cumulative-layout-shift"] = { id: "cumulative-layout-shift", title: "", score: 1, numericValue: cls };
@@ -106,8 +106,10 @@ describe("several runs of one page", () => {
     expect(unsteadyCls(report)).toEqual({ min: 0, max: 0.766 });
     expect(reportMarkdown(report)).toContain("The 3 runs disagreed on layout shift: CLS 0.000 to 0.766.");
     expect(compare(report, base).mismatches).toEqual(["the before report's 3 runs disagreed on layout shift (CLS 0.000 to 0.766), so a change that size can be noise"]);
-    // bad in every run, good in every run, or barely across the line: nothing to warn about
-    for (const cls of [[0.15, 0.4], [0, 0.09], [0.08, 0.11]] as [number, number][]) expect(unsteadyCls({ ...base, runs: { count: 3, cls } })).toBeUndefined();
+    // the real 5 runs of Dimension with its fonts and icons fixed: over 0.1 in all, but 8 times apart
+    expect(unsteadyCls({ ...base, runs: { count: 5, cls: [0.105, 0.824] } })).toEqual({ min: 0.105, max: 0.824 });
+    // much the same in every run, good in every run, or barely across the line: nothing to warn about
+    for (const cls of [[0.745, 0.824], [0, 0.09], [0.08, 0.11]] as [number, number][]) expect(unsteadyCls({ ...base, runs: { count: 3, cls } })).toBeUndefined();
   });
 
   it("tells compare that a change in an unsteady metric can be noise", () => {

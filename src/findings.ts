@@ -234,14 +234,14 @@ function lcpElementsOf(results: LighthouseResult[]): RunSpread["lcpElements"] {
 }
 
 /**
- * The lowest and highest CLS when the runs disagreed enough to change the verdict: one under Google's "good" 0.1 and
- * one over it, at least 0.05 apart. A shift only counts once something is painted, so a script that moves the page can
- * run just before the first paint in one run and just after it in the next: on HTML5 UP's Dimension with its text
- * shown from the start, one build gave CLS 0 in some runs and 0.77 in others.
+ * The lowest and highest CLS when the runs disagreed a lot: the highest over Google's "good" 0.1, at least twice the
+ * lowest and 0.05 more. A shift only counts once something is painted, so a script that moves the page can
+ * run just before the first paint in one run and just after it in the next: on HTML5 UP's Dimension, 5 runs of one
+ * build gave CLS 0.105 to 0.824.
  */
 export function unsteadyCls(report: Report): { min: number; max: number } | undefined {
   const range = report.runs?.cls;
-  if (!range || range[0] >= 0.1 || range[1] < 0.1 || range[1] - range[0] < 0.05) return undefined;
+  if (!range || range[1] < 0.1 || range[1] < range[0] * 2 || range[1] - range[0] < 0.05) return undefined;
   return { min: range[0], max: range[1] };
 }
 

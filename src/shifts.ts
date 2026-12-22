@@ -1,0 +1,203 @@
+import type { Report } from "./findings.js";
+import { launchChrome } from "./lighthouse.js";
+
+/**
+ * What moved the page, for layout shifts Lighthouse can't explain. It names images without a size, web fonts and
+ * injected iframes, but not a script that hides, shows or adds an element, and it names a font that arrived around
+ * the same time even when a script did it. On HTML5 UP's Dimension, main.js hides the articles below the header once
+ * the scripts have run (`$main.hide()`): the header, already on screen, jumped by about 100 px (CLS 0.75), and
+ * Lighthouse gave no cause in one build and "Web font" in another.
+ */
+
+/** A change a script made to the page: which element, and what happened to it. */
+export interface PageChange {
+  t: number;
+  what: "hid" | "showed" | "added" | "removed" | "class";
+  element: string;
+  /** For "class": the classes added ("+x") and removed ("-x"). */
+  classes?: string;
+}
+
+export interface ShiftRecord {
+  t: number;
+  value: number;
+  /** The biggest element that moved, and how far down (+) or up (-) its top edge went, in CSS pixels. */
+  element?: string;
+  dy?: number;
+}
+
+/** What one extra load of the page showed. Times are milliseconds since the navigation started. */
+export interface ShiftTrace {
+  shifts: ShiftRecord[];
+  changes: PageChange[];
+  /** When web fonts finished loading. */
+  fonts: number[];
+  load?: number;
+}
+
+/** A change this long before a shift can be its cause: the browser draws the next frame right after a script ran. */
+const WINDOW_MS = 100;
+
+/** Shifts below this are not worth naming a cause for (Google's "good" limit for the whole page is 0.1). */
+const WORTH_NAMING = 0.05;
+
+export interface ShiftCause {
+  value: number;
+  text: string;
+  /** Whether a script's change to the page came right before it (then the fix is not in the fonts recipe). */
+  script: boolean;
+}
+
+function changeText(c: PageChange): string {
+  if (c.what === "class") return `a script changed the classes of ${c.element} (${c.classes})`;
+  if (c.what === "hid") return `a script hid ${c.element}`;
+  if (c.what === "showed") return `a script showed ${c.element}`;
+  return `a script ${c.what} ${c.element}`;
+}
+
+/** Changes that take or give room come first: a class can change anything, or nothing. */
+const RANK: Record<PageChange["what"], number> = { hid: 0, showed: 0, added: 1, removed: 1, class: 2 };
+
+/**
+ * The shifts worth fixing, biggest first, each with what happened right before it. Returns only those with a script's
+ * change in the last 100 ms: images and fonts are Lighthouse's to name.
+ */
+export function shiftCauses(trace: ShiftTrace): ShiftCause[] {
+  const out: ShiftCause[] = [];
+  for (const s of [...trace.shifts].sort((a, b) => b.value - a.value)) {
+    if (s.value < WORTH_NAMING) break;
+    const near = trace.changes.filter((c) => c.t <= s.t + 1 && s.t - c.t <= WINDOW_MS);
+    if (!near.length) continue;
+    const best = [...near].sort((a, b) => RANK[a.what] - RANK[b.what] || b.t - a.t)[0];
+    const moved = s.element ? `${s.element} moved${s.dy ? ` ${Math.abs(s.dy)} px ${s.dy > 0 ? "down" : "up"}` : ""}` : "the page moved";
+    const text = `${moved} (CLS ${s.value.toFixed(2)}) right after ${changeText(best)}`;
+    // a font that arrived in the same moment may have done part of it, so a class change alone is no proof
+    if (best.what === "class" && trace.fonts.some((t) => Math.abs(s.t - t) <= WINDOW_MS)) continue;
+    out.push({ value: s.value, text, script: true });
+  }
+  return out;
+}
+
+/**
+ * Whether the page jumps enough, for reasons still unclear, to load it once more: CLS 0.1 or more, and Lighthouse
+ * didn't put every shift down to an image with no size (a cause it can see for itself, unlike "Web font").
+ */
+export function needsTrace(report: Report): boolean {
+  const finding = report.findings.find((f) => f.check === "cls-culprits-insight");
+  if (!finding || (report.metrics?.cls ?? 0) < 0.1) return false;
+  return !finding.items.length || !finding.items.every((i) => i.note && i.note.split("; ").every((c) => c.startsWith("Unsized image element")));
+}
+
+/**
+ * Put the causes at the top of the layout-shift finding. When they make up at least half of the page's CLS, the fix
+ * is in the layout-shift recipe, even if Lighthouse blamed a web font.
+ */
+export function addShiftCauses(report: Report, causes: ShiftCause[]): void {
+  const finding = report.findings.find((f) => f.check === "cls-culprits-insight");
+  if (!finding || !causes.length) return;
+  const explained = causes.reduce((sum, c) => sum + c.value, 0);
+  if (explained >= (report.metrics.cls ?? 0) / 2) {
+    finding.recipe = "layout-shift";
+    finding.problem = "A script moves the page after it has been drawn";
+    // the note about sized fallback fonts is about the fix that is no longer the first one
+    finding.items = finding.items.filter((i) => i.element || i.url);
+  }
+  finding.items.unshift(...causes.slice(0, 3).map((c) => ({ note: c.text })));
+}
+
+/** Runs in the page before anything else: record layout shifts, web fonts, and what scripts hide, show or add. */
+function record() {
+  const w = window as unknown as { __vitalsfix: ShiftTrace };
+  const trace: ShiftTrace = { shifts: [], changes: [], fonts: [] };
+  w.__vitalsfix = trace;
+  const now = () => Math.round(performance.now());
+  const name = (e: Element) => {
+    const cls = typeof e.className === "string" ? e.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
+    return e.tagName.toLowerCase() + (e.id ? `#${e.id}` : cls.map((c) => `.${c}`).join(""));
+  };
+  // an element that overlays the page takes no room, so hiding or adding it moves nothing
+  const inFlow = (e: Element) => !["absolute", "fixed"].includes(getComputedStyle(e).position);
+  const drawn = (e: Element) => !["SCRIPT", "STYLE", "LINK", "META", "TITLE", "NOSCRIPT", "TEMPLATE"].includes(e.tagName);
+
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as unknown as { startTime: number; value: number; hadRecentInput: boolean; sources?: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] }[]) {
+      if (entry.hadRecentInput) continue;
+      // the source that moved the most: its size times how far it went (a body that moves 16 px is not the story)
+      const moved = (s: { previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }) =>
+        Math.max(s.currentRect.width * s.currentRect.height, s.previousRect.width * s.previousRect.height) * Math.abs(s.currentRect.y - s.previousRect.y);
+      const top = [...(entry.sources ?? [])].sort((a, b) => moved(b) - moved(a))[0];
+      const node = top?.node?.nodeType === 1 ? (top.node as Element) : top?.node?.parentElement;
+      trace.shifts.push({
+        t: Math.round(entry.startTime),
+        value: entry.value,
+        ...(node ? { element: name(node), dy: Math.round(top.currentRect.y - top.previousRect.y) } : {}),
+      });
+    }
+  }).observe({ type: "layout-shift", buffered: true });
+
+  new MutationObserver((list) => {
+    // while the HTML is still arriving, added elements are the parser's, not a script's
+    const parsing = document.readyState === "loading";
+    const t = now();
+    for (const m of list) {
+      const e = m.target as Element;
+      if (m.type === "childList") {
+        if (parsing) continue;
+        const parent = m.target as Element;
+        if (!document.body?.contains(parent)) continue;
+        for (const [nodes, what] of [[m.addedNodes, "added"], [m.removedNodes, "removed"]] as const) {
+          for (const n of Array.from(nodes)) {
+            if (n.nodeType !== 1 || !drawn(n as Element)) continue;
+            if (what === "added" && (!n.isConnected || !inFlow(n as Element) || !(n as Element).getBoundingClientRect().height)) continue;
+            trace.changes.push({ t, what, element: name(n as Element) });
+          }
+        }
+      } else if (m.attributeName === "class") {
+        const before = new Set((m.oldValue ?? "").split(/\s+/).filter(Boolean));
+        const after = new Set((e.getAttribute("class") ?? "").split(/\s+/).filter(Boolean));
+        const diff = [...[...after].filter((c) => !before.has(c)).map((c) => `+${c}`), ...[...before].filter((c) => !after.has(c)).map((c) => `-${c}`)];
+        if (diff.length) trace.changes.push({ t, what: "class", element: name(e), classes: diff.slice(0, 3).join(", ") });
+      } else if (inFlow(e)) {
+        const was = m.attributeName === "hidden" ? m.oldValue !== null : /display\s*:\s*none/i.test(m.oldValue ?? "");
+        const is = m.attributeName === "hidden" ? e.hasAttribute("hidden") : (e as HTMLElement).style?.display === "none";
+        if (was !== is) trace.changes.push({ t, what: is ? "hid" : "showed", element: name(e) });
+      }
+    }
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "style", "hidden"] });
+
+  document.fonts?.addEventListener("loadingdone", () => trace.fonts.push(now()));
+  addEventListener("load", () => (trace.load = now()));
+}
+
+/**
+ * Load the page once more in headless Chrome, on a connection as slow as the one Lighthouse simulates, and record
+ * what moves and what scripts change. On a fast local server the scripts can run before the first paint, and then
+ * nothing visible moves. Once the page's own scripts have run (DOMContentLoaded) the rest loads at full speed, so big
+ * images don't hold up the audit. Waits up to 15 seconds for the page to load, then 1.5 seconds more.
+ */
+export async function traceShifts(url: string, options: { desktop?: boolean } = {}): Promise<ShiftTrace> {
+  const { default: puppeteer } = await import("puppeteer-core");
+  const chrome = await launchChrome();
+  try {
+    const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
+    try {
+      const page = await browser.newPage();
+      await page.setViewport(options.desktop ? { width: 1350, height: 940 } : { width: 412, height: 823, deviceScaleFactor: 1.75, isMobile: true });
+      // Lighthouse's own numbers for a connection slowed in Chrome: slow 4G for a phone, a fast wired one for a desktop.
+      // With its simulated 4G (150 ms) the scripts sometimes beat the first paint and nothing visible moved: 1 of 4
+      // loads of Dimension missed the shift, against 0 of 4 with these
+      const [latency, kbps] = options.desktop ? [40, 10_240] : [562.5, 1474.56];
+      await page.emulateNetworkConditions({ offline: false, latency, download: (kbps * 1024) / 8, upload: (kbps * 1024) / 8 });
+      await page.evaluateOnNewDocument(record);
+      page.once("domcontentloaded", () => void page.emulateNetworkConditions(null).catch(() => undefined));
+      // a page still loading after 15 seconds has shown its shifts by then
+      await page.goto(url, { waitUntil: "load", timeout: 15_000 }).catch(() => undefined);
+      await new Promise((done) => setTimeout(done, 1500));
+      return await page.evaluate(() => (window as unknown as { __vitalsfix: ShiftTrace }).__vitalsfix);
+    } finally {
+      await browser.disconnect();
+    }
+  } finally {
+    await chrome.kill();
+  }
+}

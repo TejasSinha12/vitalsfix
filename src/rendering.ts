@@ -5,6 +5,7 @@ import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js"
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
+import { addShiftCauses, needsTrace, shiftCauses, traceShifts } from "./shifts.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -136,11 +137,12 @@ export function devServerOf(html: string, server?: string): string | undefined {
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), whether icon tags
  * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting) or
- * are another format named .woff2 (see mislabelledFonts),
- * whether text that jumps when web fonts arrive has sized fallbacks (see fallbackNote), which animations run on a
- * scroll timeline (see markScrollDriven), and which of its prefetch links were downloaded while the page loaded
- * (see prefetchFinding; needs the measured requests). When the HTML preloads files, the page is loaded once more in
- * Chrome to see which preloads it used (see unusedPreloads).
+ * are another format named .woff2 (see mislabelledFonts), whether text that jumps when web fonts arrive has sized
+ * fallbacks (see fallbackNote), which animations run on a scroll timeline (see markScrollDriven), and which of its
+ * prefetch links were downloaded while the page loaded (see prefetchFinding; needs the measured requests).
+ * The page is loaded once more in Chrome when it jumps for a reason Lighthouse can't see, to find what scripts
+ * changed right before it moved (see needsTrace), and when the HTML preloads files, to see which preloads it used
+ * (see unusedPreloads).
  */
 export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: { desktop?: boolean } = {}): Promise<void> {
   const page = await fetchPage(url);
@@ -160,6 +162,14 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   const fontShift = report.findings.find((f) => f.check === "cls-culprits-insight" && f.recipe === "fonts");
   const note = fontShift && fallbackNote(css);
   if (note) fontShift.items.unshift({ note });
+  // a page that jumps: see whether a script hid, showed or added something right before it moved (see shifts.ts)
+  if (!dev && needsTrace(report)) {
+    try {
+      addShiftCauses(report, shiftCauses(await traceShifts(url, options)));
+    } catch {
+      // the extra load failed: Lighthouse's own causes are still listed
+    }
+  }
   markScrollDriven(report, scrollDrivenAnimations(css));
   addMislabelledFonts(report.findings, mislabelledFonts(fonts));
   const preloads = preloadLinks(html, url);

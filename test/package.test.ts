@@ -50,5 +50,5 @@ describe("the npm package", () => {
     expect(readFileSync(join(project, ".claude", "skills", "vitalsfix", "SKILL.md"), "utf8")).toContain("name: vitalsfix");
     expect(existsSync(join(project, ".cursor", "rules", "vitalsfix.mdc"))).toBe(true);
     expect(readFileSync(join(project, "AGENTS.md"), "utf8")).toContain("vitalsfix");
-  });
+  }, 30_000); // starts the CLI several times, which took over 5 seconds next to the Chrome tests
 });

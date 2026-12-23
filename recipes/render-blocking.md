@@ -40,6 +40,9 @@ The audit's `hidden-until-load` finding means a script puts a class on `<body>` 
 content with it (`body.is-preload #header > * { opacity: 0 }`), and the script takes it off after the window's `load`
 event: after every image, font and script, not only what the first screen needs. HTML5 UP's templates do this for
 their opening animation (`is-preload`, or `is-loading` in older ones).
+- "Under a solid layer" in the finding means a `::before` or `::after` covers the element until then (HTML5 UP's Forty:
+  `body.is-preload #banner:after { opacity: 1.0 }`). Lighthouse counts the picture under it as shown, so LCP looks
+  better than what visitors get. The same fix shows it.
 - Delete the lines that add and remove the class (in HTML5 UP's `main.js`, under "Disable animations/transitions until
   the page has loaded" or "Play initial animations on page load"), and the class from the `<body>` tag if it is there.
   The page then starts in its final state. **The opening animation goes too**, so ask the site's owner first.

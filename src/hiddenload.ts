@@ -13,6 +13,12 @@ export interface HiddenUntilLoad {
   className: string;
   /** What it hides, as the CSS says it, without the class: "#header > *". */
   selectors: string[];
+  /**
+   * Elements with a layer over them (::before or ::after) that the class makes solid: "#banner" for
+   * `body.is-preload #banner:after { opacity: 1 }` in HTML5 UP's Forty, over a layer that is otherwise see-through.
+   * Lighthouse counts what lies under it as shown.
+   */
+  covered?: { element: string; layer: string }[];
   /** Whether the page's largest element is inside one of them. Undefined when there is no LCP element to check. */
   holdsLcp?: boolean;
 }
@@ -63,25 +69,48 @@ export function pathMatches(selector: string, path: string): boolean {
   return true;
 }
 
+const LAYER = /::?(?:before|after)$/i;
+const OPACITY = /(?:^|[;\s])opacity\s*:\s*([\d.]+)/i;
+
+/** Layers over an element that `className` makes solid and that are see-through without it. */
+function coveredBy(rules: { list: string; body: string }[], className: string): { element: string; layer: string }[] {
+  const out = new Map<string, string>();
+  const plain = (selector: string) => selector.trim().replace("::", ":");
+  for (const { list, body } of rules) {
+    if (!list.includes(`.${className}`) || Number(OPACITY.exec(body)?.[1] ?? 0) !== 1) continue;
+    for (const selector of list.split(",")) {
+      const m = /^(?:html\s+)?(?:html|body)?((?:[.#][\w-]+)+)\s+(.+)$/i.exec(selector.trim());
+      if (!m || !LAYER.test(m[2]) || !m[1].split(/(?=[.#])/).includes(`.${className}`)) continue;
+      const base = rules.filter((r) => r.list.split(",").some((s) => plain(s) === plain(m[2]))).map((r) => r.body).join(";");
+      const normal = OPACITY.exec(base)?.[1];
+      if (normal === undefined || Number(normal) >= 1 || !/background(?:-color|-image)?\s*:/i.test(base)) continue;
+      out.set(m[2].replace(LAYER, "").replace(/^[>+~]\s*/, "").trim(), m[2]);
+    }
+  }
+  return [...out].map(([element, layer]) => ({ element, layer }));
+}
+
 /** What the page hides until it has loaded, or undefined when it hides nothing. */
 export function hiddenUntilLoad(html: string, css: string, scripts: string[], lcp?: Pick<LcpBreakdown, "element">): HiddenUntilLoad | undefined {
   const rootClasses = new Set([...html.matchAll(/<(?:html|body)\b[^>]*\sclass\s*=\s*["']([^"']*)["']/gi)].flatMap((m) => m[1].split(/\s+/)));
   const all = scripts.join("\n");
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@(?:-webkit-|-moz-|-o-)?keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/gi, "");
+  const rules = [...text.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)].map(([, list, body]) => ({ list, body }));
   for (const className of new Set(scripts.flatMap(classesRemovedOnLoad))) {
     // it hides the page from the start only when the HTML has it, or a script puts it on
     const added = new RegExp(`(?:addClass\\(|classList\\.add\\()\\s*["'][^"']*\\b${className}\\b`).test(all);
     if (!rootClasses.has(className) && !added) continue;
     const selectors = new Set<string>();
-    for (const [, list, body] of text.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) {
+    for (const { list, body } of rules) {
       if (!list.includes(`.${className}`) || !HIDES.test(body)) continue;
       for (const selector of list.split(",")) {
         const inside = insideOf(selector, className);
         if (inside) selectors.add(inside);
       }
     }
-    if (!selectors.size) continue;
-    const found: HiddenUntilLoad = { className, selectors: [...selectors] };
+    const covered = coveredBy(rules, className);
+    if (!selectors.size && !covered.length) continue;
+    const found: HiddenUntilLoad = { className, selectors: [...selectors], ...(covered.length ? { covered } : {}) };
     if (lcp?.element) found.holdsLcp = found.selectors.some((s) => pathMatches(s, lcp.element!));
     return found;
   }
@@ -126,6 +155,9 @@ export function hiddenUntilLoadFinding(found: HiddenUntilLoad | undefined): Find
     detail: found.holdsLcp ? "the largest element is hidden too" : undefined,
     savings: {},
     impact: found.holdsLcp ? 400 : 150,
-    items: found.selectors.map((s) => ({ note: `${s} is hidden while the page has the class "${found.className}", which a script removes after the load event` })),
+    items: [
+      ...found.selectors.map((s) => ({ note: `${s} is hidden while the page has the class "${found.className}", which a script removes after the load event` })),
+      ...(found.covered ?? []).map((c) => ({ note: `${c.element} is under a solid layer (${c.layer}) until then: Lighthouse counts it as shown, visitors don't see it yet` })),
+    ],
   };
 }

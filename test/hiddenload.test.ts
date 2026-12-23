@@ -54,6 +54,19 @@ describe("hiddenUntilLoad", () => {
     expect(hiddenUntilLoad("<body>", css, [js], LCP)).toBeUndefined();
   });
 
+  it("finds a layer the class makes solid over the first screen", () => {
+    const js = `$window.on('load', function() { $body.removeClass('is-preload'); });`;
+    // from HTML5 UP's Forty: the layer is 85% solid once the page has loaded
+    const layer = "#banner:after { background-color: #242943; content: ''; opacity: 0.85 }";
+    const solid = "body.is-preload #banner::after { opacity: 1.0 }";
+    const found = hiddenUntilLoad('<body class="is-preload">', layer + solid, [js], { element: "section#banner" });
+    expect(found).toEqual({ className: "is-preload", selectors: [], covered: [{ element: "#banner", layer: "#banner::after" }], holdsLcp: false });
+    expect(hiddenUntilLoadFinding(found)!.items[0].note).toContain("#banner is under a solid layer (#banner::after) until then");
+    // solid with or without the class, or a layer with no color: nothing is uncovered later
+    expect(hiddenUntilLoad('<body class="is-preload">', layer.replace("0.85", "1") + solid, [js])).toBeUndefined();
+    expect(hiddenUntilLoad('<body class="is-preload">', "#banner:after { opacity: 0.85 }" + solid, [js])).toBeUndefined();
+  });
+
   it("says nothing when the class only stops animations", () => {
     expect(hiddenUntilLoad("<body>", "body.is-loading * { animation: none } body.is-loading p { opacity: 0.5 }", [DIMENSION_JS], LCP)).toBeUndefined();
   });

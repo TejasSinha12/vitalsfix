@@ -249,6 +249,18 @@ export function problemName(check: string) {
   return known ? `${known.problem} ${dim(`(${check})`)}` : check;
 }
 
+/** What to do when a fix made the page show sooner and jump more (see uncoveredShift in findings.ts). */
+export function uncoveredText(c: Comparison): string | undefined {
+  const u = c.uncoveredShift;
+  if (!u) return undefined;
+  const label = u.faster === "speedIndex" ? "speed index" : u.faster === "lcp" ? "LCP" : "first paint";
+  return (
+    `The page shows much sooner (${label} ${formatMs(u.before)} to ${formatMs(u.after)}) but jumps more (CLS ${u.clsBefore.toFixed(3)} to ${u.clsAfter.toFixed(3)}). ` +
+    `Movement counts only once it can be seen, so the change probably uncovered a jump that was there before. ` +
+    `Don't undo it yet: fix the jump (vitalsfix recipe layout-shift), then compare with the first report again.`
+  );
+}
+
 export function printComparison(c: Comparison) {
   const lines: string[] = [""];
   const diff = c.scoreAfter - c.scoreBefore;
@@ -268,7 +280,9 @@ export function printComparison(c: Comparison) {
   }
   if (c.fixed.length) lines.push("", green("Fixed:"), ...c.fixed.map((id) => green(`  - ${problemName(id)}`)));
   if (c.added.length) lines.push("", red("New problems:"), ...c.added.map((id) => red(`  - ${problemName(id)}`)));
-  lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
+  const uncovered = uncoveredText(c);
+  if (uncovered) lines.push("", ...(c.regressed ? [red("Lower score than before.")] : []), yellow(uncovered), "");
+  else lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
   console.log(lines.join("\n"));
 }
 
@@ -317,7 +331,13 @@ export function printFoldersSummary(pages: (Comparison & { page: string })[], on
   }
   if (onlyBefore.length) lines.push(dim(`  Only in the first folder: ${onlyBefore.join(", ")}`));
   if (onlyAfter.length) lines.push(dim(`  Only in the second folder: ${onlyAfter.join(", ")}`));
-  const slower = pages.filter((p) => p.regressed).map((p) => p.page);
-  lines.push("", slower.length ? red(`Slower than before: ${slower.join(", ")}. Undo the last change.`) : green("No page got slower."), "");
+  const lower = pages.filter((p) => p.regressed);
+  const slower = lower.filter((p) => !p.uncoveredShift).map((p) => p.page);
+  const uncovered = lower.filter((p) => p.uncoveredShift).map((p) => p.page);
+  lines.push("");
+  if (slower.length) lines.push(red(`Slower than before: ${slower.join(", ")}. Undo the last change.`));
+  if (uncovered.length) lines.push(yellow(`Shows sooner but jumps more: ${uncovered.join(", ")}. Fix the jump before you undo anything (vitalsfix recipe layout-shift).`));
+  if (!lower.length) lines.push(green("No page got slower."));
+  lines.push("");
   console.log(lines.join("\n"));
 }

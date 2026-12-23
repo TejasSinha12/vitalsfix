@@ -31,7 +31,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    everything has loaded: fixing it removes an opening animation, so ask first, and fix layout shift with it.
    If the LCP element is a CSS background, make the image small before trying a preload.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
-   Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat.
+   Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat. If it says the
+   page shows sooner but jumps more, fix the jump first and compare with the first report again.
    If it says the runs disagreed, the change can be noise: measure before and after again, one right after the
    other, with `--runs 5`.
    For several pages, give `audit` all of them with `--out .vitalsfix/before` (a folder), fix the problems found

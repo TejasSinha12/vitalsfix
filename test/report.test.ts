@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
-import { formatBytes, isNoise, itemLines, itemText, printComparison, printReport, problemName, sharesMayMislead, shownLines } from "../src/report.js";
+import { comparisonMarkdown } from "../src/markdown.js";
+import { formatBytes, isNoise, itemLines, itemText, printComparison, printFoldersSummary, printReport, problemName, sharesMayMislead, shownLines } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -70,6 +71,29 @@ describe("printComparison", () => {
     const text = printed(before, (b) => printComparison(compare(b, after)));
     expect(text).toMatch(/Page weight\s+600 KB ->\s+460 KB\s+.*-140 KB/);
     expect(text).toContain("No regression.");
+  });
+
+  // HTML5 UP's Dimension, measured on 2026-12-22: the page as downloaded, and no longer hidden while it loads
+  const hidden = { ...base, score: 81, metrics: { fcp: 1760, lcp: 3200, speedIndex: 4300, cls: 0.193 } };
+  const shown = { ...base, score: 70, metrics: { fcp: 1680, lcp: 3000, speedIndex: 1700, cls: 0.766 } };
+
+  it("doesn't say undo when the page shows sooner and a jump came to light", () => {
+    const text = printed(hidden, (b) => printComparison(compare(b, shown)));
+    expect(text).toContain("Lower score than before.");
+    expect(text).toContain("speed index 4.3 s to 1.7 s) but jumps more (CLS 0.193 to 0.766)");
+    expect(text).not.toContain("Undo the last change");
+    // still a lower score, so CI fails as before
+    expect(compare(hidden, shown).regressed).toBe(true);
+    vi.restoreAllMocks();
+    const both = [{ page: "home", ...compare(hidden, shown) }];
+    expect(printed(hidden, () => printFoldersSummary(both, [], []))).toContain("Shows sooner but jumps more: home.");
+    expect(comparisonMarkdown(both[0])).toContain("⚠️ **Lower score than before.** The page shows much sooner");
+  });
+
+  it("still says undo when only the jump is new, or the page got slower", () => {
+    const jump = { ...hidden, score: 70, metrics: { ...hidden.metrics, cls: 0.766 } };
+    expect(printed(hidden, (b) => printComparison(compare(b, jump)))).toContain("Slower than before. Undo the last change.");
+    expect(compare(shown, hidden).uncoveredShift).toBeUndefined();
   });
 });
 

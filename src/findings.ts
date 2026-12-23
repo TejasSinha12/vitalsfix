@@ -741,6 +741,11 @@ export interface Comparison {
   added: string[];
   /** true when the score went down by more than the usual run-to-run noise */
   regressed: boolean;
+  /**
+   * Set when the page got much quicker to show and its layout shift got much worse: the fix probably uncovered a jump
+   * that was there before, so undoing it is the wrong advice (see uncoveredShift).
+   */
+  uncoveredShift?: { faster: "fcp" | "lcp" | "speedIndex"; before: number; after: number; clsBefore: number; clsAfter: number };
   /** Ways the two reports were measured differently, which make the comparison unfair (empty when they match). */
   mismatches: string[];
 }
@@ -788,12 +793,30 @@ function spreadText(min: number, max: number) {
 /** Score noise between two Lighthouse runs of an unchanged page is usually within a few points. */
 export const NOISE = 3;
 
+/**
+ * Whether a page shows much sooner but jumps much more than before. Layout shift counts only what moves on screen, so
+ * showing a page earlier makes movements count that ran unseen until then. On HTML5 UP's Dimension, no longer hiding
+ * the page until it had loaded took the speed index from 4.3 to 1.7 s and CLS from 0.19 to 0.77, and the score from 81
+ * to 70; `compare` said to undo it, while keeping it and fixing the jump gave 97.
+ */
+export function uncoveredShift(before: Report, after: Report): Comparison["uncoveredShift"] {
+  const [clsBefore, clsAfter] = [before.metrics.cls, after.metrics.cls];
+  if (clsBefore === undefined || clsAfter === undefined || clsAfter < 0.1 || clsAfter - clsBefore < 0.05) return undefined;
+  const gains = (["speedIndex", "lcp", "fcp"] as const).flatMap((faster) => {
+    const [was, now] = [before.metrics[faster], after.metrics[faster]];
+    return was !== undefined && now !== undefined && was - now >= 300 && now <= was * 0.8 ? [{ faster, before: was, after: now }] : [];
+  });
+  if (!gains.length) return undefined;
+  return { ...gains.reduce((a, b) => (b.before - b.after > a.before - a.after ? b : a)), clsBefore, clsAfter };
+}
+
 export function compare(before: Report, after: Report): Comparison {
   const metrics: MetricChange[] = (Object.keys(METRIC_IDS) as (keyof Metrics)[]).map((m) => {
     const b = before.metrics[m];
     const a = after.metrics[m];
     return { metric: m, before: b, after: a, change: a !== undefined && b !== undefined ? round(a - b, m === "cls" ? 3 : 0) : undefined };
   });
+  const uncovered = uncoveredShift(before, after);
   const was = new Set(before.findings.map((f) => f.check));
   const now = new Set(after.findings.map((f) => f.check));
   return {
@@ -803,6 +826,7 @@ export function compare(before: Report, after: Report): Comparison {
     fixed: [...was].filter((c) => !now.has(c)),
     added: [...now].filter((c) => !was.has(c)),
     regressed: after.score < before.score - NOISE,
+    ...(uncovered ? { uncoveredShift: uncovered } : {}),
     mismatches: mismatchesOf(before, after),
   };
 }

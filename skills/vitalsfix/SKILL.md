@@ -127,6 +127,8 @@ speed-up you didn't measure.
 - Rebuild, then: `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json`
 - `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`
 - If it says **slower than before** (exit code 1), undo that change and try a different approach or move on.
+- If it says the page **shows much sooner but jumps more**, don't undo yet: the change probably uncovered a jump. Fix
+  the jump on top of it, compare with the first report again, and undo both only if the pair is still slower.
 - If it helped (or held steady while removing real bytes), keep it, copy after.json over before.json, and go to the
   next problem.
 - Lighthouse varies by a few points between runs. Don't chase a 1 to 2 point change.

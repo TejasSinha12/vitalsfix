@@ -1,7 +1,7 @@
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, type Comparison, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
-import { formatBytes, formatMs, isNoise, unsteadyLines } from "./report.js";
+import { formatBytes, formatMs, isNoise, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
  * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
@@ -108,7 +108,9 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
   lines.push("");
   if (c.fixed.length) lines.push("**Fixed:**", "", ...c.fixed.map((id) => `- ${problem(id)}`), "");
   if (c.added.length) lines.push("**New problems:**", "", ...c.added.map((id) => `- ${problem(id)}`), "");
-  lines.push(c.regressed ? "❌ **Slower than before.**" : "✅ No regression.", "");
+  const uncovered = uncoveredText(c);
+  if (uncovered) lines.push(`⚠️ ${c.regressed ? "**Lower score than before.** " : ""}${uncovered}`, "");
+  else lines.push(c.regressed ? "❌ **Slower than before.**" : "✅ No regression.", "");
   return lines.join("\n");
 }
 
@@ -117,7 +119,7 @@ export function foldersMarkdown(pages: (Comparison & { page: string })[], onlyBe
   const lines = [`### vitalsfix: ${pages.length} pages compared`, "", "| Page | Before | After | Change | |", "|---|---|---|---|---|"];
   for (const p of pages) {
     const diff = p.scoreAfter - p.scoreBefore;
-    lines.push(`| ${cell(p.page)} | ${p.scoreBefore} | ${scoreBadge(p.scoreAfter)} | ${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff} | ${p.regressed ? "❌ slower" : "✅"} |`);
+    lines.push(`| ${cell(p.page)} | ${p.scoreBefore} | ${scoreBadge(p.scoreAfter)} | ${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff} | ${p.uncoveredShift ? "⚠️ sooner, but jumps more" : p.regressed ? "❌ slower" : "✅"} |`);
   }
   lines.push("");
   if (onlyBefore.length) lines.push(`Only before: ${onlyBefore.join(", ")}`, "");

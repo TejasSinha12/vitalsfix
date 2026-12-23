@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Report } from "../src/findings.js";
-import { addShiftCauses, needsTrace, shiftCauses, type ShiftTrace } from "../src/shifts.js";
+import { addShiftCauses, findShiftCauses, needsTrace, shiftCauses, type ShiftTrace } from "../src/shifts.js";
 
 // HTML5 UP's Dimension with its text shown from the start: main.js hides #main at 880 ms, and the header, on screen
 // since 604 ms, jumps in the next frame; a web font moves it 11 px more later (times and sizes from a real load)
@@ -41,6 +41,21 @@ describe("shiftCauses", () => {
 
   it("ignores small shifts", () => {
     expect(shiftCauses({ ...trace, shifts: [{ t: 882, value: 0.02, element: "p", dy: 3 }] })).toEqual([]);
+  });
+});
+
+describe("findShiftCauses", () => {
+  it("loads the page a second time with the scripts held back only when the first load explains nothing", async () => {
+    const loads: (boolean | undefined)[] = [];
+    const fake = (first: ShiftTrace) => async (_: string, options: { holdScripts?: boolean } = {}) => {
+      loads.push(options.holdScripts);
+      return options.holdScripts ? trace : first;
+    };
+    expect(await findShiftCauses("http://x", {}, fake({ shifts: [], changes: [], fonts: [] }))).toHaveLength(1);
+    expect(loads).toEqual([undefined, true]);
+    loads.length = 0;
+    await findShiftCauses("http://x", {}, fake(trace));
+    expect(loads).toEqual([undefined]);
   });
 });
 

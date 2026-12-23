@@ -7,7 +7,7 @@ import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground } from "./background.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
-import { addShiftCauses, needsTrace, shiftCauses, traceShifts } from "./shifts.js";
+import { addShiftCauses, findShiftCauses, needsTrace } from "./shifts.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -172,7 +172,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   // a page that jumps: see whether a script hid, showed or added something right before it moved (see shifts.ts)
   if (!dev && needsTrace(report)) {
     try {
-      addShiftCauses(report, shiftCauses(await traceShifts(url, options)));
+      addShiftCauses(report, await findShiftCauses(url, options));
     } catch {
       // the extra load failed: Lighthouse's own causes are still listed
     }

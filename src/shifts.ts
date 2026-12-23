@@ -1,3 +1,4 @@
+import type { HTTPRequest, Page } from "puppeteer-core";
 import type { Report } from "./findings.js";
 import { launchChrome } from "./lighthouse.js";
 
@@ -169,13 +170,54 @@ function record() {
   addEventListener("load", () => (trace.load = now()));
 }
 
+/** How long script files wait for a first paint: a page drawn by its scripts never paints without them. */
+const HOLD_MS = 4000;
+
+/**
+ * Hold back the page's script files until it has painted, and 300 ms more, so what they move is on screen when it
+ * moves. In HTML5 UP's Dimension as downloaded, main.js runs at about the moment of the first paint: Lighthouse counted
+ * the shift, while the extra load often had the script first and saw nothing.
+ */
+async function holdScripts(page: Page): Promise<void> {
+  const held: HTTPRequest[] = [];
+  let open = false;
+  const release = () => {
+    open = true;
+    for (const request of held.splice(0)) void request.continue().catch(() => undefined);
+  };
+  await page.exposeFunction("__vitalsfixPainted", () => setTimeout(release, 300));
+  await page.evaluateOnNewDocument(() => {
+    new PerformanceObserver((_, observer) => {
+      observer.disconnect();
+      (window as unknown as { __vitalsfixPainted(): void }).__vitalsfixPainted();
+    }).observe({ type: "paint", buffered: true });
+  });
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    if (open || request.resourceType() !== "script") return void request.continue().catch(() => undefined);
+    if (!held.length) setTimeout(release, HOLD_MS);
+    held.push(request);
+  });
+}
+
+/**
+ * The causes of the page's shifts: from one extra load, and when that names none, from a second one that holds the
+ * scripts back until the page has painted.
+ */
+export async function findShiftCauses(url: string, options: { desktop?: boolean } = {}, trace = traceShifts): Promise<ShiftCause[]> {
+  const causes = shiftCauses(await trace(url, options));
+  return causes.length ? causes : shiftCauses(await trace(url, { ...options, holdScripts: true }));
+}
+
 /**
  * Load the page once more in headless Chrome, on a connection as slow as the one Lighthouse simulates, and record
  * what moves and what scripts change. On a fast local server the scripts can run before the first paint, and then
  * nothing visible moves. Once the page's own scripts have run (DOMContentLoaded) the rest loads at full speed, so big
  * images don't hold up the audit. Waits up to 15 seconds for the page to load, then 1.5 seconds more.
+ *
+ * With `holdScripts`, script files wait until the page has painted (see holdScripts).
  */
-export async function traceShifts(url: string, options: { desktop?: boolean } = {}): Promise<ShiftTrace> {
+export async function traceShifts(url: string, options: { desktop?: boolean; holdScripts?: boolean } = {}): Promise<ShiftTrace> {
   const { default: puppeteer } = await import("puppeteer-core");
   const chrome = await launchChrome();
   try {
@@ -189,6 +231,7 @@ export async function traceShifts(url: string, options: { desktop?: boolean } = 
       const [latency, kbps] = options.desktop ? [40, 10_240] : [562.5, 1474.56];
       await page.emulateNetworkConditions({ offline: false, latency, download: (kbps * 1024) / 8, upload: (kbps * 1024) / 8 });
       await page.evaluateOnNewDocument(record);
+      if (options.holdScripts) await holdScripts(page);
       page.once("domcontentloaded", () => void page.emulateNetworkConditions(null).catch(() => undefined));
       // a page still loading after 15 seconds has shown its shifts by then
       await page.goto(url, { waitUntil: "load", timeout: 15_000 }).catch(() => undefined);

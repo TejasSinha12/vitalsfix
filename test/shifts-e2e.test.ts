@@ -26,4 +26,21 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("layout shifts in real Chrome", 
       await new Promise<void>((done) => jumpy.close(() => done()));
     }
   }, 120_000);
+
+  it("sees it too when the script comes right away, by holding script files until the page has painted", async () => {
+    // defer: without holding it back, the script runs before the first paint and nothing visible moves
+    const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>x</title><script defer src="/app.js"></script>
+      <body style="margin:0;padding-top:1px"><div id="intro" style="height:400px">Intro</div><p id="text" style="height:300px">Some text</p>`;
+    const quick = createServer((req, res) => {
+      if (req.url === "/app.js") res.writeHead(200, { "content-type": "text/javascript" }).end(`document.querySelector("#intro").style.display = "none";`);
+      else res.writeHead(200, { "content-type": "text/html" }).end(page);
+    });
+    await new Promise<void>((done) => quick.listen(0, "127.0.0.1", done));
+    try {
+      const trace = await traceShifts(`http://127.0.0.1:${(quick.address() as { port: number }).port}/`, { holdScripts: true });
+      expect(shiftCauses(trace)[0].text).toMatch(/^p#text moved 4\d\d px up \(CLS 0\.\d\d\) right after a script hid div#intro$/);
+    } finally {
+      await new Promise<void>((done) => quick.close(() => done()));
+    }
+  }, 120_000);
 });

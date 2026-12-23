@@ -8,7 +8,8 @@ The audit names the elements that moved and, when Chrome could tell, what made t
 (with the image), "Web font" (with the font file) or "Injected iframe". When every cause it found is a web font, the
 audit sends you to the `fonts` recipe instead. When the page jumps and Lighthouse can't fully say why, vitalsfix loads
 it once more on slow 4G and names what a script did right before: "header moved 102 px down right after a script hid
-div#main". The usual causes:
+div#main". When that load explains nothing, it loads the page a second time and holds the script files back until
+something is on screen. The usual causes:
 1. **Images and videos without a size**: the space is 0 until the file arrives, then everything below jumps.
 2. **Things inserted above existing content**: banners, cookie bars, ads, embeds.
 3. **Web fonts** swapping in with different sizes (see the `fonts` recipe).

@@ -5,6 +5,7 @@ import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
+import { backgroundFinding, downloadImageInfo, lcpBackground } from "./background.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { addShiftCauses, needsTrace, shiftCauses, traceShifts } from "./shifts.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
@@ -138,7 +139,8 @@ export function devServerOf(html: string, server?: string): string | undefined {
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), whether icon tags
  * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting) or
- * are another format named .woff2 (see mislabelledFonts), whether text that jumps when web fonts arrive has sized
+ * are another format named .woff2 (see mislabelledFonts), whether the picture behind the largest element is a CSS
+ * background too heavy for the screen (see backgroundFinding), whether text that jumps when web fonts arrive has sized
  * fallbacks (see fallbackNote), which animations run on a scroll timeline (see markScrollDriven), and which of its
  * prefetch links were downloaded while the page loaded (see prefetchFinding; needs the measured requests).
  * The page is loaded once more in Chrome when it jumps for a reason Lighthouse can't see, to find what scripts
@@ -154,11 +156,13 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   const { css, imports } = await pageStyles(html, url);
   markImports(report.findings.find((f) => f.check === "network-dependency-tree-insight")?.items ?? [], imports);
   const fonts = await downloadOwnFonts(requests, url);
+  const background = lcpBackground(report.lcp, css, requests);
   const found = [
     fontNameFinding(fontNameProblems(css, html)),
     prefetchFinding(prefetchLinks(html, url), requests),
     iconItalicFinding(iconItalicProblem(html, css), requests),
     checkFontHinting(fonts),
+    backgroundFinding(background, background && (await downloadImageInfo(background.request.url)), report.lcp?.box, report.device),
     hiddenUntilLoadFinding(hiddenUntilLoad(html, css, await ownScripts(html, url), report.lcp)),
   ];
   // text that jumps when web fonts arrive (see onlyFontShifts): say whether the CSS has the sized fallbacks that fix it

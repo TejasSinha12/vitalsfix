@@ -98,8 +98,11 @@ speed-up you didn't measure.
 - **Astro's own CSS blocking the first paint:** try `build: { inlineStylesheets: "always" }` and measure two pages:
   on Fuwari first paint went from 1.2-1.5 s to 0.92-1.1 s, but each page's HTML grew by about 50 KB (gzip), sent
   again with every page.
-- **A CSS background as the LCP element:** make the image small (WebP, a smaller file for phones) before adding a
-  preload, and keep the preload only if a compare shows it helps.
+- **A CSS background as the LCP element** (`lcp-background` gives its size and the box it fills): write a WebP, and a
+  cropped one for phones behind a `max-width` media query (images recipe, "A picture that is a CSS background"), before
+  adding a preload; keep the preload only if a compare shows it helps. A picture "downloaded for the same element and
+  never shown" goes away when the HTML has the right one in a `style` attribute. Look at both sizes in the browser
+  after: the part of the picture that shows must be the same. On HTML5 UP's Forty this took the page from 84 to 92.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load
   them with `rel="preload" as="style"` and an `onload` that turns them into a stylesheet, plus a `<noscript>` copy,
   then open the lightbox once to check it is still styled. It only shows in the numbers once the other blocking files

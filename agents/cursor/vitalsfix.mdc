@@ -33,7 +33,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    When the layout-shift finding says the page moved "right after a script hid" something, hide that element in the
    HTML already and show it in a `<noscript>` stylesheet. `hidden-until-load` means the page is invisible until
    everything has loaded: fixing it removes an opening animation, so ask first, and fix layout shift with it.
-   If the LCP element is a CSS background, make the image small before trying a preload.
+   If the LCP element is a CSS background (`lcp-background` gives its size and its box), write a WebP and a cropped one
+   for phones (images recipe) before trying a preload. Caching never changes the score: set it once on the host.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat. If it says the
    page shows sooner but jumps more, fix the jump first and compare with the first report again.

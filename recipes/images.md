@@ -1,6 +1,7 @@
 # Recipe: images
 
-**Fixes:** `image-delivery-insight` (images bigger than they need to be).
+**Fixes:** `image-delivery-insight` (images bigger than they need to be) and `lcp-background` (vitalsfix's own check: a
+heavy CSS background behind the first screen, which Lighthouse doesn't look at).
 **Usually the biggest win.** Images are most of the bytes on most pages.
 
 ## Find them
@@ -17,6 +18,28 @@ renders it) in the code. Fix the biggest ones first.
 5. **Download one version per visitor.** An `<img>` hidden with CSS (a light and a dark logo, a desktop and a mobile
    hero) is still downloaded. Use `<picture>` with `<source media="(prefers-color-scheme: dark)">` or
    `<source media="(min-width: 800px)">` so the browser fetches only the one it shows.
+
+## A picture that is a CSS background
+`lcp-background` gives the file, its size in pixels and the box it fills on the measured screen. `srcset` doesn't work
+in CSS, so make two files and let a media query choose. A phone's box is usually taller than the picture, and
+`background-size: cover` cuts the sides off: cut them off in the file.
+```bash
+# -crop x y width height: the middle square of a 1440x900 picture; check your own picture's size first
+cwebp -q 75 -crop 270 0 900 900 -resize 800 0 banner.jpg -o banner-phone.webp
+cwebp -q 75 banner.jpg -o banner.webp
+```
+```css
+#banner { background-image: url("banner.webp"); }
+@media (max-width: 736px) { #banner { background-image: url("banner-phone.webp"); } }
+```
+- Put the phone rule after the first one, and at the width where the box changes shape. Browsers download only the
+  one that applies. If the picture isn't centered (`background-position`), crop the part that shows.
+- **"Downloaded for the same element and never shown"** means the CSS names one picture and a script then sets another
+  (HTML5 UP's templates copy the `<img>` in the banner to its background). Write the right one in the HTML,
+  `<section id="banner" style="background-image: url('images/pic07.webp')">`: it wins over the stylesheet, so the
+  first one is never downloaded, and it no longer waits for the script.
+- On HTML5 UP's [Forty](../examples/html5up-forty.md) the smaller banner alone took the page from 84 to 92 and LCP from
+  4.4 s to 3.2 s. Its banner is a blurry color gradient, which shrinks far more than a photo does.
 
 ## By framework
 - **Next.js:** use `next/image` (`<Image src=... width=... height=... />`). It makes AVIF/WebP and sizes for you.

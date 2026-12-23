@@ -55,6 +55,8 @@ export const CHECKS: Record<string, Check> = {
   "icon-italic": { recipe: "fonts", problem: "Icon tags make the browser download the italic font" },
   // vitalsfix's own check, from the page's CSS and scripts (hiddenload.ts): Lighthouse only sees a late largest element
   "hidden-until-load": { recipe: "render-blocking", problem: "The page stays hidden until everything on it has loaded" },
+  // vitalsfix's own check, from the page's CSS and the image file (background.ts): Lighthouse skips CSS backgrounds
+  "lcp-background": { recipe: "images", problem: "The picture behind the first screen is a CSS background, and heavier than it needs to be" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },
 };
 
@@ -153,6 +155,8 @@ export interface LcpPhase {
 export interface LcpBreakdown {
   element?: string;
   snippet?: string;
+  /** The element's size on the page, in CSS pixels. */
+  box?: { width: number; height: number };
   /** The element's text, or an image's alt text, as Lighthouse labels it. */
   text?: string;
   /**
@@ -589,7 +593,9 @@ export function lcpBreakdownOf(lhr: LighthouseResult): LcpBreakdown | undefined 
   const list = lhr.audits["lcp-breakdown-insight"]?.details?.items as Record<string, unknown>[] | undefined;
   if (!Array.isArray(list)) return undefined;
   const table = list.find((e) => e?.type === "table") as { items?: { subpart?: string; label?: string; duration?: number }[] } | undefined;
-  const node = list.find((e) => e?.type === "node") as { selector?: string; snippet?: string; nodeLabel?: string } | undefined;
+  const node = list.find((e) => e?.type === "node") as
+    | { selector?: string; snippet?: string; nodeLabel?: string; boundingRect?: { width?: number; height?: number } }
+    | undefined;
   const rows = (table?.items ?? []).filter((r) => r.subpart && LCP_PHASES[r.subpart] && typeof r.duration === "number");
   const total = rows.reduce((sum, r) => sum + r.duration!, 0);
   if (!rows.length || total <= 0) return undefined;
@@ -603,6 +609,8 @@ export function lcpBreakdownOf(lhr: LighthouseResult): LcpBreakdown | undefined 
   const out: LcpBreakdown = { phases, biggest: LCP_PHASES[longest.subpart!].phase, recipe: LCP_PHASES[longest.subpart!].recipe };
   if (node?.selector) out.element = node.selector;
   if (node?.snippet) out.snippet = node.snippet;
+  const { width, height } = node?.boundingRect ?? {};
+  if (width && height) out.box = { width, height };
   if (node?.nodeLabel) out.text = node.nodeLabel;
   return out;
 }

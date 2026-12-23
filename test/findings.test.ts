@@ -462,6 +462,23 @@ describe("checks the slow site doesn't have", () => {
     expect(report.findings[0].items.map((i) => i.note)).toEqual(["Server responds quickly (observed 1240 ms)", "Applies text compression"]);
   });
 
+  it("calls a redirect a redirect, not a slow server, and gives the final address", () => {
+    const details = (noRedirects: boolean, fast: boolean) => ({
+      type: "checklist",
+      items: {
+        noRedirects: { label: "Had redirects (1 redirects, +1 ms)", value: noRedirects },
+        serverResponseIsFast: { label: "Server responds quickly (observed 2 ms)", value: fast },
+        usesCompression: { label: "Applies text compression", value: true },
+      },
+    });
+    const [redirect] = toReport(withAudit("document-latency-insight", details(false, true))).findings;
+    expect(redirect).toMatchObject({ recipe: "server", problem: "The page's address redirects to another one first", impact: 150 });
+    expect(redirect.detail).toMatch(/^link to http.* directly$/);
+    expect(toReport(withAudit("document-latency-insight", details(false, true), { FCP: 700, LCP: 700 })).findings[0].impact).toBeGreaterThan(900);
+    // a slow server on top of it is still the bigger story
+    expect(toReport(withAudit("document-latency-insight", details(false, false))).findings[0].problem).toBe(CHECKS["document-latency-insight"].problem);
+  });
+
   it("ranks caching by what it is: nothing on a first visit, which is all Lighthouse measures", () => {
     const report = toReport(withAudit("cache-insight", { type: "table", items: [{ url: "http://127.0.0.1/banner.jpg", wastedBytes: 196_356 }] }, { LCP: 2600 }));
     expect(report.findings[0]).toMatchObject({ detail: REPEAT_VISITS, savings: {}, impact: 120 });

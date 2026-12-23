@@ -637,6 +637,33 @@ function blockingImpact(check: string, items: FindingItem[], savings: Record<str
  */
 export const REPEAT_VISITS = "helps people who come back, doesn't change this score";
 
+/** Whether a redirect is all that document-latency found: the server's answer itself was quick and compressed. */
+function onlyRedirects(details: unknown): boolean {
+  const points = (details as { items?: Record<string, { value?: boolean }> } | undefined)?.items ?? {};
+  const failed = Object.keys(points).filter((key) => points[key]?.value === false);
+  return failed.length === 1 && failed[0] === "noRedirects";
+}
+
+/** One round trip on the slow 4G Lighthouse simulates for a phone: what a redirect costs a visitor at the least. */
+const ROUND_TRIP_MS = 150;
+
+/**
+ * A page that was reached through a redirect, on a server that is otherwise quick. "The server is slow to send the
+ * page (Est savings of 0 ms)" was wrong twice: nothing about the server is slow, and the fix is to link to the final
+ * address. On HTML5 UP's Forty it was ranked 5th because `npx serve` sends /landing.html on to /landing in 1 ms.
+ */
+function redirectFinding(items: FindingItem[], savings: Record<string, number>, pageUrl: string): Finding {
+  return {
+    check: "document-latency-insight",
+    recipe: "server",
+    problem: "The page's address redirects to another one first",
+    detail: `link to ${pageUrl} directly`,
+    savings,
+    impact: Math.max(ROUND_TRIP_MS, Object.keys(savings).length ? impactOf(savings, null) : 0),
+    items,
+  };
+}
+
 /** Turn a Lighthouse result into a vitalsfix report: score, metrics and failing checks, biggest impact first. */
 export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "mobile"): Report {
   const findings: Finding[] = [];
@@ -667,6 +694,10 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
     if (ref.id === "cache-insight") {
       findings.push({ check: ref.id, recipe: "caching", problem: known.problem, detail: REPEAT_VISITS, savings: {}, impact: 120, items });
+      continue;
+    }
+    if (ref.id === "document-latency-insight" && onlyRedirects(audit.details)) {
+      findings.push(redirectFinding(items, savings, pageUrl));
       continue;
     }
     findings.push({

@@ -61,6 +61,8 @@ speed-up you didn't measure.
   first. Fix the blocking fonts and any layout shift together with it, then compare: CLS can go up when hidden
   movement becomes visible (on HTML5 UP's Dimension 0.19 to 0.77, then 0.002 with the shift and fonts fixed). That is
   the shift showing, not a reason to undo; find what moves.
+- **"The page's address redirects to another one first"**: change the site's own links to the final address, but check
+  the redirect exists on the real host too (`npx serve` adds its own for `.html` addresses).
 - **Caching** never changes the score, because Lighthouse measures a first visit. Set the headers once where the site is
   hosted, and don't expect `compare` to show it.
 - **Icon fonts** (`icon-font`): cut the fonts and the icon CSS to the icons the *built* pages use (fonts recipe step

@@ -11,6 +11,10 @@ or text compression. **Measure a production build:** dev servers are always slow
 on a dev server means nothing.
 
 ## Fix redirects
+When a redirect is the only thing that failed, the audit says "The page's address redirects to another one first" and
+gives the final address. Each redirect is at least one more round trip, about 150 ms on slow 4G, even when the local
+server answers in 1 ms. (`npx serve` sends `/about.html` on to `/about`: on your own host that may not happen, so check
+there before changing links.)
 - Link to the final URL. Common chains: `http://` -> `https://`, `example.com` -> `www.example.com`, missing or extra
   trailing slash, `/` -> `/en/`. Each hop is a full round trip.
 - Put the canonical URL in links, sitemaps and the place the audit started from.

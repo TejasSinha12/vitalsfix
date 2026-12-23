@@ -629,6 +629,14 @@ function blockingImpact(check: string, items: FindingItem[], savings: Record<str
   return impactOf({ ...savings, FCP: costliest }, score);
 }
 
+/**
+ * What the caching finding says instead of Lighthouse's savings. Those are for a visitor who comes back; a Lighthouse
+ * run is always a first visit, so caching can't move the score or any metric in the report. On HTML5 UP's Forty the
+ * check claimed 2.6 s of LCP and was ranked 1st; with a year of caching on every file, 5 runs gave the same 84 and
+ * LCP 4.4 s as without.
+ */
+export const REPEAT_VISITS = "helps people who come back, doesn't change this score";
+
 /** Turn a Lighthouse result into a vitalsfix report: score, metrics and failing checks, biggest impact first. */
 export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "mobile"): Report {
   const findings: Finding[] = [];
@@ -657,6 +665,10 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     if (ref.id === "network-dependency-tree-insight") markRuntimeFetches(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
+    if (ref.id === "cache-insight") {
+      findings.push({ check: ref.id, recipe: "caching", problem: known.problem, detail: REPEAT_VISITS, savings: {}, impact: 120, items });
+      continue;
+    }
     findings.push({
       check: ref.id,
       recipe: fontShift ? "fonts" : known?.recipe ?? null,

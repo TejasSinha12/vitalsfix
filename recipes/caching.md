@@ -2,6 +2,10 @@
 
 **Fixes:** `cache-insight` (files sent with no or short cache times, so repeat visits download them again).
 
+This helps people who come back. It **doesn't change the Lighthouse score**, since Lighthouse always measures a first
+visit: with a year of caching on every file, HTML5 UP's Forty scored the same 84 with the same LCP. So the audit lists
+it low. Still do it, once per site.
+
 ## Fix
 Static files with a hash in their name (`app.3f9a1c.js`, `/_next/static/...`, `/assets/index-Bx81.css`) never change,
 so cache them for a year:

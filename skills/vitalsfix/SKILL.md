@@ -61,6 +61,8 @@ speed-up you didn't measure.
   first. Fix the blocking fonts and any layout shift together with it, then compare: CLS can go up when hidden
   movement becomes visible (on HTML5 UP's Dimension 0.19 to 0.77, then 0.002 with the shift and fonts fixed). That is
   the shift showing, not a reason to undo; find what moves.
+- **Caching** never changes the score, because Lighthouse measures a first visit. Set the headers once where the site is
+  hosted, and don't expect `compare` to show it.
 - **Icon fonts** (`icon-font`): cut the fonts and the icon CSS to the icons the *built* pages use (fonts recipe step
   6), keeping file names. Build the icon list from the build folder, not the templates, so icons from content and
   config are in it. After, open a page of each kind and check every icon still draws (a missing one is an empty box),

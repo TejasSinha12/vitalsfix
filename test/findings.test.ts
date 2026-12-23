@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -460,6 +460,11 @@ describe("checks the slow site doesn't have", () => {
     }, { FCP: 1100, LCP: 1100 }));
     expect(report.findings[0].recipe).toBe("server");
     expect(report.findings[0].items.map((i) => i.note)).toEqual(["Server responds quickly (observed 1240 ms)", "Applies text compression"]);
+  });
+
+  it("ranks caching by what it is: nothing on a first visit, which is all Lighthouse measures", () => {
+    const report = toReport(withAudit("cache-insight", { type: "table", items: [{ url: "http://127.0.0.1/banner.jpg", wastedBytes: 196_356 }] }, { LCP: 2600 }));
+    expect(report.findings[0]).toMatchObject({ detail: REPEAT_VISITS, savings: {}, impact: 120 });
   });
 
   it("names each third party with its size and main-thread time", () => {

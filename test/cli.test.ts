@@ -18,6 +18,18 @@ function run(args: string[], cwd: string): { out: string; code: number } {
   }
 }
 
+describe("starting up", () => {
+  it("doesn't load Lighthouse for commands that measure nothing", () => {
+    // a loader hook that prints every module the command imports
+    const hook = "export async function load(url, ctx, next) { process._rawDebug(url); return next(url, ctx); }";
+    const register = `import { register } from "node:module"; register("data:text/javascript,${encodeURIComponent(hook)}");`;
+    const { stderr, status } = spawnSync("node", ["--import", `data:text/javascript,${encodeURIComponent(register)}`, CLI, "recipe", "images"], { encoding: "utf8" });
+    expect(status).toBe(0);
+    expect(stderr).toContain("/dist/lighthouse.js");
+    expect(stderr).not.toContain("/node_modules/lighthouse/");
+  });
+});
+
 const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 const report = (score: number, lcp: number): Report => ({ url: "http://x/", measuredAt: "", device: "mobile", lighthouseVersion: "13", score, metrics: { lcp }, findings: [] });

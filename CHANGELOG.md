@@ -18,6 +18,7 @@ What changed in each version of vitalsfix. Newest first.
 - `hidden-until-load` finds a solid layer (`::before` or `::after`) over the first screen that goes away after `load`.
 - A redirect on a quick server is called a redirect, with the final address to link to, not "The server is slow to send
   the page (Est savings of 0 ms)". After a redirect, the page itself is no longer listed in its own request chain.
+- `recipe`, `compare`, `init` and `help` start much sooner (0.21 s to 0.03 s for `recipe` on an M-series Mac): Lighthouse is loaded only when a page is measured.
 - Twentieth real example: [HTML5 UP Forty](examples/html5up-forty.md) (plain HTML, jQuery). Five fixes, each measured
   twice: score 84 to 100, first paint 1.6 s to 0.9 s, LCP 4.4 s to 1.8 s, 639 KB to 109 KB.
 

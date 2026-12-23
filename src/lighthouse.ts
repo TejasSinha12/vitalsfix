@@ -1,6 +1,4 @@
 import * as chromeLauncher from "chrome-launcher";
-import lighthouse from "lighthouse";
-import desktopConfig from "lighthouse/core/config/desktop-config.js";
 
 /** The parts of a Lighthouse result vitalsfix reads. */
 export interface LighthouseAudit {
@@ -66,6 +64,12 @@ export const RETRY_CODES = new Set(["NO_FCP"]);
 
 /** Measure one page with Lighthouse in headless Chrome. Only the performance category is run. */
 export async function measure(url: string, options: RunOptions = {}): Promise<LighthouseResult> {
+  // loaded here, not at the top: `recipe`, `compare` and `init` never measure, and loading Lighthouse takes far longer
+  // than all of their own work
+  const [{ default: lighthouse }, { default: desktopConfig }] = await Promise.all([
+    import("lighthouse"),
+    import("lighthouse/core/config/desktop-config.js"),
+  ]);
   const chrome = await launchChrome();
   try {
     const result = await lighthouse(

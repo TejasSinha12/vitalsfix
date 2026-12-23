@@ -47,6 +47,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Hugo theme Stack](examples/hugo-theme-stack.md) (Hugo) | Posts 97-98 → 100, gallery post LCP 2.5 s → 1.43 s, CLS → 0; Lato on the site without its Windows-only hinting, 18 KB less per page |
 | [Fuwari](examples/fuwari.md) (Astro) | Already 100 on most pages; a post with a GitHub card from LCP 3.2-3.9 s in some runs to 1.5 s in all, then first paint 1.5 s → 1.1 s with the CSS in the HTML |
 | [HTML5 UP Dimension](examples/html5up-dimension.md) (plain HTML, jQuery) | Score 81-84 → 100, LCP 2.9-3.2 s → 0.9 s, CLS 0.19 → 0.002, 246 KB → 163 KB; the page no longer hides itself until everything has loaded (its opening animation goes too) |
+| [HTML5 UP Forty](examples/html5up-forty.md) (plain HTML, jQuery) | Score 84 → 100, first paint 1.6 s → 0.9 s, LCP 4.4 s → 1.8 s, 639 KB → 109 KB; the 192 KB picture behind the first screen was a CSS background, which Lighthouse's image check skips (placeholder pictures, real photos shrink less) |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -104,6 +105,11 @@ show, all found on real sites first:
   after a script hid div#main". One attribute in the HTML took CLS from 0.75-0.82 to 0.105.
 - **A page that hides itself until everything has loaded.** Some templates make their first screen transparent and show
   it after the `load` event. Lighthouse only shows a late largest element; vitalsfix names the class and what it hides.
+- **A heavy CSS background behind the first screen.** Lighthouse's image check skips CSS backgrounds. vitalsfix reads the
+  picture and compares it with the box it fills: on [HTML5 UP's Forty](examples/html5up-forty.md) a 192 KB JPEG with
+  2.3 times the pixels a phone can show. A small one alone took the page from 84 to 92.
+- **Which savings are for a second visit.** Lighthouse promised 2.6 s of LCP for caching on that page; with a year of
+  caching the score and LCP stayed the same, because it always measures a first visit. vitalsfix says so and ranks it low.
 - **Runs that disagree.** With `--runs 3` or more it warns when the runs differ a lot, and `compare` says a change that
   size can be noise. Five runs of one [SvelteKit blog post](examples/sveltekit-blog-starter.md) gave a first paint of
   753 ms in some and 1.4 s in others.

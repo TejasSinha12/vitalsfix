@@ -4,6 +4,23 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `lcp-background`: when the largest element is a CSS background, the audit reads the picture and says when
+  it has more than 1.5 times the pixels its box can show, or is still a JPEG, PNG or GIF. Lighthouse's image check skips
+  CSS backgrounds. It also lists a picture that was downloaded and never shown because a script put another one in its
+  place. Images recipe: a new part on CSS backgrounds.
+- Caching is ranked near the end and says "helps people who come back, doesn't change this score". Lighthouse's savings
+  for it are about a second visit: on Forty it claimed 2.6 s and was ranked 1st, and a year of caching changed nothing.
+- `compare` no longer says "Undo the last change" when a page shows much sooner (at least 20% and 300 ms) but jumps
+  more: the change probably uncovered a jump. It says to fix the jump first. The exit code is still 1 for a lower score.
+- The script behind a layout shift is also found when it runs right at the first paint. When the extra load explains
+  nothing, a second one holds the script files back until the page has painted. On HTML5 UP's Dimension as downloaded:
+  named in 4 of 4 loads, 0 of 4 before. It adds one more load to such an audit.
+- `hidden-until-load` finds a solid layer (`::before` or `::after`) over the first screen that goes away after `load`.
+- A redirect on a quick server is called a redirect, with the final address to link to, not "The server is slow to send
+  the page (Est savings of 0 ms)". After a redirect, the page itself is no longer listed in its own request chain.
+- Twentieth real example: [HTML5 UP Forty](examples/html5up-forty.md) (plain HTML, jQuery). Five fixes, each measured
+  twice: score 84 to 100, first paint 1.6 s to 0.9 s, LCP 4.4 s to 1.8 s, 639 KB to 109 KB.
+
 - New check `hidden-until-load`: a script takes a class off the page after the `load` event, and until then the CSS
   hides content with it (`is-preload` in HTML5 UP's templates). It says what is hidden and whether the largest element
   is in it. render-blocking recipe: how to remove it, and what to measure after.

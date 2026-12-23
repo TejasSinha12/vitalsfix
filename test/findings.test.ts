@@ -112,6 +112,17 @@ describe("checks the slow site doesn't have", () => {
     expect(report.findings[0].items).toEqual([{ url: final, note: REDIRECT_NOTE }]);
   });
 
+  // HTML5 UP's Forty with `npx serve`, which sends /landing.html on to /landing
+  it("doesn't count the page itself as a file in the chain after a redirect", () => {
+    const css = "http://127.0.0.1:9000/assets/css/main.css";
+    const fonts = "https://fonts.googleapis.com/css?family=Source+Sans+Pro";
+    const page = { url: "http://127.0.0.1:9000/landing", isLongest: true, navStartToEndTime: 300, children: {
+      a: { url: css, isLongest: true, navStartToEndTime: 200, children: { a: { url: fonts, isLongest: true, navStartToEndTime: 300, children: {} } } },
+    } };
+    const result = { ...chainAudit({ a: page }), finalDisplayedUrl: "http://127.0.0.1:9000/landing#one" };
+    expect(toReport(result).findings[0].items).toEqual([{ url: css }, { url: fonts }]);
+  });
+
   // Hugo Stack 4.0.4's post page: an inline module script imports /ts/gallery.js, and Lighthouse gave no LCP savings
   it("puts a chain of one script the page links itself last", () => {
     const report = toReport(chainAudit({

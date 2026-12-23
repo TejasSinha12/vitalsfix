@@ -632,6 +632,7 @@ function blockingImpact(check: string, items: FindingItem[], savings: Record<str
 /** Turn a Lighthouse result into a vitalsfix report: score, metrics and failing checks, biggest impact first. */
 export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "mobile"): Report {
   const findings: Finding[] = [];
+  const pageUrl = (lhr.finalDisplayedUrl || lhr.requestedUrl || "").replace(/#.*$/, "");
   for (const ref of lhr.categories.performance.auditRefs) {
     if (ref.group === "metrics" || ref.group === "hidden") continue;
     const audit = lhr.audits[ref.id];
@@ -642,7 +643,9 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       if (audit.scoreDisplayMode === "informative" || audit.scoreDisplayMode === "notApplicable") continue;
     }
     const known = CHECKS[ref.id];
-    const items = itemsOf(audit.details);
+    let items = itemsOf(audit.details);
+    // after a redirect the page itself is the chain's first step, not a file that waits on another
+    if (ref.id === "network-dependency-tree-insight") items = items.filter((i) => i.url !== pageUrl);
     // the only chain was a web app manifest (see isManifest): nothing waits on anything that matters
     if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));

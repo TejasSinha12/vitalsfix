@@ -1,5 +1,5 @@
 import { screenOf, withPage } from "./browser.js";
-import type { Finding, FindingItem } from "./findings.js";
+import { DOWNLOAD_SPEED, type Finding, type FindingItem } from "./findings.js";
 import type { PageRequest } from "./prefetch.js";
 
 /**
@@ -32,9 +32,6 @@ export function needsPictureCheck(requests: PageRequest[], lcpUrl?: string): boo
   return others.reduce((sum, r) => sum + (r.transferSize ?? 0), 0) >= WORTH_IT;
 }
 
-/** Lighthouse's simulated connections, in bits per millisecond: slow 4G for a phone, a wired one for a desktop. */
-const SPEED = { mobile: 1638.4, desktop: 10_240 };
-
 /** A finding for pictures whose every use is below the first screen and that nothing loads late. */
 export function offscreenFinding(pictures: Picture[], requests: PageRequest[], device: "mobile" | "desktop"): Finding | undefined {
   const fold = screenOf({ desktop: device === "desktop" }).height;
@@ -59,7 +56,7 @@ export function offscreenFinding(pictures: Picture[], requests: PageRequest[], d
     total += bytes;
     // half of the time a Medium picture takes was won back on Grayscale (358 KB, 0.9 s); a Low one, as Chrome gives
     // CSS backgrounds, waits its turn and mostly costs the visitor's data
-    impact += ((bytes * 8) / SPEED[device]) * (request?.priority === "Medium" || request?.priority === "High" ? 0.5 : 0.1);
+    impact += ((bytes * 8) / DOWNLOAD_SPEED[device]) * (request?.priority === "Medium" || request?.priority === "High" ? 0.5 : 0.1);
   }
   if (total < WORTH_IT) return undefined;
   items.sort((a, b) => b.bytes! - a.bytes!);

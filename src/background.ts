@@ -1,4 +1,4 @@
-import type { Finding, FindingItem, LcpBreakdown } from "./findings.js";
+import { DOWNLOAD_SPEED, type Finding, type FindingItem, type LcpBreakdown } from "./findings.js";
 import { CHROME_UA } from "./fontnames.js";
 import { pathMatches } from "./hiddenload.js";
 import type { PageRequest } from "./prefetch.js";
@@ -113,9 +113,6 @@ export function lcpBackground(lcp: LcpBreakdown | undefined, css: string, reques
   return { request, ...(inline && fromCss && inline.url !== fromCss.url ? { replaced: fromCss } : {}) };
 }
 
-/** Lighthouse's simulated connections, in bits per millisecond: slow 4G for a phone, a wired one for a desktop. */
-const SPEED = { mobile: 1638.4, desktop: 10_240 };
-
 /** Below this a picture is small enough, whatever its format. */
 const SMALL = 30 * 1024;
 
@@ -156,7 +153,7 @@ export function backgroundFinding(found: LcpBackground | undefined, info: ImageI
     problem: "The picture behind the first screen is a CSS background, and heavier than it needs to be",
     savings: {},
     // only for the order: the time the bytes that can go take on the simulated connection
-    impact: Math.round((saved * 8) / SPEED[device]),
+    impact: Math.round((saved * 8) / DOWNLOAD_SPEED[device]),
     items,
   };
 }

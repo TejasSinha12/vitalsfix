@@ -277,6 +277,9 @@ const METRIC_IDS: Record<keyof Metrics, string> = {
   weight: "total-byte-weight",
 };
 
+/** Lighthouse's simulated connections, in bits per millisecond: slow 4G for a phone, a wired one for a desktop. */
+export const DOWNLOAD_SPEED = { mobile: 1638.4, desktop: 10_240 };
+
 /** How much each metric's savings count when ordering findings (LCP weighs most in the Lighthouse score). */
 const WEIGHT: Record<string, number> = { LCP: 1, FCP: 0.4, TBT: 0.6, INP: 0.6, CLS: 4000 };
 
@@ -639,6 +642,23 @@ function blockingImpact(check: string, items: FindingItem[], savings: Record<str
   return impactOf({ ...savings, FCP: costliest }, score);
 }
 
+/** Waste below this moves a finding with no estimated savings down the list, the less the further. */
+const LITTLE_WASTE = 20 * 1024;
+
+/**
+ * Rank a check that Lighthouse gives wasted bytes but no time by how many bytes they are. All of them used to count the
+ * same: on Start Bootstrap's Grayscale, 6 KB of spaces in the CSS stood level with 622 KB of pictures that were too big.
+ */
+function wasteImpact(items: FindingItem[], savings: Record<string, number>, score: number | null, device: "mobile" | "desktop"): number | undefined {
+  if (Object.keys(savings).length || !items.length || !items.every((i) => i.wastedBytes !== undefined)) return undefined;
+  const wasted = items.reduce((sum, i) => sum + i.wastedBytes!, 0);
+  const usual = impactOf({}, score);
+  if (wasted < LITTLE_WASTE) return Math.round((usual * wasted) / LITTLE_WASTE);
+  // a tenth of the time they take to download, as for low-priority pictures (offscreen.ts), and no more than a check
+  // with a real estimate of one second
+  return Math.max(usual, Math.min(1000, Math.round((wasted * 8) / DOWNLOAD_SPEED[device] / 10)));
+}
+
 /**
  * What the caching finding says instead of Lighthouse's savings. Those are for a visitor who comes back; a Lighthouse
  * run is always a first visit, so caching can't move the score or any metric in the report. On HTML5 UP's Forty the
@@ -716,7 +736,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
       savings,
-      impact: cheap || lone ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

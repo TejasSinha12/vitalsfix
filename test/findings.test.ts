@@ -340,6 +340,20 @@ describe("checks the slow site doesn't have", () => {
     expect(impact({}, [{ url: "http://127.0.0.1/a.css" }])).toBe(400);
   });
 
+  it("ranks checks that only know wasted bytes by how many they are", () => {
+    // Start Bootstrap's Grayscale: 6 KB of unminified CSS and 622 KB of oversized pictures, both without a time
+    const impact = (id: string, wasted: number[], savings: Record<string, number> = {}, device: "mobile" | "desktop" = "mobile") =>
+      toReport(withAudit(id, { type: "table", items: wasted.map((wastedBytes, i) => ({ url: `http://127.0.0.1/${i}`, wastedBytes })) }, savings), device).findings[0].impact;
+    expect(impact("unminified-css", [5_947])).toBe(116);
+    // between the two, the check's own score decides as before (score 0 here)
+    expect(impact("image-delivery-insight", [60_000])).toBe(400);
+    expect(impact("image-delivery-insight", [900_000, 216_839])).toBe(545);
+    expect(impact("image-delivery-insight", [900_000, 216_839], {}, "desktop")).toBe(400);
+    expect(impact("image-delivery-insight", [9_000_000])).toBe(1000);
+    // Lighthouse's own estimate wins
+    expect(impact("unminified-css", [5_947], { FCP: 150, LCP: 150 })).toBe(210);
+  });
+
   it("lists blocking files by the time they cost, before keeping the first 10", () => {
     // 12 files in page order: small ones first, the costly one last, where the cut to 10 used to drop it
     const files = Array.from({ length: 12 }, (_, i) => ({ url: `http://127.0.0.1/f${i}.css`, wastedMs: 50 + i * 10 }));

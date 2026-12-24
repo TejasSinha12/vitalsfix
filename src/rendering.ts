@@ -6,7 +6,7 @@ import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js"
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground } from "./background.js";
-import { findPictures, needsPictureCheck, offscreenFinding } from "./offscreen.js";
+import { findPictures, lazyAhead, needsPictureCheck, offscreenFinding } from "./offscreen.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { addShiftCauses, findShiftCauses, needsTrace } from "./shifts.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
@@ -191,7 +191,10 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   }
   if (!dev && needsPictureCheck(requests, background?.request.url)) {
     try {
-      found.push(offscreenFinding(await findPictures(url, options), requests, report.device));
+      const pictures = await findPictures(url, options);
+      found.push(offscreenFinding(pictures, requests, report.device));
+      const ahead = lazyAhead(pictures, requests, report.device);
+      if (ahead) report.lazyAhead = ahead;
     } catch {
       // the extra load failed, as above
     }

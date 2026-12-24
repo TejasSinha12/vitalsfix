@@ -1,7 +1,7 @@
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, type Comparison, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
-import { formatBytes, formatMs, isNoise, uncoveredText, unsteadyLines } from "./report.js";
+import { formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
  * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
@@ -47,6 +47,8 @@ export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   if (report.devServer) lines.push(`⚠️ Measured on a ${report.devServer}: these numbers don't count. Measure a production build.`, "");
   lines.push(`| ${METRICS.map(([, l]) => l).join(" | ")} |`, `|${METRICS.map(() => "---").join("|")}|`);
   lines.push(`| ${METRICS.map(([k]) => value(k, report.metrics[k])).join(" | ")} |`, "");
+  const ahead = lazyAheadText(report.lazyAhead);
+  if (ahead) lines.push(ahead, "");
   const unsteady = unsteadyLines(report);
   if (unsteady.length) lines.push(`⚠️ ${unsteady.map((l) => l.trim()).join(" ")}`, "");
   lines.push(...budgetLines(misses));
@@ -106,6 +108,8 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
     lines.push(`| ${label} | ${value(m.metric, m.before)} | ${value(m.metric, m.after)} | ${changeCell(m.metric, m.change, m.before)} |`);
   }
   lines.push("");
+  const ahead = lazyAheadText(c.lazyAhead);
+  if (ahead) lines.push(ahead, "");
   if (c.fixed.length) lines.push("**Fixed:**", "", ...c.fixed.map((id) => `- ${problem(id)}`), "");
   if (c.added.length) lines.push("**New problems:**", "", ...c.added.map((id) => `- ${problem(id)}`), "");
   const uncovered = uncoveredText(c);

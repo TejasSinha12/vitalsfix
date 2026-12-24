@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type Report } from "./findings.js";
+import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report } from "./findings.js";
 import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -146,6 +146,13 @@ function rangeText([min, max]: [number, number]) {
   return max - min < 100 ? formatMs(min) : `${formatMs(min)} to ${formatMs(max)}`;
 }
 
+/** What the page weight counts that a visitor on 4G only downloads after scrolling (see lazyAhead in offscreen.ts). */
+export function lazyAheadText(ahead: LazyAhead | undefined): string | undefined {
+  if (!ahead) return undefined;
+  const what = ahead.count > 1 ? `${ahead.count} lazy pictures` : "a lazy picture";
+  return `The page weight counts ${formatBytes(ahead.bytes)} for ${what} far down the page. Lighthouse downloads ${ahead.count > 1 ? "them" : "it"}, a visitor on 4G only after scrolling.`;
+}
+
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
@@ -157,6 +164,8 @@ export function printReport(report: Report) {
   for (const [key, label] of Object.entries(LABELS)) {
     lines.push(`  ${label.padEnd(20)} ${metricText(key, report.metrics[key as keyof typeof report.metrics])}`);
   }
+  const ahead = lazyAheadText(report.lazyAhead);
+  if (ahead) lines.push(dim(`  ${ahead}`));
   for (const line of unsteadyLines(report)) lines.push(yellow(line));
   if (report.lcp) {
     const lcp = report.lcp;
@@ -278,6 +287,8 @@ export function printComparison(c: Comparison) {
     const text = m.change === undefined || isNoise(m.metric, change, m.before) ? dim("same") : (better ? green : red)(changeText(m.metric, change));
     lines.push(`  ${(LABELS[m.metric] ?? m.metric).padEnd(20)} ${metricText(m.metric, m.before).padStart(8)} -> ${metricText(m.metric, m.after).padStart(8)}  ${text}`);
   }
+  const ahead = lazyAheadText(c.lazyAhead);
+  if (ahead) lines.push(dim(`  ${ahead}`));
   if (c.fixed.length) lines.push("", green("Fixed:"), ...c.fixed.map((id) => green(`  - ${problemName(id)}`)));
   if (c.added.length) lines.push("", red("New problems:"), ...c.added.map((id) => red(`  - ${problemName(id)}`)));
   const uncovered = uncoveredText(c);

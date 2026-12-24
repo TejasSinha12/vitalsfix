@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { describe, expect, it } from "vitest";
-import { findPictures, needsPictureCheck, offscreenFinding, type Picture } from "../src/offscreen.js";
+import { compare, type Report } from "../src/findings.js";
+import { comparisonMarkdown, reportMarkdown } from "../src/markdown.js";
+import { findPictures, lazyAhead, needsPictureCheck, offscreenFinding, type Picture } from "../src/offscreen.js";
 import type { PageRequest } from "../src/prefetch.js";
 
 const at = (file: string) => `http://127.0.0.1:5300/assets/img/${file}`;
@@ -44,6 +46,26 @@ describe("offscreenFinding", () => {
 
   it("uses the taller first screen of a desktop", () => {
     expect(offscreenFinding([picture("a.jpg", 900)], [request("a.jpg", 200_000)], "desktop")).toBeUndefined();
+  });
+});
+
+describe("lazyAhead", () => {
+  const late = PICTURES.map((p) => ({ ...p, late: p.top > 0 }));
+  it("counts lazy pictures more than 1,250 px below the screen that Lighthouse downloaded", () => {
+    // the 105 KB one at 2,363 px and the 523 KB one at 2,999 px; the others start less than 1,250 px below 823
+    expect(lazyAhead(late, REQUESTS, "mobile")).toEqual({ count: 2, bytes: 640_896 });
+    expect(lazyAhead(late, REQUESTS, "desktop")).toEqual({ count: 2, bytes: 640_896 });
+    expect(lazyAhead(late, REQUESTS.slice(0, 3), "mobile")).toBeUndefined();
+    expect(lazyAhead(PICTURES, REQUESTS, "mobile")).toBeUndefined();
+  });
+
+  it("is said in the report, and in a comparison only when the fix added it", () => {
+    const before: Report = { url: "http://127.0.0.1/", measuredAt: "", device: "mobile", lighthouseVersion: "13.6.0", score: 64, metrics: { weight: 1_808_323 }, findings: [] };
+    const after = { ...before, lazyAhead: { count: 2, bytes: 640_896 } };
+    const said = "The page weight counts 626 KB for 2 lazy pictures far down the page. Lighthouse downloads them, a visitor on 4G only after scrolling.";
+    expect(reportMarkdown(after)).toContain(said);
+    expect(comparisonMarkdown(compare(before, after))).toContain(said);
+    expect(comparisonMarkdown(compare(after, after))).not.toContain("lazy picture");
   });
 });
 

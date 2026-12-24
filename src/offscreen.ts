@@ -1,5 +1,5 @@
 import { screenOf, withPage } from "./browser.js";
-import { DOWNLOAD_SPEED, type Finding, type FindingItem } from "./findings.js";
+import { DOWNLOAD_SPEED, type Finding, type FindingItem, type LazyAhead } from "./findings.js";
 import type { PageRequest } from "./prefetch.js";
 
 /**
@@ -69,6 +69,26 @@ export function offscreenFinding(pictures: Picture[], requests: PageRequest[], d
     impact: Math.round(impact),
     items: items.slice(0, 10),
   };
+}
+
+/**
+ * How far below the screen Chrome starts to download a loading="lazy" picture on a 4G connection. Lighthouse's Chrome
+ * doesn't know its connection yet and takes 3,000 px (measured on a page with a picture every 100 px: the last one
+ * downloaded was 1,177 px below a phone's screen in Chrome and 2,977 px in Lighthouse).
+ */
+export const LAZY_MARGIN = 1250;
+
+/**
+ * The lazy pictures Lighthouse downloaded although a visitor on 4G wouldn't before scrolling. On Grayscale, loading a
+ * 523 KB picture 2,176 px down the page late left the measured page weight at 1.7 MB, as if the change did nothing.
+ */
+export function lazyAhead(pictures: Picture[], requests: PageRequest[], device: "mobile" | "desktop"): LazyAhead | undefined {
+  const from = screenOf({ desktop: device === "desktop" }).height + LAZY_MARGIN;
+  const near = new Set(pictures.filter((p) => !p.late || p.top <= from).map((p) => p.url));
+  const urls = new Set(pictures.map((p) => p.url).filter((url) => !near.has(url)));
+  const loaded = requests.filter((r) => r.resourceType === "Image" && urls.has(r.url));
+  const bytes = loaded.reduce((sum, r) => sum + (r.transferSize ?? 0), 0);
+  return bytes >= SMALL ? { count: new Set(loaded.map((r) => r.url)).size, bytes } : undefined;
 }
 
 /** Runs in the page: every <img> and CSS background that takes room on it. */

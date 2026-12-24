@@ -181,6 +181,8 @@ export interface Report {
   lighthouseVersion: string;
   score: number;
   metrics: Metrics;
+  /** Lazy pictures in the page weight that a visitor on 4G only downloads after scrolling (see offscreen.ts). */
+  lazyAhead?: LazyAhead;
   /** Set when the page came from a development server (e.g. "Vite dev server"): its numbers don't count. */
   devServer?: string;
   /** Where the LCP time goes (left out when Lighthouse found no LCP element). */
@@ -188,6 +190,11 @@ export interface Report {
   /** With several runs: how many, and the lowest and highest first paint and LCP among them. */
   runs?: RunSpread;
   findings: Finding[];
+}
+
+export interface LazyAhead {
+  count: number;
+  bytes: number;
 }
 
 export interface RunSpread {
@@ -776,6 +783,8 @@ export interface Comparison {
    * that was there before, so undoing it is the wrong advice (see uncoveredShift).
    */
   uncoveredShift?: { faster: "fcp" | "lcp" | "speedIndex"; before: number; after: number; clsBefore: number; clsAfter: number };
+  /** Set when the page after the fix has more lazy pictures that only Lighthouse downloads (see Report.lazyAhead). */
+  lazyAhead?: LazyAhead;
   /** Ways the two reports were measured differently, which make the comparison unfair (empty when they match). */
   mismatches: string[];
 }
@@ -857,6 +866,7 @@ export function compare(before: Report, after: Report): Comparison {
     added: [...now].filter((c) => !was.has(c)),
     regressed: after.score < before.score - NOISE,
     ...(uncovered ? { uncoveredShift: uncovered } : {}),
+    ...(after.lazyAhead && after.lazyAhead.bytes > (before.lazyAhead?.bytes ?? 0) ? { lazyAhead: after.lazyAhead } : {}),
     mismatches: mismatchesOf(before, after),
   };
 }

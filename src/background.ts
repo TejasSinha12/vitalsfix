@@ -158,6 +158,22 @@ export function backgroundFinding(found: LcpBackground | undefined, info: ImageI
   };
 }
 
+/** What the late-start finding says about a CSS background, where a preload is the only thing it can ask for. */
+export const BACKGROUND_PRELOAD = "a CSS background: make the picture small first, a preload wins little";
+
+/**
+ * Move "the biggest element starts loading too late" down for a CSS background with no savings estimated. The check
+ * fails for every CSS background without a preload, and a preload wins little: 0 and 0.08 s of LCP in
+ * two rounds of 5 runs on Start Bootstrap's Grayscale, 0.15 s on Agency. Yet it stood 1st on a page that scored 100.
+ */
+export function rankBackgroundStart(findings: Finding[], found: LcpBackground | undefined): void {
+  const late = findings.find((f) => f.check === "lcp-discovery-insight");
+  if (!found || !late || Object.keys(late.savings).length) return;
+  late.impact = Math.min(late.impact, 100);
+  late.detail ??= BACKGROUND_PRELOAD;
+  findings.sort((a, b) => b.impact - a.impact);
+}
+
 /** The first bytes of an image: enough for its format and size, even after a long EXIF block. */
 export async function downloadImageInfo(url: string, timeoutMs = 10_000): Promise<ImageInfo | undefined> {
   try {

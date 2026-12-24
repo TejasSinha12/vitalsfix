@@ -11,6 +11,8 @@ What changed in each version of vitalsfix. Newest first.
 - The audit and `compare` say how much of the page weight is lazy pictures far down the page. Lighthouse's Chrome
   downloads a `loading="lazy"` picture from 3,000 px away, Chrome on 4G from 1,250 px. On Grayscale the weight stayed at
   1.7 MB after 626 KB of pictures were made lazy, as if the fix did nothing.
+- "The biggest element on screen starts loading too late" moves down when that element is a CSS background and
+  Lighthouse estimates no savings. Only a preload can satisfy it there, and that won 0 to 0.15 s on Grayscale and Agency.
 - Checks with wasted bytes but no estimated time are ranked by how many bytes they waste. On Grayscale, 6 KB of
   unminified CSS was level with 622 KB of pictures that are too big.
 - New check `lcp-background`: when the largest element is a CSS background, the audit reads the picture and says when

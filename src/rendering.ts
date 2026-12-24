@@ -5,7 +5,7 @@ import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
-import { backgroundFinding, downloadImageInfo, lcpBackground } from "./background.js";
+import { backgroundFinding, downloadImageInfo, lcpBackground, rankBackgroundStart } from "./background.js";
 import { findPictures, lazyAhead, needsPictureCheck, offscreenFinding } from "./offscreen.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { addShiftCauses, findShiftCauses, needsTrace } from "./shifts.js";
@@ -159,6 +159,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   markImports(report.findings.find((f) => f.check === "network-dependency-tree-insight")?.items ?? [], imports);
   const fonts = await downloadOwnFonts(requests, url);
   const background = lcpBackground(report.lcp, css, requests);
+  rankBackgroundStart(report.findings, background);
   const found = [
     fontNameFinding(fontNameProblems(css, html)),
     prefetchFinding(prefetchLinks(html, url), requests),

@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { backgroundFinding, cssBackgrounds, imageInfo, lcpBackground } from "../src/background.js";
-import type { LcpBreakdown, Report } from "../src/findings.js";
+import { BACKGROUND_PRELOAD, backgroundFinding, cssBackgrounds, imageInfo, lcpBackground, rankBackgroundStart } from "../src/background.js";
+import type { Finding, LcpBreakdown, Report } from "../src/findings.js";
 import { checkPageHtml } from "../src/rendering.js";
 
 /** A JPEG's first bytes: an EXIF segment of `exif` bytes, then the frame header with the size. */
@@ -108,6 +108,25 @@ describe("backgroundFinding", () => {
     const finding = backgroundFinding({ request: image("a.webp", 5_000), replaced: image("b.jpg") }, { format: "WebP", width: 800, height: 800 }, box, "mobile")!;
     expect(finding.items).toHaveLength(1);
     expect(finding.items[0].note).toContain("never shown");
+  });
+});
+
+describe("rankBackgroundStart", () => {
+  const finding = (check: string, impact: number, savings = {}): Finding => ({ check, recipe: null, problem: "", savings, impact, items: [] });
+  it("puts a missing preload for a CSS background after the fixes that win more", () => {
+    const findings = [finding("lcp-discovery-insight", 400), finding("render-blocking-insight", 181)];
+    rankBackgroundStart(findings, { request: image("a.webp") });
+    expect(findings.map((f) => f.check)).toEqual(["render-blocking-insight", "lcp-discovery-insight"]);
+    expect(findings[1].detail).toBe(BACKGROUND_PRELOAD);
+  });
+
+  it("leaves an <img>, and a check with an estimate, where they are", () => {
+    const img = [finding("lcp-discovery-insight", 400)];
+    rankBackgroundStart(img, undefined);
+    expect(img[0].impact).toBe(400);
+    const estimated = [finding("lcp-discovery-insight", 900, { LCP: 900 })];
+    rankBackgroundStart(estimated, { request: image("a.webp") });
+    expect(estimated[0].impact).toBe(900);
   });
 });
 

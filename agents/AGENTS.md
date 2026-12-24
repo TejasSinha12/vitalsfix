@@ -38,6 +38,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    page shows sooner but jumps more, fix the jump first and compare with the first report again.
    If it says the runs disagreed, the change can be noise: measure before and after again, one right after the
    other, with `--runs 5`.
+   Before the first fix run `npx vitalsfix look <url>`, and after each one `npx vitalsfix look .vitalsfix/look.json <url>`:
+   it says what moved, changed size or is gone. Fix that before you go on, unless the user asked for the change.
    For several pages, give `audit` all of them with `--out .vitalsfix/before` (a folder), fix the problems found
    on several pages first (they're in the shared layout), and `compare` the two folders. To pick pages from the
    build's sitemap use `--sitemap <url>/sitemap.xml --limit 5` (measured on the local server), or list paths in a

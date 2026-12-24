@@ -158,7 +158,21 @@ npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 | `init` | Set up Claude Code, Cursor or Codex in this project |
 | `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--markdown`, `--budget`, `--pages file`, `--sitemap url` |
 | `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Two folders are compared page by page. Exits 1 if it got slower |
+| `look <url>`, then `look <before> <after>` | Did the fix change how the page looks? Compares the place and size of every text and picture on a phone and a desktop. Exits 1 if something moved |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
+
+### Does it still look the same?
+
+A smaller picture can make a page faster and wrong. Note where everything is before you start, and check after each fix:
+
+```bash
+npx vitalsfix look http://localhost:3000        # saved to .vitalsfix/look.json
+# ...fix, rebuild...
+npx vitalsfix look .vitalsfix/look.json http://localhost:3000
+```
+
+It loads the page at a phone's and a desktop's size, scrolls through it, and says what moved, what changed size, what is
+gone and which pictures no longer load. It compares places and sizes, not colors or sharpness.
 
 ### Several pages at once
 

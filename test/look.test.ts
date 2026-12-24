@@ -1,0 +1,72 @@
+import { execFile } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+import { compareLooks, lookLines, looksDifferent, type Look } from "../src/look.js";
+
+type Boxes = Look["screens"][number]["boxes"];
+const page = (boxes: Boxes, height = 4257, broken: string[] = []): Look => ({ url: "http://127.0.0.1:5300/", screens: [{ screen: "desktop", height, boxes, broken }] });
+
+describe("compareLooks", () => {
+  // Start Bootstrap's Grayscale: ipad.png (1650 px wide, no width in the HTML) replaced by an 800 px WebP
+  const before = page({ "#about": [0, 940, 1335, 669], "image ipad": [145, 1347, 1044, 295], '"Shoreline"': [927, 1909, 372, 26] });
+  it("names the picture that is drawn smaller, and what it moved", () => {
+    const after = page({ "#about": [0, 940, 1335, 600], "image ipad": [267, 1347, 800, 226], '"Shoreline"': [927, 1840, 372, 26] }, 4188);
+    expect(lookLines(compareLooks(before, after))).toEqual([
+      "Desktop: looks different, the page is 69 px shorter",
+      "  other size, from the top down: #about 1335x669 -> 1335x600, image ipad 1044x295 -> 800x226",
+      '  moved: "Shoreline" 69 px up',
+    ]);
+  });
+
+  it("allows a pixel of rounding, and a new element that moves nothing", () => {
+    const after = page({ "#about": [0, 940, 1335, 670], "image ipad": [145, 1347, 1044, 296], '"Shoreline"': [927, 1910, 372, 26], "image bg-signup": [0, 3000, 1350, 500] }, 4258);
+    const diffs = compareLooks(before, after);
+    expect(diffs.map(looksDifferent)).toEqual([false]);
+    expect(diffs[0].added).toEqual(["image bg-signup"]);
+  });
+
+  it("knows a picture under another file name, in the same place or in the same order", () => {
+    const { "image ipad": box, ...rest } = before.screens[0].boxes;
+    expect(compareLooks(before, page({ ...rest, "image tablet": box, "image new": [0, 3000, 1350, 500] })).map(looksDifferent)).toEqual([false]);
+    const [smaller] = compareLooks(before, page({ ...rest, "image tablet": [267, 1347, 800, 226] }));
+    expect(smaller).toMatchObject({ gone: [], added: [], resized: [{ name: "image ipad" }] });
+  });
+
+  it("says what is gone and which pictures stopped loading", () => {
+    const { '"Shoreline"': _, ...rest } = before.screens[0].boxes;
+    const lines = lookLines(compareLooks(before, page(rest, 4257, ["image ipad"])));
+    expect(lines.slice(1)).toEqual(["  pictures that don't load: image ipad", '  not found any more: "Shoreline"']);
+  });
+});
+
+describe("vitalsfix look", () => {
+  it("notes a page, then finds the picture that got smaller, with exit code 1", async () => {
+    const svg = (width: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width / 2}"/>`;
+    let fixed = false;
+    const server = createServer((req, res) => {
+      if (req.url?.endsWith(".svg")) return void res.writeHead(200, { "content-type": "image/svg+xml" }).end(svg(req.url.includes("300w") ? 300 : 1200));
+      res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><meta name="viewport" content="width=device-width"><h1>Hello there</h1>
+        <img style="max-width:100%;display:block" loading="lazy" src="/${fixed ? "photo-300w.svg" : "photo.svg"}" alt=""><p>Below the photo</p>`);
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const cwd = mkdtempSync(join(tmpdir(), "vitalsfix-look-"));
+    const cli = (...args: string[]) => promisify(execFile)("node", [new URL("../dist/cli.js", import.meta.url).pathname, "look", ...args], { cwd, encoding: "utf8" });
+    try {
+      const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+      expect((await cli(url)).stdout).toContain("Saved to .vitalsfix/look.json: 3 texts and pictures on a phone, 3 texts and pictures on a desktop.");
+      expect((await cli(".vitalsfix/look.json", url)).stdout).toContain("Phone: every text and picture has the same place and size");
+      fixed = true;
+      const failed = await cli(".vitalsfix/look.json", url).then(() => undefined, (error: { code: number; stdout: string }) => error);
+      expect(failed?.code).toBe(1);
+      expect(failed?.stdout).toContain("image photo 1200x600 -> 300x150");
+      expect(failed?.stdout).toContain('moved: "Below the photo" 450 px up');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  }, 90_000);
+});

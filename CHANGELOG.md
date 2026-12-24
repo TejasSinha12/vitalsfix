@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New command `look`: notes where every text and picture is on a phone and a desktop, and says after a fix what moved,
+  changed size, is gone or no longer loads (exit code 1). On Grayscale a smaller file in place of a big picture was drawn
+  800 px wide on a desktop instead of 1,044, and moved the rest of the page up by 69 px.
 - New check `offscreen-images`: pictures below the first screen that are downloaded before anyone scrolls to them, with
   how far down each one is, also when it is a CSS background (Lighthouse 13 no longer has this audit). On Start
   Bootstrap's Grayscale, loading them late took LCP from 8.8-8.9 s to 7.9-8.0 s. Pages with over 50 KB of pictures are

@@ -10,6 +10,7 @@ import { CHECKS, compare, runSpreadOf, toReport, type Report } from "./findings.
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureRuns, medianRun } from "./lighthouse.js";
+import { compareLooks, lookLines, looksDifferent, takeLook, type Look } from "./look.js";
 import { findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml } from "./rendering.js";
@@ -49,6 +50,11 @@ Usage
                                         Show what changed between two saved reports (exit code 1 if slower).
                                         Two folders from a several-page audit are compared page by page
       --json / --markdown   print JSON or Markdown instead of the summary
+  vitalsfix look <url> [--out <file>]   Note where every text and picture is on a phone and a desktop, before a fix
+                                        (saved to .vitalsfix/look.json unless --out says where)
+  vitalsfix look <before> <after>       Say what moved, changed size or is gone (exit code 1 if anything). Each one is
+                                        a saved look or an address
+      --json           print JSON instead of the summary
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes). Also takes a check
                                         id from the audit's JSON (image-delivery-insight) or a metric (lcp, inp)
       --framework <id> show the fixes for this framework (detected from this folder when left out)
@@ -61,6 +67,7 @@ Examples
   vitalsfix audit http://localhost:3000/ http://localhost:3000/blog/ --runs 3 --out .vitalsfix/before
   vitalsfix audit --sitemap http://localhost:4321/sitemap-index.xml --limit 5
   vitalsfix recipe images
+  vitalsfix look .vitalsfix/look.json http://localhost:3000
   vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 `;
 
@@ -271,6 +278,44 @@ async function compareFolders(before: string, after: string, json?: boolean, mar
   printFoldersSummary(pages, onlyBefore, onlyAfter);
 }
 
+/** One page: save where everything is. Two: compare them, each a saved look or an address to load now. */
+async function look(args: string[]) {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" }, json: { type: "boolean" } } });
+  if (positionals.length < 1 || positionals.length > 2) throw new UsageError("Give a page to note, or two to compare: vitalsfix look .vitalsfix/look.json http://localhost:3000");
+  if (positionals.length === 2 && values.out) throw new UsageError("--out is for noting one page, not for comparing two");
+  const read = async (from: string): Promise<Look> => {
+    if (/\.json$/i.test(from) && !/^https?:/i.test(from)) {
+      try {
+        const saved = JSON.parse(await readFile(from, "utf8")) as Look;
+        if (Array.isArray(saved.screens)) return saved;
+      } catch {
+        // said below
+      }
+      throw new UsageError(`Could not read the look ${from}. Save one with: vitalsfix look <url> --out ${from}`);
+    }
+    const url = address(from);
+    const problem = await pageProblem(url);
+    if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, pickFramework()) : ""));
+    if (!values.json) console.error(`Looking at ${url} (phone and desktop)...`);
+    return takeLook(url);
+  };
+  const before = await read(positionals[0]);
+  if (positionals.length === 1) {
+    const out = values.out ?? join(".vitalsfix", "look.json");
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, JSON.stringify(before, null, 2) + "\n");
+    if (values.json) return console.log(JSON.stringify(before, null, 2));
+    console.log(`Saved to ${out}: ${before.screens.map((s) => `${Object.keys(s.boxes).length} texts and pictures on a ${s.screen}`).join(", ")}.`);
+    console.log(`After the fix: vitalsfix look ${out} ${before.url}`);
+    return;
+  }
+  const diffs = compareLooks(before, await read(positionals[1]));
+  if (diffs.some(looksDifferent)) process.exitCode = 1;
+  if (values.json) return console.log(JSON.stringify(diffs, null, 2));
+  console.log(lookLines(diffs).join("\n"));
+  console.log(dim("Places and sizes only: check colors, and how sharp the pictures are, in the browser."));
+}
+
 async function recipe(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
@@ -330,6 +375,7 @@ async function main() {
   if (command === "init") return initCommand(rest);
   if (command === "audit") return audit(rest);
   if (command === "compare") return compareCommand(rest);
+  if (command === "look") return look(rest);
   if (command === "recipe") return recipe(rest);
   throw new UsageError(`Unknown command "${command}". Run vitalsfix help to see the commands.`);
 }

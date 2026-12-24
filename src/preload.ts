@@ -1,5 +1,5 @@
+import { withPage } from "./browser.js";
 import type { Finding, FindingItem } from "./findings.js";
-import { launchChrome } from "./lighthouse.js";
 import type { PageRequest } from "./prefetch.js";
 
 /** A `<link rel="preload">` tag in the page's HTML. */
@@ -132,27 +132,15 @@ function readFontFaces(): FontFaceUse[] {
  * warns about an unused preload 3 seconds after the page's load event, so this waits 3.5 seconds after it.
  */
 export async function inspectPreloads(url: string, options: { desktop?: boolean } = {}): Promise<PreloadUse> {
-  const { default: puppeteer } = await import("puppeteer-core");
-  const chrome = await launchChrome();
-  try {
-    const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
-    try {
-      const page = await browser.newPage();
-      await page.setViewport(options.desktop ? { width: 1350, height: 940 } : { width: 412, height: 823, deviceScaleFactor: 1.75, isMobile: true });
-      const warnings: string[] = [];
-      page.on("console", (message) => {
-        if (message.type() === "warn") warnings.push(message.text());
-      });
-      await page.goto(url, { waitUntil: "load", timeout: 60_000 });
-      await new Promise((done) => setTimeout(done, 3500));
-      const faces = await page.evaluate(readFontFaces);
-      return { faces, warnings };
-    } finally {
-      await browser.disconnect();
-    }
-  } finally {
-    await chrome.kill();
-  }
+  return withPage(options, async (page) => {
+    const warnings: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "warn") warnings.push(message.text());
+    });
+    await page.goto(url, { waitUntil: "load", timeout: 60_000 });
+    await new Promise((done) => setTimeout(done, 3500));
+    return { faces: await page.evaluate(readFontFaces), warnings };
+  });
 }
 
 const REASONS: Record<UnusedPreload["reason"], string> = {

@@ -6,6 +6,7 @@ import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js"
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground } from "./background.js";
+import { findPictures, needsPictureCheck, offscreenFinding } from "./offscreen.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { addShiftCauses, findShiftCauses, needsTrace } from "./shifts.js";
 import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } from "./preload.js";
@@ -145,7 +146,8 @@ export function devServerOf(html: string, server?: string): string | undefined {
  * prefetch links were downloaded while the page loaded (see prefetchFinding; needs the measured requests).
  * The page is loaded once more in Chrome when it jumps for a reason Lighthouse can't see, to find what scripts
  * changed right before it moved (see needsTrace), and when the HTML preloads files, to see which preloads it used
- * (see unusedPreloads).
+ * (see unusedPreloads). A page with heavy pictures is also loaded once more to see which of them are below the first
+ * screen (see offscreenFinding).
  */
 export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: { desktop?: boolean } = {}): Promise<void> {
   const page = await fetchPage(url);
@@ -185,6 +187,13 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
       found.push(unusedPreloadFinding(unusedPreloads(preloads, await inspectPreloads(url, options)), requests));
     } catch {
       // the extra load failed (Chrome didn't start, the page timed out): the audit still has everything else
+    }
+  }
+  if (!dev && needsPictureCheck(requests, background?.request.url)) {
+    try {
+      found.push(offscreenFinding(await findPictures(url, options), requests, report.device));
+    } catch {
+      // the extra load failed, as above
     }
   }
   for (const finding of found) {

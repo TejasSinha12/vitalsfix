@@ -1,6 +1,6 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
+import { withPage } from "./browser.js";
 import type { Report } from "./findings.js";
-import { launchChrome } from "./lighthouse.js";
 
 /**
  * What moved the page, for layout shifts Lighthouse can't explain. It names images without a size, web fonts and
@@ -218,29 +218,18 @@ export async function findShiftCauses(url: string, options: { desktop?: boolean 
  * With `holdScripts`, script files wait until the page has painted (see holdScripts).
  */
 export async function traceShifts(url: string, options: { desktop?: boolean; holdScripts?: boolean } = {}): Promise<ShiftTrace> {
-  const { default: puppeteer } = await import("puppeteer-core");
-  const chrome = await launchChrome();
-  try {
-    const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
-    try {
-      const page = await browser.newPage();
-      await page.setViewport(options.desktop ? { width: 1350, height: 940 } : { width: 412, height: 823, deviceScaleFactor: 1.75, isMobile: true });
-      // Lighthouse's own numbers for a connection slowed in Chrome: slow 4G for a phone, a fast wired one for a desktop.
-      // With its simulated 4G (150 ms) the scripts sometimes beat the first paint and nothing visible moved: 1 of 4
-      // loads of Dimension missed the shift, against 0 of 4 with these
-      const [latency, kbps] = options.desktop ? [40, 10_240] : [562.5, 1474.56];
-      await page.emulateNetworkConditions({ offline: false, latency, download: (kbps * 1024) / 8, upload: (kbps * 1024) / 8 });
-      await page.evaluateOnNewDocument(record);
-      if (options.holdScripts) await holdScripts(page);
-      page.once("domcontentloaded", () => void page.emulateNetworkConditions(null).catch(() => undefined));
-      // a page still loading after 15 seconds has shown its shifts by then
-      await page.goto(url, { waitUntil: "load", timeout: 15_000 }).catch(() => undefined);
-      await new Promise((done) => setTimeout(done, 1500));
-      return await page.evaluate(() => (window as unknown as { __vitalsfix: ShiftTrace }).__vitalsfix);
-    } finally {
-      await browser.disconnect();
-    }
-  } finally {
-    await chrome.kill();
-  }
+  return withPage(options, async (page) => {
+    // Lighthouse's own numbers for a connection slowed in Chrome: slow 4G for a phone, a fast wired one for a desktop.
+    // With its simulated 4G (150 ms) the scripts sometimes beat the first paint and nothing visible moved: 1 of 4
+    // loads of Dimension missed the shift, against 0 of 4 with these
+    const [latency, kbps] = options.desktop ? [40, 10_240] : [562.5, 1474.56];
+    await page.emulateNetworkConditions({ offline: false, latency, download: (kbps * 1024) / 8, upload: (kbps * 1024) / 8 });
+    await page.evaluateOnNewDocument(record);
+    if (options.holdScripts) await holdScripts(page);
+    page.once("domcontentloaded", () => void page.emulateNetworkConditions(null).catch(() => undefined));
+    // a page still loading after 15 seconds has shown its shifts by then
+    await page.goto(url, { waitUntil: "load", timeout: 15_000 }).catch(() => undefined);
+    await new Promise((done) => setTimeout(done, 1500));
+    return page.evaluate(() => (window as unknown as { __vitalsfix: ShiftTrace }).__vitalsfix);
+  });
 }

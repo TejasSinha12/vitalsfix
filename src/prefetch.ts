@@ -8,6 +8,8 @@ export interface PageRequest {
   transferSize?: number;
   /** e.g. "font/ttf" */
   mimeType?: string;
+  /** Chrome's priority for it, e.g. "Medium" */
+  priority?: string;
 }
 
 /** Every request in a Lighthouse result. */

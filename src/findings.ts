@@ -57,6 +57,8 @@ export const CHECKS: Record<string, Check> = {
   "hidden-until-load": { recipe: "render-blocking", problem: "The page stays hidden until everything on it has loaded" },
   // vitalsfix's own check, from the page's CSS and the image file (background.ts): Lighthouse skips CSS backgrounds
   "lcp-background": { recipe: "images", problem: "The picture behind the first screen is a CSS background, and heavier than it needs to be" },
+  // vitalsfix's own check, from a second load of the page in Chrome (offscreen.ts): Lighthouse 13 dropped its own
+  "offscreen-images": { recipe: "images", problem: "Pictures below the first screen are downloaded before anyone scrolls to them" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },
 };
 

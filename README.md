@@ -105,6 +105,8 @@ show, all found on real sites first:
   after a script hid div#main". One attribute in the HTML took CLS from 0.75-0.82 to 0.105.
 - **A page that hides itself until everything has loaded.** Some templates make their first screen transparent and show
   it after the `load` event. Lighthouse only shows a late largest element; vitalsfix names the class and what it hides.
+- **Pictures far down the page that download at once.** Lighthouse 13 dropped its check for them. vitalsfix lists each
+  one with its distance from the first screen, CSS backgrounds too, where `loading="lazy"` can't be used.
 - **A heavy CSS background behind the first screen.** Lighthouse's image check skips CSS backgrounds. vitalsfix reads the
   picture and compares it with the box it fills: on [HTML5 UP's Forty](examples/html5up-forty.md) a 192 KB JPEG with
   2.3 times the pixels a phone can show. A small one alone took the page from 84 to 92.

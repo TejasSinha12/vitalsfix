@@ -1,7 +1,8 @@
 # Recipe: images
 
-**Fixes:** `image-delivery-insight` (images bigger than they need to be) and `lcp-background` (vitalsfix's own check: a
-heavy CSS background behind the first screen, which Lighthouse doesn't look at).
+**Fixes:** `image-delivery-insight` (images bigger than they need to be), and two checks of vitalsfix's own for what
+Lighthouse doesn't look at: `lcp-background` (a heavy CSS background behind the first screen) and `offscreen-images`
+(pictures below the first screen that are downloaded before anyone scrolls to them).
 **Usually the biggest win.** Images are most of the bytes on most pages.
 
 ## Find them
@@ -18,6 +19,23 @@ renders it) in the code. Fix the biggest ones first.
 5. **Download one version per visitor.** An `<img>` hidden with CSS (a light and a dark logo, a desktop and a mobile
    hero) is still downloaded. Use `<picture>` with `<source media="(prefers-color-scheme: dark)">` or
    `<source media="(min-width: 800px)">` so the browser fetches only the one it shows.
+
+## Pictures below the first screen
+`offscreen-images` lists each one with its distance from the first screen. Chrome gives the first pictures of a page
+"Medium" priority, wherever they are, so they share the connection with the hero. With `loading="lazy"` they wait.
+- **An `<img>`:** add `loading="lazy"`, and `width` and `height`. Without a size it is 0 px high until it arrives, so
+  everything below it starts out closer to the first screen and is downloaded too.
+- **A CSS background:** `loading="lazy"` does nothing there. Make it an `<img>` that fills the section:
+```html
+<section class="signup"><img class="signup-photo" src="signup.jpg" loading="lazy" alt="">...</section>
+```
+```css
+.signup { position: relative; isolation: isolate; }
+.signup-photo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+```
+- **Page weight may not go down in the audit.** Chrome fetches a lazy picture before it is on screen: from 1,250 px
+  away on 4G, and from 3,000 px in Lighthouse, where it doesn't know the connection yet (measured on a test page with a
+  picture every 100 px). A visitor who doesn't scroll saves more than the report shows.
 
 ## A picture that is a CSS background
 `lcp-background` gives the file, its size in pixels and the box it fills on the measured screen. `srcset` doesn't work

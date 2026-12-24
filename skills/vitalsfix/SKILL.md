@@ -103,6 +103,10 @@ speed-up you didn't measure.
   adding a preload; keep the preload only if a compare shows it helps. A picture "downloaded for the same element and
   never shown" goes away when the HTML has the right one in a `style` attribute. Look at both sizes in the browser
   after: the part of the picture that shows must be the same. On HTML5 UP's Forty this took the page from 84 to 92.
+- **Pictures below the first screen** (`offscreen-images` says how far down): add `loading="lazy"` with `width` and
+  `height`; without a size, pictures further down are downloaded too. A CSS background has to become an `<img>` that
+  fills its section (images recipe has the CSS): look at the section in the browser after. Page weight may stay the
+  same in the audit, because Lighthouse fetches lazy pictures up to 3,000 px away: that is no reason to undo it.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load
   them with `rel="preload" as="style"` and an `onload` that turns them into a stylesheet, plus a `<noscript>` copy,
   then open the lightbox once to check it is still styled. It only shows in the numbers once the other blocking files

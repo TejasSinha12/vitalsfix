@@ -4,6 +4,10 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `offscreen-images`: pictures below the first screen that are downloaded before anyone scrolls to them, with
+  how far down each one is, also when it is a CSS background (Lighthouse 13 no longer has this audit). On Start
+  Bootstrap's Grayscale, loading them late took LCP from 8.8-8.9 s to 7.9-8.0 s. Pages with over 50 KB of pictures are
+  loaded once more for it. Images recipe: a new part on pictures below the first screen.
 - New check `lcp-background`: when the largest element is a CSS background, the audit reads the picture and says when
   it has more than 1.5 times the pixels its box can show, or is still a JPEG, PNG or GIF. Lighthouse's image check skips
   CSS backgrounds. It also lists a picture that was downloaded and never shown because a script put another one in its

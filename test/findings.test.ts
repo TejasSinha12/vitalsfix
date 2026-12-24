@@ -110,6 +110,12 @@ describe("checks the slow site doesn't have", () => {
       b: { url: "http://127.0.0.1:9000/css/styles.css", navStartToEndTime: 34, children: {} },
     }));
     expect(report.findings[0].items).toEqual([{ url: final, note: REDIRECT_NOTE }]);
+    // one round trip for a script nothing waits for: measured, it moved nothing
+    expect(report.findings[0].impact).toBe(100);
+    // with a file that waits on it, it is a chain like any other
+    const css = "https://cdn.startbootstrap.com/forms.css";
+    const longer = toReport(chainAudit({ a: { url: final, isLongest: true, children: { a: { url: final, isLongest: true, children: { b: { url: css, isLongest: true, children: {} } } } } } }));
+    expect(longer.findings[0]).toMatchObject({ impact: 400, items: [{ url: final }, { url: css }] });
   });
 
   // HTML5 UP's Forty with `npx serve`, which sends /landing.html on to /landing

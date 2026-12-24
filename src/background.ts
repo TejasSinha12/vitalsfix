@@ -163,8 +163,9 @@ export const BACKGROUND_PRELOAD = "a CSS background: make the picture small firs
 
 /**
  * Move "the biggest element starts loading too late" down for a CSS background with no savings estimated. The check
- * fails for every CSS background without a preload, and a preload wins little: 0 and 0.08 s of LCP in
- * two rounds of 5 runs on Start Bootstrap's Grayscale, 0.15 s on Agency. Yet it stood 1st on a page that scored 100.
+ * fails for every CSS background without a preload, and a preload wins little: 0.15 s of LCP on Start
+ * Bootstrap's Agency and nothing on Grayscale (1.80 or 1.88 s with and without it, two rounds of 5 runs). Yet it stood
+ * 1st on a page that scored 100.
  */
 export function rankBackgroundStart(findings: Finding[], found: LcpBackground | undefined): void {
   const late = findings.find((f) => f.check === "lcp-discovery-insight");

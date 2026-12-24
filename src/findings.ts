@@ -370,6 +370,15 @@ export function loneFileNote(items: FindingItem[]): string | undefined {
   return undefined;
 }
 
+/**
+ * Whether the longest chain is one script the page links itself, reached through a redirect. Linking the final address
+ * saves the script a round trip, but nothing else waits for it: on Start Bootstrap's Grayscale (sb-forms-latest.js at
+ * the end of the page) it changed neither first paint nor LCP in two rounds of 5 runs, and stood above the unused CSS.
+ */
+export function onlyRedirectedScript(items: FindingItem[]): boolean {
+  return items.length === 1 && items[0].note === REDIRECT_NOTE && /\.m?js(\?|#|$)/i.test(items[0].url ?? "");
+}
+
 /** The note on icons a script fetches from Iconify's public API (what @iconify/svelte, -react and -vue do by default). */
 export const ICON_API_NOTE = "icons fetched from Iconify's API after the scripts run: bundle the icons the site uses";
 /** The note on data a script fetches from another server's API while the page loads. */
@@ -729,6 +738,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     if (ref.id === "network-dependency-tree-insight") markRuntimeFetches(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
+    const redirected = ref.id === "network-dependency-tree-insight" && !Object.keys(savings).length && onlyRedirectedScript(items);
     if (ref.id === "cache-insight") {
       findings.push({ check: ref.id, recipe: "caching", problem: known.problem, detail: REPEAT_VISITS, savings: {}, impact: 120, items });
       continue;
@@ -743,7 +753,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
       savings,
-      impact: cheap || lone ? 10 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

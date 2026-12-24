@@ -102,8 +102,12 @@ function readPictures(): Picture[] {
     // hidden, or a slide waiting beside the screen: where it will show can't be told from its box
     if (!box.width || !box.height || box.left >= innerWidth || box.right <= 0) continue;
     const top = box.top + scrollY;
-    if (e instanceof HTMLImageElement && e.currentSrc) {
-      out.push({ url: e.currentSrc, kind: "img", top, late: e.loading === "lazy" || byScript(e), element: name(e) });
+    if (e instanceof HTMLImageElement) {
+      // a lazy picture this load didn't fetch has no currentSrc yet: list every file it could turn into
+      const files = e.currentSrc ? [e.currentSrc] : [e.src, ...e.srcset.split(/,\s+/).map((c) => c.trim().split(/\s+/)[0])];
+      for (const url of new Set(files.filter(Boolean).map((file) => new URL(file, document.baseURI).href))) {
+        out.push({ url, kind: "img", top, late: e.loading === "lazy" || byScript(e), element: name(e) });
+      }
     }
     for (const part of [null, "::before", "::after"]) {
       const value = getComputedStyle(e, part).backgroundImage;

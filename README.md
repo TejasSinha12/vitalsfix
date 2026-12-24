@@ -44,6 +44,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Start Bootstrap Agency](examples/startbootstrap-agency.md) (plain HTML, Bootstrap) | Score 65 → 99, first paint 4.3 s → 1.1 s, LCP 8.0 s → 2.1 s, 1.6 MB → 391 KB; Font Awesome's 520 KB icon script replaced by 10 SVG icons |
 | [Start Bootstrap Creative](examples/startbootstrap-creative.md) (plain HTML, Bootstrap) | Score 77 → 97, first paint 1.8 s → 1.1 s, LCP 5.8 s → 2.6 s, 1.2 MB → 342 KB; a 98 KB italic font that only the icon tags asked for |
 | [Start Bootstrap Landing Page](examples/startbootstrap-landing-page.md) (plain HTML, Bootstrap) | Score 75 → 98, first paint 1.5 s → 1.2 s, LCP 11.0 s → 2.25 s, 2.2 MB → 242 KB; fonts moved to the site made LCP worse until the icon font was cut to 6 icons |
+| [Start Bootstrap Grayscale](examples/startbootstrap-grayscale.md) (plain HTML, Bootstrap) | Score 64 → 100, first paint 4.6 s → 1.05 s, LCP 8.9 s → 1.9 s, 1.7 MB → 182 KB; a 523 KB photo near the end of the page downloaded with the first screen, and a smaller picture that changed the layout until `look` found it |
 | [Hugo theme Stack](examples/hugo-theme-stack.md) (Hugo) | Posts 97-98 → 100, gallery post LCP 2.5 s → 1.43 s, CLS → 0; Lato on the site without its Windows-only hinting, 18 KB less per page |
 | [Fuwari](examples/fuwari.md) (Astro) | Already 100 on most pages; a post with a GitHub card from LCP 3.2-3.9 s in some runs to 1.5 s in all, then first paint 1.5 s → 1.1 s with the CSS in the HTML |
 | [HTML5 UP Dimension](examples/html5up-dimension.md) (plain HTML, jQuery) | Score 81-84 → 100, LCP 2.9-3.2 s → 0.9 s, CLS 0.19 → 0.002, 246 KB → 163 KB; the page no longer hides itself until everything has loaded (its opening animation goes too) |
@@ -106,7 +107,8 @@ show, all found on real sites first:
 - **A page that hides itself until everything has loaded.** Some templates make their first screen transparent and show
   it after the `load` event. Lighthouse only shows a late largest element; vitalsfix names the class and what it hides.
 - **Pictures far down the page that download at once.** Lighthouse 13 dropped its check for them. vitalsfix lists each
-  one with its distance from the first screen, CSS backgrounds too, where `loading="lazy"` can't be used.
+  one with its distance from the first screen, CSS backgrounds too, where `loading="lazy"` can't be used. On
+  [Start Bootstrap's Grayscale](examples/startbootstrap-grayscale.md) that was 873 KB.
 - **A heavy CSS background behind the first screen.** Lighthouse's image check skips CSS backgrounds. vitalsfix reads the
   picture and compares it with the box it fills: on [HTML5 UP's Forty](examples/html5up-forty.md) a 192 KB JPEG with
   2.3 times the pixels a phone can show. A small one alone took the page from 84 to 92.

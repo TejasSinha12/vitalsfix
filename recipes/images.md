@@ -13,6 +13,9 @@ renders it) in the code. Fix the biggest ones first.
 1. **Serve a modern format.** AVIF or WebP is often 50 to 80% smaller than PNG or JPEG at the same quality.
 2. **Serve the right size.** Never send a 2400 px wide image into a 400 px slot. Give `srcset` and `sizes` so phones
    get small files.
+   When the old `<img>` had no `width` and `height`, write the **old** file's size on it (`width="1650" height="466"`) and
+   keep a big file in `srcset`. Without them the browser draws an image at its own size, so an 800 px file in the place of
+   a 1650 px one makes the picture smaller on a desktop, even with `max-width: 100%`.
 3. **Compress.** Quality 70 to 80 is visually the same as 100 for photos.
 4. **Lazy-load images below the fold** with `loading="lazy"`, but **never the main image at the top** (see the
    `lcp-image` recipe).

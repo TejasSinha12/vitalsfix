@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New example: Start Bootstrap's Grayscale, 64 to 100, with three changes that were tried and made no difference. Images
+  recipe: keep the old picture's `width` and `height` when a smaller file takes its place.
 - New command `look`: notes where every text and picture is on a phone and a desktop, and says after a fix what moved,
   changed size, is gone or no longer loads (exit code 1). On Grayscale a smaller file in place of a big picture was drawn
   800 px wide on a desktop instead of 1,044, and moved the rest of the page up by 69 px.

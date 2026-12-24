@@ -40,7 +40,7 @@ The audit names the LCP element and lists which of these failed:
   shows it helps. On [Start Bootstrap's Agency](../examples/startbootstrap-agency.md) (a 233 KB JPEG behind the
   header), the preload alone moved LCP from 4.88 s to 4.73 s (measured twice). A 13 KB WebP for phones took it to
   about 2 s, and adding the preload then didn't help: 2.1 s in all 10 runs, where without it runs gave 1.95 or
-  2.1 s. The check still asks for `fetchpriority=high` on a background, which only a preload can give.
+  2.1 s. On [Grayscale](../examples/startbootstrap-grayscale.md), with a 13 KB WebP, it changed nothing either. The check still asks for `fetchpriority=high` on a background, which only a preload can give.
 - **Vite / Create React App / client-rendered React or Vue (SPA):** the image is only drawn after JavaScript renders
   it, so first make that JavaScript smaller (split routes with `React.lazy`, see `vitalsfix recipe unused-code`). A
   preload `<link>` in `index.html` can make things worse: the image then competes with the JavaScript bundle for

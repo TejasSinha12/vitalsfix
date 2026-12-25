@@ -65,7 +65,10 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   `build: { inlineStylesheets: "always" }` in `astro.config.mjs` puts all of it in the HTML. On Fuwari (5 blocking
   CSS files), first paint went from 1.2-1.5 s to 0.92-1.1 s on the home page and two posts, in two rounds of 5 runs.
   The cost: each page's HTML grew from 14-16 KB to 65-68 KB (gzip), sent again with every page instead of cached
-  once, which suits sites where most visitors read one page ([example](../examples/fuwari.md)).
+  once, which suits sites where most visitors read one page ([example](../examples/fuwari.md)). Check `prefetch` in the
+  same file first: with `defaultStrategy: 'viewport'` every page a link points to is downloaded with its own copy of the
+  CSS. On [AstroWind](../examples/astrowind.md) the blog list went from 411 to 501 KB that way, and to 347 KB with
+  `'hover'`, while first paint went from 0.90 s to 0.75-0.81 s.
 - **SvelteKit:** stylesheets in `static/` linked from `<svelte:head>` are not bundled or hashed: each one blocks
   the page and can't be cached for long. Move them to `src/lib/` and `import '$lib/.../file.css'` in
   `+layout.svelte`, so Vite makes one hashed file in `/_app/immutable/`. On a SvelteKit blog starter with 12 such

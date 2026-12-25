@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New example: AstroWind. Render-blocking recipe: Astro's CSS in the HTML makes every prefetched page heavier, unless
+  links are prefetched on hover.
 - The two small scripts of Astro's `prefetch` option are ranked last instead of first or second: nothing on screen waits on
   them (measured on AstroWind, a home page and a post).
 - Fixed: `--sitemap http://localhost:3000` said "No sitemap found" when the server was not running.

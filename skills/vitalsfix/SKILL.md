@@ -101,7 +101,8 @@ speed-up you didn't measure.
   from 3.2-3.9 s in some runs to 1.5 s in every run.
 - **Astro's own CSS blocking the first paint:** try `build: { inlineStylesheets: "always" }` and measure two pages:
   on Fuwari first paint went from 1.2-1.5 s to 0.92-1.1 s, but each page's HTML grew by about 50 KB (gzip), sent
-  again with every page.
+  again with every page. If `prefetch` uses `'viewport'`, change it to `'hover'` too, or each prefetched page brings the
+  CSS again.
 - **A CSS background as the LCP element** (`lcp-background` gives its size and the box it fills): write a WebP, and a
   cropped one for phones behind a `max-width` media query (images recipe, "A picture that is a CSS background"), before
   adding a preload; keep the preload only if a compare shows it helps. A picture "downloaded for the same element and

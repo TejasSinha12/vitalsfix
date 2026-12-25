@@ -21,7 +21,7 @@ to the bigger problems. If that stylesheet holds back the first paint, the rende
 goes for a chain made only of a lightbox's files (PhotoSwipe, GLightbox, Fancybox...) that a script adds after the
 page has loaded: they are used after a click on a picture, and nothing on screen waits on them. The same again for
 Astro's `page.<hash>.js` and `prefetch.<hash>.js` ("only Astro's link prefetching"): they are what the `prefetch` option
-in `astro.config` adds. On AstroWind, putting both in one file changed no number.
+in `astro.config` adds. On [AstroWind](../examples/astrowind.md), putting both in one file changed no number.
 
 ## Fix
 1. **Flatten the chain.** Replace CSS `@import` with separate `<link rel="stylesheet">` tags in the HTML (or let the

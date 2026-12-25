@@ -35,7 +35,8 @@ Usage
       --pages <file>   also audit the pages listed in a file, one per line (full addresses, or paths like
                        /blog/ joined to the address given)
       --sitemap <url>  audit pages from the site's sitemap.xml (production addresses are measured on the
-                       sitemap's own host, e.g. your local build), spread over the site's sections
+                       sitemap's own host, e.g. your local build), spread over the site's sections.
+                       The site's address is enough when the sitemap is in a usual place
       --limit <n>      at most n pages from --sitemap (default 10)
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone

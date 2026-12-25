@@ -136,3 +136,15 @@ describe("a sitemap index with a child that is missing", () => {
     await expect(sitemapPages("http://x/sitemap.xml", read({ "/sitemap.xml": index }))).rejects.toThrow("blog.xml (HTTP 404)");
   });
 });
+
+describe("--sitemap with the site's address", () => {
+  it("finds the sitemap in the usual places", async () => {
+    const read = async (url: string) => {
+      if (url === "http://x/sitemap-index.xml") return "<urlset><url><loc>https://e.com/a/</loc></url></urlset>";
+      if (url === "http://y/sitemap.xml") return "<html>the app's page for every address</html>";
+      throw new Error("404");
+    };
+    expect(await sitemapPages("http://x/", read)).toEqual(["http://x/a/"]);
+    await expect(sitemapPages("http://y", read)).rejects.toThrow("No sitemap found at http://y. Give its full address");
+  });
+});

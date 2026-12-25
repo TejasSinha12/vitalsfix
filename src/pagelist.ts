@@ -82,6 +82,15 @@ export function samplePages(urls: string[], limit: number): string[] {
 /** Fetch a sitemap (and one level of child sitemaps, for a sitemap index), with every page moved to its origin. */
 export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) => Promise<string> = defaultFetch): Promise<string[]> {
   const origin = new URL(sitemapUrl).origin;
+  // the site's own address: look where sitemaps usually are (Astro and WordPress don't use sitemap.xml)
+  if (new URL(sitemapUrl).pathname === "/") {
+    for (const name of ["sitemap.xml", "sitemap-index.xml", "sitemap_index.xml", "wp-sitemap.xml"]) {
+      try {
+        return await sitemapPages(`${origin}/${name}`, fetchText);
+      } catch {}
+    }
+    throw new Error(`No sitemap found at ${origin}. Give its full address, e.g. ${origin}/sitemap.xml`);
+  }
   const { pages, sitemaps } = parseSitemap(await fetchText(sitemapUrl));
   // a child sitemap the local build doesn't have (a shop's, made by another service) shouldn't stop the others
   let missing: unknown;

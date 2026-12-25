@@ -227,7 +227,8 @@ function address(text: string): string {
 function pickFramework(id?: string): Framework | null {
   if (!id) return detectFramework(process.cwd());
   const framework = frameworkById(id);
-  if (!framework) throw new UsageError(`Unknown framework "${id}". Use one of: ${FRAMEWORK_IDS.join(", ")}`);
+  const close = framework ? undefined : closest(id, FRAMEWORK_IDS);
+  if (!framework) throw new UsageError(`Unknown framework "${id}".${close ? ` Did you mean ${close}?` : ""} Use one of: ${FRAMEWORK_IDS.join(", ")}`);
   return framework;
 }
 

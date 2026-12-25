@@ -194,3 +194,9 @@ describe("a recipe name of two words", () => {
     expect(out).toMatch(/^# Recipe: layout-shift/);
   });
 });
+
+describe("a mistyped framework", () => {
+  it("gets the closest one", () => {
+    expect(run(["recipe", "images", "--framework", "nxt"], tmpdir()).out).toMatch(/Unknown framework "nxt". Did you mean (next|nuxt)\?/);
+  });
+});

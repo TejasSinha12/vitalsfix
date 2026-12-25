@@ -174,3 +174,11 @@ describe("productionServe", () => {
     expect(productionServe(frameworkById("wordpress")!)).toBeNull();
   });
 });
+
+describe("a framework by its written name", () => {
+  it("is understood like its id", () => {
+    const id = (name: string) => frameworkById(name)?.id;
+    expect(["Next.js", "nextjs", "Create React App", "SvelteKit", "React Router", "Hugo", "WordPress"].map(id)).toEqual(["next", "next", "cra", "sveltekit", "react-router", "hugo", "wordpress"]);
+    expect(id("zebra")).toBeUndefined();
+  });
+});

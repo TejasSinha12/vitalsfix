@@ -76,7 +76,11 @@ function readJson(file: string): Record<string, unknown> | null {
 }
 
 /** Every label a framework id stands for, for --framework given by hand. */
-export function frameworkById(id: string): Framework | null {
+export function frameworkById(given: string): Framework | null {
+  // "Next.js", "nextjs" and "Create React App" as people write them, next to the ids
+  const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]|\.?js$/g, "");
+  const named = FRAMEWORKS.find((f) => plain(f.name) === plain(given) || plain(f.id) === plain(given));
+  const id = named?.id ?? given.toLowerCase();
   const known = FRAMEWORKS.find((f) => f.id === id);
   if (known) return { id: known.id, name: known.name, labels: known.labels };
   if (id === "hugo") return HUGO;

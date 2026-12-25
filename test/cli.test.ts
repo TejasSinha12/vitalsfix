@@ -200,3 +200,14 @@ describe("a mistyped framework", () => {
     expect(run(["recipe", "images", "--framework", "nxt"], tmpdir()).out).toMatch(/Unknown framework "nxt". Did you mean (next|nuxt)\?/);
   });
 });
+
+describe("--out that can't be written", () => {
+  it("is refused before measuring", () => {
+    const dir = folders({ home: report(90, 2000) }, {});
+    const one = run(["audit", "http://127.0.0.1:9/", "--out", "before"], dir);
+    expect(one.code).toBe(2);
+    expect(one.out).toContain("before is a folder. For one page, --out is a file, e.g. before/before.json");
+    writeFileSync(join(dir, "taken"), "");
+    expect(run(["audit", "http://127.0.0.1:9/", "http://127.0.0.1:9/a", "--out", "taken"], dir).out).toContain("taken is a file. With several pages");
+  });
+});

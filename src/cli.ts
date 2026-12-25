@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -110,6 +111,9 @@ async function audit(args: string[]) {
   if (values.out && urls.length > 1 && /\.json$/i.test(values.out)) {
     throw new UsageError(`With several pages, --out is a folder (one report per page), not ${values.out}`);
   }
+  // found out now, not after minutes of measuring
+  if (values.out && urls.length === 1 && (await isFolder(values.out))) throw new UsageError(`${values.out} is a folder. For one page, --out is a file, e.g. ${join(values.out, "before.json")}`);
+  if (values.out && urls.length > 1 && !(await isFolder(values.out)) && existsSync(values.out)) throw new UsageError(`${values.out} is a file. With several pages, --out is a folder (one report per page)`);
   let budget: Budget | undefined;
   try {
     budget = values.budget === undefined ? undefined : parseBudget(values.budget);

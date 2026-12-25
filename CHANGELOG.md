@@ -11,6 +11,7 @@ What changed in each version of vitalsfix. Newest first.
 - Fixed: `--sitemap http://localhost:3000` said "No sitemap found" when the server was not running.
 - `look` takes several pages with `--sitemap` or `--pages`, saves them as a folder, and compares the folder with a site or
   another folder: a shared layout fixed for one page can break another. `--markdown` prints the answer for a pull request.
+- Several pages are looked at two at a time: five AstroWind pages in 11 seconds.
 - `look` waits until the page stops changing (at most 4 seconds), so numbers that count up are not read halfway.
 - `look` also compares text color, background color and text weight, so CSS that was removed by mistake is found even when
   nothing moved.

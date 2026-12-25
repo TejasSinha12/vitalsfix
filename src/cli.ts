@@ -388,21 +388,28 @@ async function mustAnswer(url: string) {
   if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, pickFramework()) : ""));
 }
 
-/** Look at pages one after the other. One that fails is named and left out, and the exit code is 2. */
+/**
+ * Look at pages, two at a time: nothing is timed here, so they can't disturb each other as in an audit. One that fails
+ * is named and left out, and the exit code is 2.
+ */
 async function lookAll(urls: string[], json?: boolean): Promise<(Look | undefined)[]> {
-  const looks: (Look | undefined)[] = [];
-  for (const [i, url] of urls.entries()) {
+  const looks: (Look | undefined)[] = urls.map(() => undefined);
+  const waiting = [...urls.entries()];
+  const lookAt = async ([i, url]: [number, string]) => {
     if (!json) console.error(`Looking at ${url} (phone and desktop) [${i + 1}/${urls.length}]...`);
     try {
       const problem = await pageProblem(url);
       if (problem) throw new Error(problem.message);
-      looks.push(await takeLook(url));
+      looks[i] = await takeLook(url);
     } catch (error) {
       console.error(`Could not look at ${url}: ${(error as Error).message}`);
       process.exitCode = 2;
-      looks.push(undefined);
     }
-  }
+  };
+  const worker = async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) await lookAt(next);
+  };
+  await Promise.all([worker(), worker()]);
   return looks;
 }
 

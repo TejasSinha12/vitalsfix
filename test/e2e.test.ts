@@ -1,4 +1,8 @@
-import type { Server } from "node:http";
+import { spawn } from "node:child_process";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toReport } from "../src/findings.js";
 import { measure } from "../src/lighthouse.js";
@@ -35,5 +39,33 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("end to end on the slow test sit
     const preload = report.findings.find((f) => f.check === "unused-preload");
     expect(preload?.items.map((i) => i.url)).toEqual([new URL("/blocky-italic.ttf", url).href]);
     expect(preload?.items[0].note).toContain("no text on this page uses this font");
+  }, 120_000);
+});
+
+describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that can't be measured among others", () => {
+  it("doesn't throw away the other pages' reports", async () => {
+    let asked = 0;
+    // /broken answers the check before the audit, then drops every connection
+    const server = createServer((req, res) => {
+      if (req.url === "/broken" && ++asked > 1) return void req.socket.destroy();
+      res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>x</title><h1>Hello</h1>");
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const dir = await mkdtemp(join(tmpdir(), "vitalsfix-failed-"));
+    try {
+      const child = spawn("node", [new URL("../dist/cli.js", import.meta.url).pathname, "audit", `${origin}/broken`, `${origin}/fine`, "--json"], { cwd: dir });
+      let out = "";
+      child.stdout.on("data", (text) => (out += text));
+      const code = await new Promise((done) => child.on("close", done));
+      expect(code).toBe(2);
+      const result = JSON.parse(out) as { pages: { page: string }[]; failed: { url: string }[] };
+      expect(result.pages.map((p) => p.page)).toEqual(["fine"]);
+      expect(result.failed.map((f) => f.url)).toEqual([`${origin}/broken`]);
+      expect(await readdir(join(dir, ".vitalsfix", "last"))).toEqual(["fine.json"]);
+    } finally {
+      server.close();
+      await rm(dir, { recursive: true, force: true });
+    }
   }, 120_000);
 });

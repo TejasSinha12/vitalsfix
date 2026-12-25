@@ -129,10 +129,20 @@ async function audit(args: string[]) {
     if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, framework) : ""));
   }
   const reports: Report[] = [];
+  const failed: { url: string; message: string }[] = [];
   for (const [i, url] of urls.entries()) {
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
     if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
-    const results = await measureRuns(url, runs, { desktop: values.desktop });
+    let results: Awaited<ReturnType<typeof measureRuns>>;
+    try {
+      results = await measureRuns(url, runs, { desktop: values.desktop });
+    } catch (error) {
+      // one page of ten that can't be measured shouldn't throw away the other nine
+      if (urls.length === 1) throw error;
+      failed.push({ url, message: (error as Error).message });
+      console.error(`Could not measure ${url}: ${(error as Error).message}`);
+      continue;
+    }
     const lhr = medianRun(results);
     const report = toReport(lhr, device);
     const spread = runSpreadOf(results);
@@ -141,6 +151,7 @@ async function audit(args: string[]) {
     await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop });
     reports.push(report);
   }
+  if (!reports.length) throw new UsageError("None of the pages could be measured.");
   const misses = reports.map((r) => (budget ? checkBudget(r, budget) : []));
   const withBudget = (r: Report, i: number) => (budget ? { ...r, budget: { ...budget, passed: !misses[i].length, misses: misses[i] } } : r);
   if (budget && misses.some((m) => m.length)) process.exitCode = 1;
@@ -154,20 +165,27 @@ async function audit(args: string[]) {
     return;
   }
 
-  const slugs = uniqueSlugs(urls);
+  // exit code 2 also when a page is over budget: the audit is not complete
+  if (failed.length) process.exitCode = 2;
+  const slugs = uniqueSlugs(urls.filter((url) => !failed.some((f) => f.url === url)));
   await savePages(reports, slugs, values.out);
   const shared = sharedFindings(reports, slugs);
   const slowest = slowestPage(reports);
   if (values.json) {
-    console.log(JSON.stringify({ pages: reports.map((r, i) => ({ page: slugs[i], ...withBudget(r, i) })), shared }, null, 2));
+    console.log(JSON.stringify({ pages: reports.map((r, i) => ({ page: slugs[i], ...withBudget(r, i) })), shared, ...(failed.length ? { failed } : {}) }, null, 2));
     return;
   }
-  if (values.markdown) return console.log(pagesMarkdown(reports, slugs, shared, budget ? misses : undefined));
+  if (values.markdown) {
+    console.log(pagesMarkdown(reports, slugs, shared, budget ? misses : undefined));
+    if (failed.length) console.log(`⚠️ **Could not be measured:** ${failed.map((f) => f.url).join(", ")}\n`);
+    return;
+  }
   for (const [i, report] of reports.entries()) {
     printReport(report);
     if (budget) printBudget(misses[i]);
   }
   printPagesSummary(reports, slugs, shared, slowest);
+  if (failed.length) console.log(`Could not be measured: ${failed.map((f) => f.url).join(", ")}\n`);
   const saved = values.out ?? join(".vitalsfix", "last");
   console.log(dim(`Reports saved one per page in ${saved}/ (${slugs.map((s) => s + ".json").join(", ")})\n`));
 }

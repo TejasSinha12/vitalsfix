@@ -319,7 +319,8 @@ async function look(args: string[]) {
   if (positionals.length < 1 || positionals.length > 2) throw new UsageError("Give a page to note, or two to compare: vitalsfix look .vitalsfix/look.json http://localhost:3000");
   if (positionals.length === 2 && values.out) throw new UsageError("--out is for noting one page, not for comparing two");
   const read = async (from: string): Promise<Look> => {
-    if (/\.json$/i.test(from) && !/^https?:/i.test(from)) {
+    // a saved look can have any name: --out takes one without .json too
+    if (!/^https?:/i.test(from) && (/\.json$/i.test(from) || existsSync(from))) {
       try {
         const saved = JSON.parse(await readFile(from, "utf8")) as Look;
         if (Array.isArray(saved.screens)) return saved;

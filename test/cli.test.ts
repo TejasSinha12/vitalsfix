@@ -222,3 +222,15 @@ describe("compare with one report", () => {
     expect(run(["compare", "before"], dir).out).toMatch(/home\s+60 ->\s+75 \+15/);
   });
 });
+
+describe("a look saved under a name without .json", () => {
+  it("is read as a file, not as an address", () => {
+    const dir = folders({}, {});
+    const look = { url: "http://x/", screens: [{ screen: "phone", height: 100, boxes: { "#a": [0, 0, 10, 10] }, broken: [] }] };
+    writeFileSync(join(dir, "look-before"), JSON.stringify(look));
+    writeFileSync(join(dir, "look-after"), JSON.stringify(look));
+    const { out, code } = run(["look", "look-before", "look-after"], dir);
+    expect(code).toBe(0);
+    expect(out).toContain("Phone: every text and picture has the same place and size");
+  });
+});

@@ -69,3 +69,14 @@ describe("defaultTargets", () => {
     expect(defaultTargets(project)).toEqual({ claude: true, cursor: true, codex: true });
   });
 });
+
+describe("a .gitignore that leaves the reports out in another way", () => {
+  it("is not changed", async () => {
+    for (const line of ["/.vitalsfix", "/.vitalsfix/", "**/.vitalsfix/", ".vitalsfix/*", ".vitalsfix"]) {
+      const project = tmp();
+      writeFileSync(join(project, ".gitignore"), line + "\n");
+      await init(project, SOURCE, { claude: true });
+      expect(readFileSync(join(project, ".gitignore"), "utf8")).toBe(line + "\n");
+    }
+  });
+});

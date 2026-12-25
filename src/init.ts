@@ -75,8 +75,9 @@ export async function init(project: string, source: string, options: InitOptions
   const gitignore = join(project, ".gitignore");
   const ignored = await readOrNull(gitignore);
   if (ignored !== null || existsSync(join(project, ".git"))) {
-    const lines = (ignored ?? "").split("\n").map((l) => l.trim());
-    if (!lines.includes(".vitalsfix/") && !lines.includes(".vitalsfix")) {
+    // "/.vitalsfix", "**/.vitalsfix/" and ".vitalsfix/*" leave the reports out too
+    const covered = (ignored ?? "").split("\n").some((l) => /^(\/|\*\*\/)?\.vitalsfix(\/\*{0,2})?$/.test(l.trim()));
+    if (!covered) {
       const text = (ignored ?? "").replace(/\n*$/, ignored ? "\n" : "") + ".vitalsfix/\n";
       steps.push(await put(gitignore, text, "keep .vitalsfix/ reports out of git", project));
     }

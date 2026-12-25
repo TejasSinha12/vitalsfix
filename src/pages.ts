@@ -11,11 +11,16 @@ export function pageSlug(url: string): string {
   } catch {
     path = url;
   }
+  // "/ब्लॉग" arrives as "/%E0%A4%AC...": name it after the letters, not the codes
+  try {
+    path = decodeURIComponent(path);
+  } catch {}
   const slug = path
     .replace(/\.html?$/i, "")
     .replace(/\/index$/i, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
   return slug || "home";
 }

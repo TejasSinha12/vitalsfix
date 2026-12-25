@@ -24,6 +24,12 @@ describe("pageSlug", () => {
     expect(uniqueSlugs(["http://a:1/", "http://a:2/", "http://a:1/blog/", "http://a:1/index.html"])).toEqual(["home", "home-2", "blog", "home-3"]);
   });
 
+  it("keeps the letters of an address that isn't in English", () => {
+    expect(pageSlug("http://a/ब्लॉग/")).toBe("ब्लॉग");
+    expect(pageSlug("http://a/über-uns")).toBe("über-uns");
+    expect(pageSlug("http://a/100%")).toBe("100");
+  });
+
   it("never gives a numbered name that another page already has", () => {
     expect(uniqueSlugs(["http://a/x", "http://a/x-2", "http://a/x/"])).toEqual(["x", "x-2", "x-3"]);
     expect(uniqueSlugs(["http://a/x", "http://a/x/", "http://a/x-2"])).toEqual(["x", "x-3", "x-2"]);

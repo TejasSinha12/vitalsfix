@@ -1,9 +1,12 @@
 /** Hosts that only exist on this machine or a local network name: a dev or preview server, never https by default. */
 const LOCAL_HOST = /^(localhost|127(\.\d{1,3}){3}|0\.0\.0\.0|\[::1\]|[\w-]+(\.[\w-]+)*\.(localhost|test|local))(:\d{1,5})?([/?#]|$)/i;
 
+/** A device on the same network by its number ("192.168.1.5:3000"), e.g. a server opened on a phone: http too. */
+const LAN_HOST = /^(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})(:\d{1,5})?([/?#]|$)/;
+
 /** Whether the text is a local address typed without http:// ("localhost:4321/blog", "127.0.0.1:8080", ":3000"). */
 export function isBareLocalAddress(text: string): boolean {
-  return /^:\d{1,5}([/?#]|$)/.test(text) || LOCAL_HOST.test(text);
+  return /^:\d{1,5}([/?#]|$)/.test(text) || LOCAL_HOST.test(text) || LAN_HOST.test(text);
 }
 
 /**
@@ -15,7 +18,7 @@ export function isBareLocalAddress(text: string): boolean {
 export function pageAddress(text: string): string {
   if (/^https?:\/\//i.test(text)) return text;
   if (/^:\d{1,5}([/?#]|$)/.test(text)) return "http://localhost" + text;
-  if (LOCAL_HOST.test(text)) return "http://" + text;
+  if (LOCAL_HOST.test(text) || LAN_HOST.test(text)) return "http://" + text;
   const looksLikeSite = /^[\w-]+(\.[\w-]+)+(:\d{1,5})?([/?#]|$)/.test(text) && !/\.(json|txt|xml|html?|md)$/i.test(text);
   throw new Error(
     looksLikeSite

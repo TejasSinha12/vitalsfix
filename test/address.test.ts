@@ -74,3 +74,12 @@ describe("pageProblem", () => {
     expect((await pageProblem("http://127.0.0.1:6000/"))?.message).toBe("Browsers refuse to open port 6000, so Chrome can't load http://127.0.0.1:6000/. Serve the site on another port, e.g. 3000.");
   });
 });
+
+describe("addresses on the local network", () => {
+  it("are read as http, like localhost", () => {
+    expect(pageAddress("192.168.1.5:3000/blog")).toBe("http://192.168.1.5:3000/blog");
+    expect(pageAddress("10.0.0.7")).toBe("http://10.0.0.7");
+    expect(pageAddress("172.20.1.1:8080")).toBe("http://172.20.1.1:8080");
+    expect(() => pageAddress("172.40.1.1")).toThrow("needs http://");
+  });
+});

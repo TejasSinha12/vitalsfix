@@ -51,7 +51,8 @@ Usage
                        limits like "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb" (times in ms, or "2.5s")
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower).
-                                        Two folders from a several-page audit are compared page by page
+                                        Two folders from a several-page audit are compared page by page.
+                                        With only the first, it is compared with the last audit
       --json / --markdown   print JSON or Markdown instead of the summary
   vitalsfix look <url> [--out <file>]   Note where every text and picture is on a phone and a desktop, before a fix
                                         (saved to .vitalsfix/look.json unless --out says where)
@@ -252,8 +253,10 @@ async function load(file: string): Promise<Report> {
 async function compareCommand(args: string[]) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { json: { type: "boolean" }, markdown: { type: "boolean" } } });
   if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
-  if (positionals.length !== 2) throw new UsageError("Give two saved reports: vitalsfix compare before.json after.json");
-  const [before, after] = positionals;
+  if (positionals.length < 1 || positionals.length > 2) throw new UsageError("Give two saved reports: vitalsfix compare before.json after.json");
+  const before = positionals[0];
+  // the last audit is always saved, so after a fix the report from before it is enough
+  const after = positionals[1] ?? join(".vitalsfix", (await isFolder(before)) ? "last" : "last.json");
   const folders = [await isFolder(before), await isFolder(after)];
   if (folders[0] !== folders[1]) throw new UsageError("Compare two reports, or two folders of reports, not one of each");
   if (folders[0]) return compareFolders(before, after, values.json, values.markdown);

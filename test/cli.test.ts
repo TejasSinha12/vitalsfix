@@ -211,3 +211,14 @@ describe("--out that can't be written", () => {
     expect(run(["audit", "http://127.0.0.1:9/", "http://127.0.0.1:9/a", "--out", "taken"], dir).out).toContain("taken is a file. With several pages");
   });
 });
+
+describe("compare with one report", () => {
+  it("uses the last audit as the second", () => {
+    const dir = folders({ home: report(60, 4000) }, {});
+    mkdirSync(join(dir, ".vitalsfix", "last"), { recursive: true });
+    writeFileSync(join(dir, ".vitalsfix", "last.json"), JSON.stringify(report(85, 2400)));
+    writeFileSync(join(dir, ".vitalsfix", "last", "home.json"), JSON.stringify(report(75, 2400)));
+    expect(run(["compare", "before/home.json"], dir).out).toContain("Score 60 -> 85 +25");
+    expect(run(["compare", "before"], dir).out).toMatch(/home\s+60 ->\s+75 \+15/);
+  });
+});

@@ -234,3 +234,13 @@ describe("a look saved under a name without .json", () => {
     expect(out).toContain("Phone: every text and picture has the same place and size");
   });
 });
+
+describe("a pages file with nothing in it", () => {
+  it("is named, instead of auditing only the site's address", () => {
+    const dir = folders({}, {});
+    writeFileSync(join(dir, "pages.txt"), "# to do\n\n");
+    const { out, code } = run(["audit", "http://127.0.0.1:9/", "--pages", "pages.txt"], dir);
+    expect(code).toBe(2);
+    expect(out).toContain("pages.txt lists no pages");
+  });
+});

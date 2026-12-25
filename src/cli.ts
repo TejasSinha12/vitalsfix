@@ -203,11 +203,14 @@ async function pagesToAudit(positionals: string[], values: { pages?: string; sit
     } catch {
       throw new UsageError(`Could not read the pages file ${values.pages}`);
     }
+    let listed: string[];
     try {
-      urls.push(...readPageList(text, positionals[0]));
+      listed = readPageList(text, positionals[0]);
     } catch (error) {
       throw new UsageError((error as Error).message);
     }
+    if (!listed.length) throw new UsageError(`${values.pages} lists no pages. Write one per line, e.g. /blog/`);
+    urls.push(...listed);
   }
   if (values.sitemap) {
     const found = await sitemapPages(values.sitemap).catch((error: Error) => {

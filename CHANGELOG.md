@@ -4,6 +4,20 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A page that can't be measured no longer throws away the reports of the other pages (exit code 2, and it is named).
+- Fixed: two pages could be saved under one name, so one report was lost; pages with a Hindi or German address were saved
+  as a row of codes; a very long address could not be saved at all.
+- Fixed: `--budget cls=0.1s` was read as a limit of 100, so every page passed.
+- `--sitemap` takes the site's address and finds the sitemap, reads `.xml.gz` files, and goes on when one file of a
+  sitemap index is missing.
+- `compare before.json` alone compares with the last audit. It says when the second report is older than the first, and
+  names a file that is not a report instead of crashing.
+- Checked before Chrome starts: an incomplete address, an address that is not a web page, an `--out` that can't be
+  written, an empty `--pages` file.
+- Mistyped commands and options get the right one, `--help` works after a command, `recipe layout shift` works without
+  the dash, and `--framework` takes names like Next.js.
+- Build commands use the project's package manager (pnpm, Yarn or Bun). A server's network address (192.168.1.5:3000) is
+  read as http.
 - New example: Start Bootstrap's Grayscale, 64 to 100, with three changes that were tried and made no difference. Images
   recipe: keep the old picture's `width` and `height` when a smaller file takes its place.
 - New command `look`: notes where every text and picture is on a phone and a desktop, and says after a fix what moved,

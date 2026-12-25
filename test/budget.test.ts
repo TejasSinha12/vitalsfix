@@ -43,3 +43,12 @@ describe("checkBudget", () => {
     ]);
   });
 });
+
+describe("a limit with the wrong unit", () => {
+  it("is refused instead of read as another number", () => {
+    // 0.1s was read as a CLS limit of 100, which no page is over
+    expect(() => parseBudget("cls=0.1s")).toThrow('"0.1s" is not a number in the budget for cls');
+    expect(() => parseBudget("90ms")).toThrow("is not a number");
+    expect(() => parseBudget("lcp=2500=1")).toThrow("is not a number");
+  });
+});

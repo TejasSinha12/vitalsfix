@@ -30,7 +30,8 @@ const NAMES: Record<string, keyof Metrics> = {
 export function parseBudget(text: string): Budget {
   const budget: Budget = { metrics: {} };
   for (const part of text.split(",").map((p) => p.trim()).filter(Boolean)) {
-    const [rawKey, rawValue] = part.includes("=") ? part.split("=", 2) : ["score", part];
+    const at = part.indexOf("=");
+    const [rawKey, rawValue] = at === -1 ? ["score", part] : [part.slice(0, at), part.slice(at + 1)];
     const key = rawKey.trim().toLowerCase();
     const value = parseValue(rawValue.trim(), key);
     if (key === "score") {
@@ -47,7 +48,7 @@ export function parseBudget(text: string): Budget {
 }
 
 function parseValue(raw: string, key: string): number {
-  const units: Record<string, number> = key === "weight" ? { "": 1, b: 1, kb: 1024, mb: 1024 * 1024 } : { "": 1, ms: 1, s: 1000 };
+  const units: Record<string, number> = key === "weight" ? { "": 1, b: 1, kb: 1024, mb: 1024 * 1024 } : key === "score" || key === "cls" ? { "": 1 } : { "": 1, ms: 1, s: 1000 };
   const match = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/i.exec(raw);
   const unit = match?.[2].toLowerCase() ?? "";
   if (!match || !(unit in units)) throw new Error(`"${raw}" is not a number in the budget for ${key}`);

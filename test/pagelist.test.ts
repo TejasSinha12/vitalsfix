@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseSitemap, readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "../src/pagelist.js";
 
@@ -105,5 +106,18 @@ describe("a sitemap on a server that isn't running", () => {
     const { port } = server.address() as AddressInfo;
     await new Promise((resolve) => server.close(resolve));
     await expect(sitemapPages(`http://127.0.0.1:${port}/sitemap.xml`)).rejects.toThrow(/nothing is answering there. Is the server running/);
+  });
+});
+
+describe("a sitemap.xml.gz", () => {
+  it("is unpacked", async () => {
+    const server = createServer((_, res) => res.writeHead(200, { "content-type": "application/gzip" }).end(gzipSync("<urlset><url><loc>https://example.com/a/</loc></url></urlset>")));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      expect(await sitemapPages(`${origin}/sitemap.xml.gz`)).toEqual([`${origin}/a/`]);
+    } finally {
+      server.close();
+    }
   });
 });

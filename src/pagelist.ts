@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import { isBareLocalAddress, pageAddress } from "./address.js";
 
 /**
@@ -95,7 +96,10 @@ async function defaultFetch(url: string): Promise<string> {
     throw new Error(`Could not read the sitemap ${url}: nothing is answering there. Is the server running, on this port?`);
   }
   if (!response.ok) throw new Error(`Could not read the sitemap ${url} (HTTP ${response.status})`);
-  return response.text();
+  const body = Buffer.from(await response.arrayBuffer());
+  // sitemap.xml.gz is a gzip file, not a compressed answer, so fetch leaves it packed
+  const packed = body[0] === 0x1f && body[1] === 0x8b;
+  return (packed ? gunzipSync(body) : body).toString("utf8");
 }
 
 /** "http://localhost:3000" and "http://localhost:3000/" are the same page: audit it once. */

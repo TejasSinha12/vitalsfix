@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compare, toReport, type Report } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
-import { comparisonMarkdown, foldersMarkdown, pagesMarkdown, reportMarkdown } from "../src/markdown.js";
+import { comparisonMarkdown, foldersMarkdown, lookMarkdown, pagesMarkdown, reportMarkdown } from "../src/markdown.js";
+import { compareLooks, type Look } from "../src/look.js";
 import { sharedFindings } from "../src/pages.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -65,6 +66,21 @@ describe("comparisonMarkdown", () => {
     expect(md).toMatch(/\| blog \| 96 \| 🟠 \d+ \| -\d+ \| ❌ slower \|/);
     expect(md).toContain("Only after: about");
     expect(md).toContain("#### home");
+  });
+});
+
+describe("lookMarkdown", () => {
+  const look = (y: number): Look => ({ url: "http://127.0.0.1/", screens: [{ screen: "phone", height: 900, boxes: { '"Our `*best*` work"': [0, y, 300, 40] }, broken: [] }] });
+  const same = { page: "home", diffs: compareLooks(look(10), look(10)) };
+  it("lists only the pages that changed, with text from the page as code", () => {
+    const md = lookMarkdown([same, { page: "blog", diffs: compareLooks(look(10), look(60)) }], ["about"]);
+    expect(md).toContain("⚠️ **1 of 2 pages looks different.**");
+    expect(md).toContain("#### blog\n\n- Phone: looks different\n  - moved: `\"Our '*best*' work\" 50 px down`\n");
+    expect(md).not.toContain("#### home");
+    expect(md).toContain("Not compared: about");
+  });
+  it("is one line when nothing changed", () => {
+    expect(lookMarkdown([same])).toContain("✅ Every text and picture has the same place, size and color.");
   });
 });
 

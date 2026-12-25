@@ -1,5 +1,6 @@
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, type Comparison, type Report } from "./findings.js";
+import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
 import type { SharedFinding } from "./pages.js";
 import { formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
@@ -134,4 +135,26 @@ export function foldersMarkdown(pages: (Comparison & { page: string })[], onlyBe
   if (onlyAfter.length) lines.push(`Only after: ${onlyAfter.join(", ")}`, "");
   for (const p of pages) lines.push(comparisonMarkdown(p, p.page).replace(/^### /, "#### "));
   return lines.join("\n");
+}
+
+/** Whether pages still look the same, for a pull request: one line when they do, the changes per page when not. */
+export function lookMarkdown(pages: { page: string; diffs: ScreenDiff[] }[], missing: string[] = []): string {
+  const different = pages.filter((p) => p.diffs.some(looksDifferent));
+  const lines = ["### vitalsfix: does it still look the same?", ""];
+  if (different.length) lines.push(`⚠️ **${different.length} of ${pages.length} page${pages.length === 1 ? "" : "s"} look${different.length === 1 ? "s" : ""} different.**`, "");
+  else lines.push(`✅ ${pages.length === 1 ? "Every" : `${pages.length} pages: every`} text and picture has the same place, size and color.`, "");
+  for (const p of different) {
+    lines.push(`#### ${p.page}`, "");
+    // a list, with text from the page as code so its stars and brackets are not read as Markdown
+    for (const l of lookLines(p.diffs)) lines.push(l.startsWith("  ") ? `  - ${code(l.trim())}` : `- ${l}`);
+    lines.push("");
+  }
+  if (missing.length) lines.push(`⚠️ Not compared: ${missing.join(", ")}`, "");
+  return lines.join("\n");
+}
+
+/** "moved: ..." with everything after the first colon as code. */
+function code(line: string) {
+  const at = line.indexOf(": ");
+  return `${line.slice(0, at)}: \`${line.slice(at + 2).replace(/`/g, "'")}\``;
 }

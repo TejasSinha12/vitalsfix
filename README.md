@@ -184,6 +184,8 @@ npx vitalsfix look --sitemap http://localhost:3000 --limit 5     # saved to .vit
 npx vitalsfix look .vitalsfix/look http://localhost:3000
 ```
 
+`--markdown` on the second command prints the answer for a pull request comment.
+
 ### Several pages at once
 
 Give `audit` more than one page to see them side by side, and which problems they share. A problem on every page is

@@ -18,7 +18,7 @@ import { checkPageHtml } from "./rendering.js";
 import { readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "./pagelist.js";
 import { closest } from "./typo.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
-import { comparisonMarkdown, foldersMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
+import { comparisonMarkdown, foldersMarkdown, lookMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
 import { bold, dim, printBudget, printComparison, printFoldersSummary, printPagesSummary, printReport } from "./report.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -60,7 +60,7 @@ Usage
                                         a saved look or an address
       --pages / --sitemap / --limit   note several pages, chosen as in audit, in the folder .vitalsfix/look (or
                        --out). Compare them all with: vitalsfix look .vitalsfix/look <url>
-      --json           print JSON instead of the summary
+      --json / --markdown   print JSON instead of the summary, or Markdown when comparing
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes). Also takes a check
                                         id from the audit's JSON (image-delivery-insight) or a metric (lcp, inp)
       --framework <id> show the fixes for this framework (detected from this folder when left out)
@@ -323,9 +323,11 @@ async function look(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { out: { type: "string" }, json: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" } },
+    options: { out: { type: "string" }, json: { type: "boolean" }, markdown: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" } },
   });
+  if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
   const listed = values.pages !== undefined || values.sitemap !== undefined;
+  if (values.markdown && (listed || positionals.length === 1)) throw new UsageError("--markdown is for comparing: vitalsfix look <before> <after> --markdown");
   if (listed || values.limit !== undefined) {
     if (positionals.length > 1 || (positionals[0] && (await isFolder(positionals[0])))) {
       throw new UsageError("--pages and --sitemap are for noting pages. To compare, give the folder and the address: vitalsfix look .vitalsfix/look http://localhost:3000");
@@ -338,7 +340,7 @@ async function look(args: string[]) {
   if (positionals.length === 2 && values.out) throw new UsageError("--out is for noting one page, not for comparing two");
   if (await isFolder(positionals[0])) {
     if (positionals.length === 1) throw new UsageError(`Give the address to compare with too: vitalsfix look ${positionals[0]} http://localhost:3000`);
-    return compareLookFolder(positionals[0], positionals[1], values.json);
+    return compareLookFolder(positionals[0], positionals[1], values.json, values.markdown);
   }
   if (positionals[1] && (await isFolder(positionals[1]))) throw new UsageError("Compare two pages, or a folder with a folder or an address, not a page with a folder");
   const read = async (from: string): Promise<Look> => {
@@ -359,9 +361,11 @@ async function look(args: string[]) {
     console.log(`After the fix: vitalsfix look ${out} ${before.url}`);
     return;
   }
-  const diffs = compareLooks(before, await read(positionals[1]));
+  const after = await read(positionals[1]);
+  const diffs = compareLooks(before, after);
   if (diffs.some(looksDifferent)) process.exitCode = 1;
   if (values.json) return console.log(JSON.stringify(diffs, null, 2));
+  if (values.markdown) return console.log(lookMarkdown([{ page: after.url, diffs }]));
   console.log(lookLines(diffs).join("\n"));
   console.log(dim(NOT_CHECKED));
 }
@@ -421,7 +425,7 @@ async function lookAtPages(urls: string[], out = join(".vitalsfix", "look"), jso
 }
 
 /** A folder of saved looks against another folder, or against the same pages at an address. */
-async function compareLookFolder(before: string, after: string, json?: boolean) {
+async function compareLookFolder(before: string, after: string, json?: boolean, markdown?: boolean) {
   const names = async (dir: string) => (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
   const files = await names(before);
   if (!files.length) throw new UsageError(`${before} has no saved looks. Save them with: vitalsfix look --sitemap <url> --out ${before}`);
@@ -445,6 +449,7 @@ async function compareLookFolder(before: string, after: string, json?: boolean) 
   if (missing.length) process.exitCode = 2;
   else if (pages.some((p) => p.diffs.some(looksDifferent))) process.exitCode = 1;
   if (json) return console.log(JSON.stringify({ pages, missing }, null, 2));
+  if (markdown) return console.log(lookMarkdown(pages, missing));
   console.log(pageLookLines(pages).join("\n"));
   if (missing.length) console.log(`Not compared: ${missing.join(", ")}`);
   console.log(dim(NOT_CHECKED));

@@ -16,7 +16,10 @@ export function isBareLocalAddress(text: string): boolean {
  * Throws with a hint when the text is not an address.
  */
 export function pageAddress(text: string): string {
-  if (/^https?:\/\//i.test(text)) return text;
+  if (/^https?:\/\//i.test(text)) {
+    if (!URL.canParse(text) || /\s/.test(text.trim())) throw new Error(`"${text}" is not a complete web address, e.g. http://localhost:3000`);
+    return text;
+  }
   if (/^:\d{1,5}([/?#]|$)/.test(text)) return "http://localhost" + text;
   if (LOCAL_HOST.test(text) || LAN_HOST.test(text)) return "http://" + text;
   const looksLikeSite = /^[\w-]+(\.[\w-]+)+(:\d{1,5})?([/?#]|$)/.test(text) && !/\.(json|txt|xml|html?|md)$/i.test(text);

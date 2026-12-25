@@ -83,3 +83,10 @@ describe("addresses on the local network", () => {
     expect(() => pageAddress("172.40.1.1")).toThrow("needs http://");
   });
 });
+
+describe("an address cut short or with a space in it", () => {
+  it("is refused before Chrome starts", () => {
+    for (const text of ["http://", "https://local host/", "http://localhost:3000/a b", "http://localhost:99999"]) expect(() => pageAddress(text)).toThrow("is not a complete web address");
+    expect(pageAddress("http://localhost:3000/a%20b")).toBe("http://localhost:3000/a%20b");
+  });
+});

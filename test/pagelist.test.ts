@@ -97,3 +97,13 @@ describe("sitemapPages against a real server", () => {
     await expect(sitemapPages(`${origin}/empty.xml`)).rejects.toThrow(/No pages found/);
   });
 });
+
+describe("a sitemap on a server that isn't running", () => {
+  it("says that nothing answers", async () => {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    await new Promise((resolve) => server.close(resolve));
+    await expect(sitemapPages(`http://127.0.0.1:${port}/sitemap.xml`)).rejects.toThrow(/nothing is answering there. Is the server running/);
+  });
+});

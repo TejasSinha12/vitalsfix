@@ -88,7 +88,12 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
 }
 
 async function defaultFetch(url: string): Promise<string> {
-  const response = await fetch(url);
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(`Could not read the sitemap ${url}: nothing is answering there. Is the server running, on this port?`);
+  }
   if (!response.ok) throw new Error(`Could not read the sitemap ${url} (HTTP ${response.status})`);
   return response.text();
 }

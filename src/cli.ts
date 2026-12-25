@@ -186,7 +186,9 @@ async function pagesToAudit(positionals: string[], values: { pages?: string; sit
     }
   }
   if (values.sitemap) {
-    const found = await sitemapPages(values.sitemap);
+    const found = await sitemapPages(values.sitemap).catch((error: Error) => {
+      throw new UsageError(error.message);
+    });
     const picked = samplePages(found, limit);
     console.error(`Sitemap: ${found.length} page${found.length === 1 ? "" : "s"}, auditing ${picked.length}${picked.length < found.length ? " spread over the site's sections (change with --limit)" : ""}`);
     urls.push(...picked);

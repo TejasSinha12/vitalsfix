@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { pageAddress, pageProblem } from "./address.js";
+import { isBareLocalAddress, pageAddress, pageProblem } from "./address.js";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { CHECKS, compare, runSpreadOf, toReport, type Report } from "./findings.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
@@ -384,7 +384,9 @@ async function main() {
   if (command === "compare") return compareCommand(rest);
   if (command === "look") return look(rest);
   if (command === "recipe") return recipe(rest);
-  throw new UsageError(`Unknown command "${command}". Run vitalsfix help to see the commands.`);
+  if (/^https?:\/\//i.test(command) || isBareLocalAddress(command)) throw new UsageError(`To measure a page: vitalsfix audit ${command}`);
+  const close = closest(command, ["init", "audit", "compare", "look", "recipe", "help"]);
+  throw new UsageError(`Unknown command "${command}".${close ? ` Did you mean ${close}?` : ""} Run vitalsfix help to see the commands.`);
 }
 
 /** Node's message for an option that doesn't exist talks about "--" and positional arguments; say what to type. */

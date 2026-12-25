@@ -178,3 +178,11 @@ describe("a mistyped option", () => {
     expect(run(["audit", "http://localhost:3000", "--zebra"], tmpdir()).out).toBe("Unknown option --zebra. Run vitalsfix help to see the options.\n");
   });
 });
+
+describe("a mistyped or missing command", () => {
+  it("says what to type", () => {
+    expect(run(["audti", "http://localhost:3000"], tmpdir()).out).toContain('Unknown command "audti". Did you mean audit?');
+    expect(run(["http://localhost:3000"], tmpdir()).out).toBe("To measure a page: vitalsfix audit http://localhost:3000\n");
+    expect(run(["localhost:3000"], tmpdir())).toMatchObject({ code: 2, out: "To measure a page: vitalsfix audit localhost:3000\n" });
+  });
+});

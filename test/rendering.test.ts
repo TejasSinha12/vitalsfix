@@ -111,7 +111,8 @@ describe("the audit output", () => {
 });
 
 // the slow site preloads fonts, so checkPageHtml also loads it in Chrome to see which are used: well past 5 s on CI
-describe("checkPageHtml against a real server", { timeout: 30_000 }, () => {
+// the slow site preloads fonts, so the first test opens Chrome: over 30 s on a busy CI runner
+describe("checkPageHtml against a real server", { timeout: 120_000 }, () => {
   let server: Server;
   let base: string;
   beforeAll(async () => {

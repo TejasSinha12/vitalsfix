@@ -5,7 +5,8 @@ export function closest(word: string, known: string[]): string | undefined {
   return best && best.d <= allowed ? best.k : undefined;
 }
 
-function distance(a: string, b: string): number {
+/** Edit distance between two short names: letters added, left out, changed, or swapped with the next one. */
+export function distance(a: string, b: string): number {
   const rows: number[][] = [Array.from({ length: b.length + 1 }, (_, j) => j)];
   for (let i = 1; i <= a.length; i++) {
     rows.push([i]);

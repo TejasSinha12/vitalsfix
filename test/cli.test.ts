@@ -186,3 +186,11 @@ describe("a mistyped or missing command", () => {
     expect(run(["localhost:3000"], tmpdir())).toMatchObject({ code: 2, out: "To measure a page: vitalsfix audit localhost:3000\n" });
   });
 });
+
+describe("a recipe name of two words", () => {
+  it("works without the dash", () => {
+    const { out, code } = run(["recipe", "layout", "shift"], tmpdir());
+    expect(code).toBe(0);
+    expect(out).toMatch(/^# Recipe: layout-shift/);
+  });
+});

@@ -1,4 +1,5 @@
 import { FRAMEWORKS, type Framework } from "./framework.js";
+import { distance } from "./typo.js";
 
 const SECTION = /^## By framework\s*$/m;
 
@@ -67,17 +68,6 @@ const ALIASES: Record<string, string> = {
   "third-party": "third-parties",
 };
 
-/** Edit distance between two short names (insertions, deletions, substitutions). */
-function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    row = next;
-  }
-  return row[b.length];
-}
-
 /**
  * Which recipe a name means: a recipe name, a check id from the audit's JSON (`image-delivery-insight`, also without
  * "-insight"), or a metric or plain word (`lcp`, `cache`). When it means none, `suggestions` lists close names
@@ -88,7 +78,7 @@ export function findRecipe(
   names: string[],
   checks: Record<string, { recipe: string }>,
 ): { name?: string; via?: string; suggestions: string[] } {
-  const wanted = input.trim().toLowerCase();
+  const wanted = input.trim().toLowerCase().replace(/\s+/g, "-");
   if (names.includes(wanted)) return { name: wanted, suggestions: [] };
   const check = checks[wanted] ?? checks[wanted + "-insight"];
   if (check && names.includes(check.recipe)) return { name: check.recipe, via: "check", suggestions: [] };

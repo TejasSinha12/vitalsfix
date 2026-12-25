@@ -336,13 +336,14 @@ async function recipe(args: string[]) {
     console.log("Recipes:\n" + names.map((n) => "  " + n).join("\n") + "\n\nShow one with: vitalsfix recipe <name>");
     return;
   }
-  const found = findRecipe(positionals[0], names, CHECKS);
+  const asked = positionals.join(" ");
+  const found = findRecipe(asked, names, CHECKS);
   if (!found.name) {
     const close = found.suggestions.length ? `Did you mean ${found.suggestions.join(" or ")}? ` : "";
-    throw new UsageError(`No recipe called "${positionals[0]}". ${close}There are: ${names.join(", ")}`);
+    throw new UsageError(`No recipe called "${asked}". ${close}There are: ${names.join(", ")}`);
   }
   const name = found.name;
-  if (found.via) console.error(dim(`"${positionals[0]}" is covered by the ${name} recipe.\n`));
+  if (found.via) console.error(dim(`"${asked}" is covered by the ${name} recipe.\n`));
   const text = await readFile(join(RECIPES, name + ".md"), "utf8");
   const framework = values.all ? null : pickFramework(values.framework);
   console.log(framework ? recipeFor(text, framework, name) : text);

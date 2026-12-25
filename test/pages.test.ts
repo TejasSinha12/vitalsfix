@@ -23,6 +23,11 @@ describe("pageSlug", () => {
   it("numbers pages that would share a name", () => {
     expect(uniqueSlugs(["http://a:1/", "http://a:2/", "http://a:1/blog/", "http://a:1/index.html"])).toEqual(["home", "home-2", "blog", "home-3"]);
   });
+
+  it("never gives a numbered name that another page already has", () => {
+    expect(uniqueSlugs(["http://a/x", "http://a/x-2", "http://a/x/"])).toEqual(["x", "x-2", "x-3"]);
+    expect(uniqueSlugs(["http://a/x", "http://a/x/", "http://a/x-2"])).toEqual(["x", "x-3", "x-2"]);
+  });
 });
 
 describe("sharedFindings", () => {

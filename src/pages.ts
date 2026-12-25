@@ -22,12 +22,15 @@ export function pageSlug(url: string): string {
 
 /** One file name per page, in order, with "-2", "-3" added when two pages would share a name. */
 export function uniqueSlugs(urls: string[]): string[] {
-  const seen = new Map<string, number>();
-  return urls.map((url) => {
-    const slug = pageSlug(url);
-    const n = (seen.get(slug) ?? 0) + 1;
-    seen.set(slug, n);
-    return n === 1 ? slug : `${slug}-${n}`;
+  const slugs = urls.map(pageSlug);
+  // a numbered name must not be another page's own name: "/a", "/a-2" and "/a/" would save two reports as a-2.json
+  const own = new Set(slugs);
+  const used = new Set<string>();
+  return slugs.map((slug) => {
+    let name = slug;
+    for (let n = 2; used.has(name) || (name !== slug && own.has(name)); n++) name = `${slug}-${n}`;
+    used.add(name);
+    return name;
   });
 }
 

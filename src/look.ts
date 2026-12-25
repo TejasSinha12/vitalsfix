@@ -144,6 +144,16 @@ export function lookLines(diffs: ScreenDiff[]): string[] {
   return lines;
 }
 
+/** Several pages: the ones that look different with their lines, then how many look the same. */
+export function pageLookLines(pages: { page: string; diffs: ScreenDiff[] }[]): string[] {
+  const different = pages.filter((p) => p.diffs.some(looksDifferent));
+  const lines = different.flatMap((p) => [`${p.page}`, ...lookLines(p.diffs).map((l) => `  ${l}`), ""]);
+  const same = pages.length - different.length;
+  if (!different.length) lines.push(`${same === 1 ? "The page looks" : `All ${same} pages look`} the same: every text and picture has the same place, size and color`);
+  else lines.push(`${different.length} of ${pages.length} page${pages.length === 1 ? "" : "s"} look${different.length === 1 ? "s" : ""} different`);
+  return lines;
+}
+
 /** Runs in the page: the box of every text, picture and element with an id. */
 function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken" | "styles"> {
   const boxes: Record<string, [number, number, number, number]> = {};

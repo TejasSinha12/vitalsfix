@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `look` takes several pages with `--sitemap` or `--pages`, saves them as a folder, and compares the folder with a site or
+  another folder: a shared layout fixed for one page can break another.
 - `look` also compares text color, background color and text weight, so CSS that was removed by mistake is found even when
   nothing moved.
 - A page that can't be measured no longer throws away the reports of the other pages (exit code 2, and it is named).

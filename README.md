@@ -177,6 +177,13 @@ It loads the page at a phone's and a desktop's size, scrolls through it, and say
 text weight, what is gone and which pictures no longer load. It can't see gradients, blurry pictures, or a menu that is
 closed.
 
+For several pages, choose them like in `audit`. They are saved as a folder, one file per page, and compared together:
+
+```bash
+npx vitalsfix look --sitemap http://localhost:3000 --limit 5     # saved to .vitalsfix/look/
+npx vitalsfix look .vitalsfix/look http://localhost:3000
+```
+
 ### Several pages at once
 
 Give `audit` more than one page to see them side by side, and which problems they share. A problem on every page is

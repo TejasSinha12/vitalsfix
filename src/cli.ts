@@ -11,11 +11,11 @@ import { CHECKS, compare, runSpreadOf, toReport, type Report } from "./findings.
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureRuns, medianRun } from "./lighthouse.js";
-import { compareLooks, lookLines, looksDifferent, takeLook, type Look } from "./look.js";
+import { compareLooks, lookLines, looksDifferent, pageLookLines, takeLook, type Look } from "./look.js";
 import { findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml } from "./rendering.js";
-import { readPageList, samePageOnce, samplePages, sitemapPages } from "./pagelist.js";
+import { readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "./pagelist.js";
 import { closest } from "./typo.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
 import { comparisonMarkdown, foldersMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
@@ -58,6 +58,8 @@ Usage
                                         (saved to .vitalsfix/look.json unless --out says where)
   vitalsfix look <before> <after>       Say what moved, changed size or color, or is gone (exit code 1 if anything). Each one is
                                         a saved look or an address
+      --pages / --sitemap / --limit   note several pages, chosen as in audit, in the folder .vitalsfix/look (or
+                       --out). Compare them all with: vitalsfix look .vitalsfix/look <url>
       --json           print JSON instead of the summary
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes). Also takes a check
                                         id from the audit's JSON (image-delivery-insight) or a metric (lcp, inp)
@@ -191,7 +193,7 @@ async function audit(args: string[]) {
 }
 
 /** The addresses on the command line, then those from --pages and --sitemap, each page once. */
-async function pagesToAudit(positionals: string[], values: { pages?: string; sitemap?: string; limit?: string }) {
+async function pagesToAudit(positionals: string[], values: { pages?: string; sitemap?: string; limit?: string }, doing = "auditing") {
   const urls = [...positionals];
   if (values.limit !== undefined && !values.sitemap) throw new UsageError("--limit is for --sitemap");
   const limit = values.limit === undefined ? 10 : Number(values.limit);
@@ -217,7 +219,7 @@ async function pagesToAudit(positionals: string[], values: { pages?: string; sit
       throw new UsageError(error.message);
     });
     const picked = samplePages(found, limit);
-    console.error(`Sitemap: ${found.length} page${found.length === 1 ? "" : "s"}, auditing ${picked.length}${picked.length < found.length ? " spread over the site's sections (change with --limit)" : ""}`);
+    console.error(`Sitemap: ${found.length} page${found.length === 1 ? "" : "s"}, ${doing} ${picked.length}${picked.length < found.length ? " spread over the site's sections (change with --limit)" : ""}`);
     urls.push(...picked);
   }
   return samePageOnce(urls);
@@ -318,23 +320,32 @@ async function compareFolders(before: string, after: string, json?: boolean, mar
 
 /** One page: save where everything is. Two: compare them, each a saved look or an address to load now. */
 async function look(args: string[]) {
-  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { out: { type: "string" }, json: { type: "boolean" } } });
-  if (positionals.length < 1 || positionals.length > 2) throw new UsageError("Give a page to note, or two to compare: vitalsfix look .vitalsfix/look.json http://localhost:3000");
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { out: { type: "string" }, json: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" } },
+  });
+  const listed = values.pages !== undefined || values.sitemap !== undefined;
+  if (listed || values.limit !== undefined) {
+    if (positionals.length > 1 || (positionals[0] && (await isFolder(positionals[0])))) {
+      throw new UsageError("--pages and --sitemap are for noting pages. To compare, give the folder and the address: vitalsfix look .vitalsfix/look http://localhost:3000");
+    }
+    return lookAtPages(await pagesToAudit(positionals.map(address), { ...values, sitemap: values.sitemap && address(values.sitemap) }, "noting"), values.out, values.json);
+  }
+  if (positionals.length < 1 || positionals.length > 2) {
+    throw new UsageError("Give a page to note, or two to compare: vitalsfix look .vitalsfix/look.json http://localhost:3000\nFor several pages: vitalsfix look --sitemap http://localhost:3000, or --pages pages.txt");
+  }
   if (positionals.length === 2 && values.out) throw new UsageError("--out is for noting one page, not for comparing two");
+  if (await isFolder(positionals[0])) {
+    if (positionals.length === 1) throw new UsageError(`Give the address to compare with too: vitalsfix look ${positionals[0]} http://localhost:3000`);
+    return compareLookFolder(positionals[0], positionals[1], values.json);
+  }
+  if (positionals[1] && (await isFolder(positionals[1]))) throw new UsageError("Compare two pages, or a folder with a folder or an address, not a page with a folder");
   const read = async (from: string): Promise<Look> => {
     // a saved look can have any name: --out takes one without .json too
-    if (!/^https?:/i.test(from) && (/\.json$/i.test(from) || existsSync(from))) {
-      try {
-        const saved = JSON.parse(await readFile(from, "utf8")) as Look;
-        if (Array.isArray(saved.screens)) return saved;
-      } catch {
-        // said below
-      }
-      throw new UsageError(`Could not read the look ${from}. Save one with: vitalsfix look <url> --out ${from}`);
-    }
+    if (!/^https?:/i.test(from) && (/\.json$/i.test(from) || existsSync(from))) return readLook(from);
     const url = address(from);
-    const problem = await pageProblem(url);
-    if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, pickFramework()) : ""));
+    await mustAnswer(url);
     if (!values.json) console.error(`Looking at ${url} (phone and desktop)...`);
     return takeLook(url);
   };
@@ -352,7 +363,91 @@ async function look(args: string[]) {
   if (diffs.some(looksDifferent)) process.exitCode = 1;
   if (values.json) return console.log(JSON.stringify(diffs, null, 2));
   console.log(lookLines(diffs).join("\n"));
-  console.log(dim("Not checked: how sharp the pictures are, gradients, and menus or pop-ups that open. See those in the browser."));
+  console.log(dim(NOT_CHECKED));
+}
+
+const NOT_CHECKED = "Not checked: how sharp the pictures are, gradients, and menus or pop-ups that open. See those in the browser.";
+
+async function readLook(file: string): Promise<Look> {
+  try {
+    const saved = JSON.parse(await readFile(file, "utf8")) as Look;
+    if (Array.isArray(saved.screens)) return saved;
+  } catch {
+    // said below
+  }
+  throw new UsageError(`Could not read the look ${file}. Save one with: vitalsfix look <url> --out ${file}`);
+}
+
+/** Stops with a plain message when nothing usable answers at the address. */
+async function mustAnswer(url: string) {
+  const problem = await pageProblem(url);
+  if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, pickFramework()) : ""));
+}
+
+/** Look at pages one after the other. One that fails is named and left out, and the exit code is 2. */
+async function lookAll(urls: string[], json?: boolean): Promise<(Look | undefined)[]> {
+  const looks: (Look | undefined)[] = [];
+  for (const [i, url] of urls.entries()) {
+    if (!json) console.error(`Looking at ${url} (phone and desktop) [${i + 1}/${urls.length}]...`);
+    try {
+      const problem = await pageProblem(url);
+      if (problem) throw new Error(problem.message);
+      looks.push(await takeLook(url));
+    } catch (error) {
+      console.error(`Could not look at ${url}: ${(error as Error).message}`);
+      process.exitCode = 2;
+      looks.push(undefined);
+    }
+  }
+  return looks;
+}
+
+/** Note several pages, one file per page, in a folder that can be compared with the site later. */
+async function lookAtPages(urls: string[], out = join(".vitalsfix", "look"), json?: boolean) {
+  if (existsSync(out) && !(await isFolder(out))) throw new UsageError(`${out} is a file. For several pages, --out is a folder (one look per page)`);
+  await mustAnswer(urls[0]);
+  const looks = await lookAll(urls, json);
+  const slugs = uniqueSlugs(urls);
+  const saved = looks.flatMap((look, i) => (look ? [{ page: slugs[i], look }] : []));
+  if (!saved.length) throw new UsageError("None of the pages could be looked at.");
+  await mkdir(out, { recursive: true });
+  // pages noted here earlier would be compared too, with a build from another day
+  const old = (await readdir(out)).filter((f) => f.endsWith(".json") && !saved.some((s) => s.page + ".json" === f));
+  for (const { page, look } of saved) await writeFile(join(out, page + ".json"), JSON.stringify(look, null, 2) + "\n");
+  if (json) return console.log(JSON.stringify({ pages: saved.map(({ page, look }) => ({ page, ...look })) }, null, 2));
+  console.log(`Saved ${saved.length} page${saved.length === 1 ? "" : "s"} to ${out}/ (${saved.map((s) => s.page + ".json").join(", ")}).`);
+  if (old.length) console.log(`Also in that folder, from an earlier time: ${old.join(", ")}. Delete them if they are not part of this check.`);
+  console.log(`After the fix: vitalsfix look ${out} ${new URL(urls[0]).origin}`);
+}
+
+/** A folder of saved looks against another folder, or against the same pages at an address. */
+async function compareLookFolder(before: string, after: string, json?: boolean) {
+  const names = async (dir: string) => (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
+  const files = await names(before);
+  if (!files.length) throw new UsageError(`${before} has no saved looks. Save them with: vitalsfix look --sitemap <url> --out ${before}`);
+  const was: Look[] = [];
+  for (const file of files) was.push(await readLook(join(before, file)));
+  let now: (Look | undefined)[];
+  if (await isFolder(after)) {
+    const there = await names(after);
+    now = [];
+    for (const file of files) now.push(there.includes(file) ? await readLook(join(after, file)) : undefined);
+    if (now.every((look) => !look)) throw new UsageError(`${before} and ${after} have no looks with the same name to compare`);
+  } else {
+    const origin = address(after);
+    await mustAnswer(origin);
+    now = await lookAll(was.map((look) => toOrigin(look.url, origin)), json);
+  }
+  const pages = was.flatMap((look, i) => (now[i] ? [{ page: files[i].slice(0, -5), diffs: compareLooks(look, now[i]) }] : []));
+  const missing = files.filter((_, i) => !now[i]).map((f) => f.slice(0, -5));
+  if (!pages.length) throw new UsageError("None of the pages could be compared.");
+  // a page that is missing leaves the check incomplete, which matters more than a difference
+  if (missing.length) process.exitCode = 2;
+  else if (pages.some((p) => p.diffs.some(looksDifferent))) process.exitCode = 1;
+  if (json) return console.log(JSON.stringify({ pages, missing }, null, 2));
+  console.log(pageLookLines(pages).join("\n"));
+  if (missing.length) console.log(`Not compared: ${missing.join(", ")}`);
+  console.log(dim(NOT_CHECKED));
 }
 
 async function recipe(args: string[]) {

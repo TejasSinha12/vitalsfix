@@ -40,6 +40,7 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    other, with `--runs 5`.
    Before the first fix run `npx vitalsfix look <url>`, and after each one `npx vitalsfix look .vitalsfix/look.json <url>`:
    it says what moved, changed size or color, or is gone. Fix that before you go on, unless the user asked for the change.
+   Several pages: `look --sitemap <url> --limit 5`, then `look .vitalsfix/look <url>`.
    For several pages, give `audit` all of them with `--out .vitalsfix/before` (a folder), fix the problems found
    on several pages first (they're in the shared layout), and `compare` the two folders. To pick pages from the
    build's sitemap use `--sitemap <url>/sitemap.xml --limit 5` (measured on the local server), or list paths in a

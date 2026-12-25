@@ -15,7 +15,8 @@ speed-up you didn't measure.
 - If the user gave a deployed URL, you can measure that too, but code fixes are checked on the local production build.
 - Baseline, three runs for a stable number:
   `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/before.json`
-- Note how the page looks now: `npx vitalsfix look <url>` (saved to `.vitalsfix/look.json`).
+- Note how the page looks now: `npx vitalsfix look <url>` (saved to `.vitalsfix/look.json`). For several pages:
+  `npx vitalsfix look --sitemap <url> --limit 5` (or `--pages pages.txt`), saved to the folder `.vitalsfix/look`.
 - If the user cares about more than one page (home, a blog post, a product page), measure them together:
   `npx vitalsfix audit <url1> <url2> <url3> --runs 3 --out .vitalsfix/before` (a folder, one report per page). Fix
   the problems listed **on several pages** first: they come from the shared layout, so one change fixes every page.
@@ -136,7 +137,7 @@ speed-up you didn't measure.
 ## 3. Prove it
 - Rebuild, then: `npx vitalsfix audit <url> --runs 3 --out .vitalsfix/after.json`
 - `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`
-- `npx vitalsfix look .vitalsfix/look.json <url>`: it says which texts and pictures moved, changed size or are gone, on a
+- `npx vitalsfix look .vitalsfix/look.json <url>` (several pages: `look .vitalsfix/look <url>`): it says which texts and pictures moved, changed size or are gone, on a
   phone and a desktop. A fix that changes the look isn't done: start with the topmost "other size" line, since what is
   below it only moved along. Keep a change only when the user asked for it. "Other color or
   weight" usually means CSS was removed that the page needs. It can't see gradients, blurry pictures or closed menus.

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -62,14 +62,17 @@ describe("vitalsfix look", () => {
     const server = createServer((req, res) => {
       if (req.url?.endsWith(".svg")) return void res.writeHead(200, { "content-type": "image/svg+xml" }).end(svg(req.url.includes("300w") ? 300 : 1200));
       res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><meta name="viewport" content="width=device-width"><h1 style="color:${fixed ? "#fff" : "oklch(0 0 0)"}">Hello there</h1>
-        <img style="max-width:100%;display:block" loading="lazy" src="/${fixed ? "photo-300w.svg" : "photo.svg"}" alt=""><p>Below the photo</p>`);
+        <img style="max-width:100%;display:block" loading="lazy" src="/${fixed ? "photo-300w.svg" : "photo.svg"}" alt=""><p>Below the photo</p>
+        <b id="n">0</b><script>let n = 0; const t = setInterval(() => { n += 50; document.getElementById("n").textContent = n + " users"; if (n === 1500) clearInterval(t); }, 100)</script>`);
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     const cwd = mkdtempSync(join(tmpdir(), "vitalsfix-look-"));
     const cli = (...args: string[]) => promisify(execFile)("node", [new URL("../dist/cli.js", import.meta.url).pathname, "look", ...args], { cwd, encoding: "utf8" });
     try {
       const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
-      expect((await cli(url)).stdout).toContain("Saved to .vitalsfix/look.json: 3 texts and pictures on a phone, 3 texts and pictures on a desktop.");
+      expect((await cli(url)).stdout).toContain("Saved to .vitalsfix/look.json: 5 texts and pictures on a phone, 5 texts and pictures on a desktop.");
+      // the number counts up for 3 seconds: noted when it has stopped
+      expect(readFileSync(join(cwd, ".vitalsfix/look.json"), "utf8")).toContain('1500 users');
       expect((await cli(".vitalsfix/look.json", url)).stdout).toContain("Phone: every text and picture has the same place, size and color");
       fixed = true;
       const failed = await cli(".vitalsfix/look.json", url).then(() => undefined, (error: { code: number; stdout: string }) => error);

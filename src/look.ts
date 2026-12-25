@@ -219,12 +219,28 @@ async function settle(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Read the page until two readings in a row are the same. AstroWind's home page counts its numbers up when they are
+ * scrolled to, and one look caught "1.6K" on the way, so an unchanged page "looked different". A slideshow never
+ * stops: after 4 seconds the last reading counts.
+ */
+async function steadyBoxes(page: Page): Promise<ReturnType<typeof readBoxes>> {
+  let last = await page.evaluate(readBoxes);
+  for (const end = Date.now() + 4000; Date.now() < end; ) {
+    await new Promise((done) => setTimeout(done, 300));
+    const next = await page.evaluate(readBoxes);
+    if (JSON.stringify(next) === JSON.stringify(last)) return next;
+    last = next;
+  }
+  return last;
+}
+
 /** Load a page at a phone's and a desktop's size and note where everything is. */
 export async function takeLook(url: string): Promise<Look> {
   const at = (screen: "phone" | "desktop") => withPage({ desktop: screen === "desktop" }, async (page) => {
     await page.goto(url, { waitUntil: "load", timeout: 60_000 });
     await settle(page);
-    return { screen, ...(await page.evaluate(readBoxes)) };
+    return { screen, ...(await steadyBoxes(page)) };
   });
   return { url, screens: await Promise.all([at("phone"), at("desktop")]) };
 }

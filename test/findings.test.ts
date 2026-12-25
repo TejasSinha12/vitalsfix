@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { ASTRO_PREFETCH_NOTE, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -159,6 +159,16 @@ describe("checks the slow site doesn't have", () => {
     expect(loneFileNote([{ url: "https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js" }, { url: "https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" }])).toBe(LIGHTBOX_CHAIN_NOTE);
     // a lightbox behind the page's own loader script is still a chain
     expect(loneFileNote([{ url: "http://127.0.0.1/js/loader.js" }, { url: "http://127.0.0.1/css/photoswipe.css" }])).toBeUndefined();
+  });
+
+  // AstroWind (Astro 7, commit 14e1a69), measured on 2026-12-25: ranked 1st on the home page
+  it("puts Astro's two link-prefetching files last, but not a chain that goes on after them", () => {
+    const url = (file: string) => ({ url: `http://localhost:4701/_astro/${file}` });
+    const [page, prefetch] = [url("page.DUP3bs27.js"), url("prefetch.CEJ22SlF.js")];
+    const report = toReport(chainAudit({ a: { ...page, isLongest: true, children: { b: { ...prefetch, isLongest: true, children: {} } } } }));
+    expect(report.findings[0]).toMatchObject({ impact: 10, detail: ASTRO_PREFETCH_NOTE });
+    expect(loneFileNote([page, prefetch, url("search.B1x2y3z4.js")])).toBeUndefined();
+    expect(loneFileNote([page, url("Gallery.B1x2y3z4.js")])).toBeUndefined();
   });
 
   // Fuwari (Astro theme, commit 6d39b0d), measured on 2026-12-21: the navbar's icons come from Iconify's API after

@@ -19,7 +19,9 @@ When the longest "chain" is a single script or stylesheet the page links itself 
 page links itself" or "only a stylesheet..."), nothing waits on another file and there is nothing to flatten: move on
 to the bigger problems. If that stylesheet holds back the first paint, the render-blocking finding lists it. The same
 goes for a chain made only of a lightbox's files (PhotoSwipe, GLightbox, Fancybox...) that a script adds after the
-page has loaded: they are used after a click on a picture, and nothing on screen waits on them.
+page has loaded: they are used after a click on a picture, and nothing on screen waits on them. The same again for
+Astro's `page.<hash>.js` and `prefetch.<hash>.js` ("only Astro's link prefetching"): they are what the `prefetch` option
+in `astro.config` adds. On AstroWind, putting both in one file changed no number.
 
 ## Fix
 1. **Flatten the chain.** Replace CSS `@import` with separate `<link rel="stylesheet">` tags in the HTML (or let the

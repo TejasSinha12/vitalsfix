@@ -353,6 +353,18 @@ export const LONE_STYLESHEET_NOTE = "only a stylesheet the page links itself, no
  */
 export const LIGHTBOX_CHAIN_NOTE = "only a lightbox's files, used after a click: nothing on screen waits on them, fix last";
 
+/** The note on a chain made only of Astro's own link prefetching (see isAstroPrefetch). */
+export const ASTRO_PREFETCH_NOTE = "only Astro's link prefetching, which works after the page is shown: nothing on screen waits on it, fix last";
+
+/**
+ * Whether the longest chain is the two files Astro adds for its `prefetch` option: a 47-byte page.<hash>.js that
+ * imports prefetch.<hash>.js (2.5 KB), which downloads linked pages ahead of a click. On AstroWind it was ranked 1st
+ * or 2nd on all six pages audited; with both in one file, first paint and LCP stayed the same on the home page and a post.
+ */
+function isAstroPrefetch(items: FindingItem[]): boolean {
+  return items.length === 2 && /\/page\.[\w-]+\.js$/.test(items[0].url ?? "") && /\/prefetch\.[\w-]+\.js$/.test(items[1].url ?? "");
+}
+
 /**
  * When the longest chain is one script or stylesheet that the page links itself, with no redirect, the note that says
  * so: nothing in it waits on another file, so flattening has nothing to do. Hugo's Stack theme imports a 1.6 KB
@@ -363,6 +375,7 @@ export const LIGHTBOX_CHAIN_NOTE = "only a lightbox's files, used after a click:
  */
 export function loneFileNote(items: FindingItem[]): string | undefined {
   if (items.length && items.every((i) => !i.note && isClickOnly(i.url))) return LIGHTBOX_CHAIN_NOTE;
+  if (isAstroPrefetch(items)) return ASTRO_PREFETCH_NOTE;
   if (items.length !== 1 || items[0].note) return undefined;
   const url = items[0].url ?? "";
   if (/\.m?js(\?|#|$)/i.test(url)) return LONE_SCRIPT_NOTE;

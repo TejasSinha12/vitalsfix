@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The two small scripts of Astro's `prefetch` option are ranked last instead of first or second: nothing on screen waits on
+  them (measured on AstroWind, a home page and a post).
 - Fixed: `--sitemap http://localhost:3000` said "No sitemap found" when the server was not running.
 - `look` takes several pages with `--sitemap` or `--pages`, saves them as a folder, and compares the folder with a site or
   another folder: a shared layout fixed for one page can break another. `--markdown` prints the answer for a pull request.

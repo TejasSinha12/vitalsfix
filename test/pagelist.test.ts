@@ -121,3 +121,18 @@ describe("a sitemap.xml.gz", () => {
     }
   });
 });
+
+describe("a sitemap index with a child that is missing", () => {
+  const read = (files: Record<string, string>) => async (url: string) => {
+    const text = files[new URL(url).pathname];
+    if (text === undefined) throw new Error(`Could not read the sitemap ${url} (HTTP 404)`);
+    return text;
+  };
+  const index = "<sitemapindex><sitemap><loc>https://e.com/shop.xml</loc></sitemap><sitemap><loc>https://e.com/blog.xml</loc></sitemap></sitemapindex>";
+
+  it("uses the others, and names it only when there is no page at all", async () => {
+    const blog = "<urlset><url><loc>https://e.com/a/</loc></url></urlset>";
+    expect(await sitemapPages("http://x/sitemap.xml", read({ "/sitemap.xml": index, "/blog.xml": blog }))).toEqual(["http://x/a/"]);
+    await expect(sitemapPages("http://x/sitemap.xml", read({ "/sitemap.xml": index }))).rejects.toThrow("blog.xml (HTTP 404)");
+  });
+});

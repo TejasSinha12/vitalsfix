@@ -83,7 +83,16 @@ export function samplePages(urls: string[], limit: number): string[] {
 export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) => Promise<string> = defaultFetch): Promise<string[]> {
   const origin = new URL(sitemapUrl).origin;
   const { pages, sitemaps } = parseSitemap(await fetchText(sitemapUrl));
-  for (const child of sitemaps) pages.push(...parseSitemap(await fetchText(toOrigin(child, origin))).pages);
+  // a child sitemap the local build doesn't have (a shop's, made by another service) shouldn't stop the others
+  let missing: unknown;
+  for (const child of sitemaps) {
+    try {
+      pages.push(...parseSitemap(await fetchText(toOrigin(child, origin))).pages);
+    } catch (error) {
+      missing = error;
+    }
+  }
+  if (!pages.length && missing) throw missing;
   if (!pages.length) throw new Error(`No pages found in ${sitemapUrl}. Is it a sitemap.xml?`);
   return pages.map((p) => toOrigin(p, origin));
 }

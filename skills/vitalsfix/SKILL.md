@@ -20,9 +20,11 @@ speed-up you didn't measure.
   `npx vitalsfix audit <url1> <url2> <url3> --runs 3 --out .vitalsfix/before` (a folder, one report per page). Fix
   the problems listed **on several pages** first: they come from the shared layout, so one change fixes every page.
   Then measure into `.vitalsfix/after` and `npx vitalsfix compare .vitalsfix/before .vitalsfix/after`: it fails if
-  any page got slower.
+  any page got slower. Exit code 2 with "Could not be measured" means a page failed to load: the others are saved, so
+  look into that page, then measure again.
 - If the user wants "the whole site" checked and the build has a sitemap, let vitalsfix pick the pages:
-  `npx vitalsfix audit --sitemap <url>/sitemap.xml --limit 5 --runs 3 --out .vitalsfix/before`. It measures the
+  `npx vitalsfix audit --sitemap <url> --limit 5 --runs 3 --out .vitalsfix/before` (give the sitemap's full address if
+  it isn't found). It measures the
   sitemap's pages on the local server even when the sitemap lists the production domain, and spreads them over the
   site's sections (home, one blog post, one docs page...). For a fixed list, write the paths in a file (one per line)
   and use `npx vitalsfix audit <url> --pages pages.txt`. Use the same command for the "after" run so the same pages

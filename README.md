@@ -159,7 +159,7 @@ npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 |---|---|
 | `init` | Set up Claude Code, Cursor or Codex in this project |
 | `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--markdown`, `--budget`, `--pages file`, `--sitemap url` |
-| `compare <before> <after>` | Score and Core Web Vitals changes, fixed and new problems. Two folders are compared page by page. Exits 1 if it got slower |
+| `compare <before> [after]` | Score and Core Web Vitals changes, fixed and new problems. Without `after`, the last audit is used. Two folders are compared page by page. Exits 1 if it got slower |
 | `look <url>`, then `look <before> <after>` | Did the fix change how the page looks? Compares the place and size of every text and picture on a phone and a desktop. Exits 1 if something moved |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
 
@@ -201,7 +201,8 @@ On several pages, so probably in the shared layout (one fix covers them all)
 ```
 
 (From [the Eleventy example](examples/eleventy-base-blog.md).) `--budget` works with several pages too: the audit
-fails if any page is over.
+fails if any page is over. A page that can't be measured is named at the end, and the others are still saved (exit
+code 2).
 
 Too many pages to type? Let the site's sitemap choose them, or list them in a file:
 
@@ -213,7 +214,8 @@ npx vitalsfix audit --sitemap http://localhost:4321/sitemap-index.xml --limit 5 
 npx vitalsfix audit http://localhost:4321 --pages pages.txt
 ```
 
-`--sitemap` follows sitemap indexes and picks at most `--limit` pages (10 by default), spread over the site's sections:
+The site's address is enough for `--sitemap` when the sitemap is in a usual place (`sitemap.xml`, `sitemap-index.xml`,
+`wp-sitemap.xml`). It reads `.xml.gz` files too, follows sitemap indexes and picks at most `--limit` pages (10 by default), spread over the site's sections:
 the home page, then one page from `/blog/`, one from `/docs/` and so on, before a second blog post. Pages in one section
 usually share a template, so this finds more different problems than the first ten blog posts would. The same command
 picks the same pages again for the "after" run.

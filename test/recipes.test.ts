@@ -139,3 +139,11 @@ describe("findRecipe", () => {
     expect(findRecipe("nope", names, CHECKS)).toEqual({ suggestions: [] });
   });
 });
+
+describe("words people try before they know the recipe names", () => {
+  it("open the recipe that covers them", () => {
+    const names = ["images", "server", "render-blocking", "main-thread"];
+    const found = (word: string) => findRecipe(word, names, {}).name;
+    expect(["brotli", "WebP", "css", "js"].map(found)).toEqual(["server", "images", "render-blocking", "main-thread"]);
+  });
+});

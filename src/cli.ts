@@ -56,7 +56,7 @@ Usage
       --json / --markdown   print JSON or Markdown instead of the summary
   vitalsfix look <url> [--out <file>]   Note where every text and picture is on a phone and a desktop, before a fix
                                         (saved to .vitalsfix/look.json unless --out says where)
-  vitalsfix look <before> <after>       Say what moved, changed size or is gone (exit code 1 if anything). Each one is
+  vitalsfix look <before> <after>       Say what moved, changed size or color, or is gone (exit code 1 if anything). Each one is
                                         a saved look or an address
       --json           print JSON instead of the summary
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes). Also takes a check
@@ -352,7 +352,7 @@ async function look(args: string[]) {
   if (diffs.some(looksDifferent)) process.exitCode = 1;
   if (values.json) return console.log(JSON.stringify(diffs, null, 2));
   console.log(lookLines(diffs).join("\n"));
-  console.log(dim("Places and sizes only: check colors, and how sharp the pictures are, in the browser."));
+  console.log(dim("Not checked: how sharp the pictures are, gradients, and menus or pop-ups that open. See those in the browser."));
 }
 
 async function recipe(args: string[]) {

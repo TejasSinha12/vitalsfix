@@ -4,13 +4,21 @@ import { withPage } from "./browser.js";
 /**
  * Whether a page still looks the same after a speed fix: where its texts and pictures are, and how big. On Start
  * Bootstrap's Grayscale a picture swapped for a smaller file was drawn 800 px wide on a desktop
- * instead of 1,044, which moved the rest of the page up by 69 px. No speed number shows that.
+ * instead of 1,044, which moved the rest of the page up by 69 px. No speed number shows that. Colors and text weight are
+ * noted too: CSS removed as "unused" often takes a color with it and moves nothing.
  */
+
+/** Text color, background color and font weight. Colors are [red, green, blue, opacity], each 0 to 255. */
+export interface Style {
+  color?: number[];
+  background: number[];
+  weight?: string;
+}
 
 /** A piece of text, a picture or an element with an id: [x, y, width, height] in CSS pixels, by a name for it. */
 export interface Look {
   url: string;
-  screens: { screen: "phone" | "desktop"; height: number; boxes: Record<string, [number, number, number, number]>; broken: string[] }[];
+  screens: { screen: "phone" | "desktop"; height: number; boxes: Record<string, [number, number, number, number]>; broken: string[]; styles?: Record<string, Style> }[];
 }
 
 export interface LookChange {
@@ -26,6 +34,8 @@ export interface ScreenDiff {
   resized: LookChange[];
   /** Things with the same size in another place, often only pushed there by one above. */
   moved: LookChange[];
+  /** Things with another color or weight, as "text #ffffff -> #000000". */
+  restyled: { name: string; change: string }[];
   gone: string[];
   added: string[];
   /** Pictures that don't load now and did before. */
@@ -34,6 +44,25 @@ export interface ScreenDiff {
 
 /** Rounding moves things by a pixel when a picture's new size has a slightly different ratio. */
 const TOLERANCE = 2;
+
+/** Minifiers write colors in another notation (oklch as lab or hex), which can round a channel differently. */
+const COLOR_TOLERANCE = 3;
+
+const hex = (c: number[]) => (c[3] === 0 ? "none" : "#" + (c[3] === 255 ? c.slice(0, 3) : c).map((v) => v.toString(16).padStart(2, "0")).join(""));
+
+function sameColor(a: number[], b: number[]) {
+  // see-through is see-through, whatever color it would have been
+  if (a[3] === 0 && b[3] === 0) return true;
+  return a.every((v, i) => Math.abs(v - b[i]) <= COLOR_TOLERANCE);
+}
+
+function styleChange(a: Style, b: Style): string {
+  const out: string[] = [];
+  if (a.color && b.color && !sameColor(a.color, b.color)) out.push(`text ${hex(a.color)} -> ${hex(b.color)}`);
+  if (!sameColor(a.background, b.background)) out.push(`background ${hex(a.background)} -> ${hex(b.background)}`);
+  if (a.weight && b.weight && a.weight !== b.weight) out.push(`weight ${a.weight} -> ${b.weight}`);
+  return out.join(", ");
+}
 
 /**
  * Pictures under a new file name: by the same box first, then in page order when as many came as went. A WebP for the
@@ -58,7 +87,7 @@ export function compareLooks(before: Look, after: Look): ScreenDiff[] {
   return before.screens.flatMap((was) => {
     const now = after.screens.find((s) => s.screen === was.screen);
     if (!now) return [];
-    const diff: ScreenDiff = { screen: was.screen, height: [was.height, now.height], resized: [], moved: [], gone: [], added: [], broken: now.broken.filter((b) => !was.broken.includes(b)) };
+    const diff: ScreenDiff = { screen: was.screen, height: [was.height, now.height], resized: [], moved: [], restyled: [], gone: [], added: [], broken: now.broken.filter((b) => !was.broken.includes(b)) };
     const renamed = renamedPictures(was.boxes, now.boxes);
     for (const [name, a] of Object.entries(was.boxes)) {
       const b = now.boxes[renamed.get(name) ?? name];
@@ -66,19 +95,24 @@ export function compareLooks(before: Look, after: Look): ScreenDiff[] {
         diff.gone.push(name);
         continue;
       }
+      // looks saved by an older version have no styles
+      const [style, styleNow] = [was.styles?.[name], now.styles?.[renamed.get(name) ?? name]];
+      const change = style && styleNow ? styleChange(style, styleNow) : "";
+      if (change) diff.restyled.push({ name, change });
       const off = (i: number) => Math.abs(a[i] - b[i]) > TOLERANCE;
       if (off(2) || off(3)) diff.resized.push({ name, before: a, after: b });
       else if (off(0) || off(1)) diff.moved.push({ name, before: a, after: b });
     }
     diff.added = Object.keys(now.boxes).filter((name) => !(name in was.boxes) && ![...renamed.values()].includes(name));
     for (const list of [diff.resized, diff.moved]) list.sort((x, y) => x.before[1] - y.before[1]);
+    diff.restyled.sort((x, y) => was.boxes[x.name][1] - was.boxes[y.name][1]);
     return [diff];
   });
 }
 
 /** Whether a screen looks different. New things alone don't count: a CSS background that became an <img> is one. */
 export function looksDifferent(d: ScreenDiff): boolean {
-  return d.resized.length + d.moved.length + d.gone.length + d.broken.length > 0 || Math.abs(d.height[0] - d.height[1]) > TOLERANCE;
+  return d.resized.length + d.moved.length + d.restyled.length + d.gone.length + d.broken.length > 0 || Math.abs(d.height[0] - d.height[1]) > TOLERANCE;
 }
 
 const size = (box: LookChange["before"]) => `${box[2]}x${box[3]}`;
@@ -93,7 +127,7 @@ export function lookLines(diffs: ScreenDiff[]): string[] {
   };
   for (const d of diffs) {
     if (!looksDifferent(d)) {
-      lines.push(`${NAMES[d.screen]}: every text and picture has the same place and size`);
+      lines.push(`${NAMES[d.screen]}: every text and picture has the same place, size and color`);
       continue;
     }
     const [was, now] = d.height;
@@ -104,22 +138,41 @@ export function lookLines(diffs: ScreenDiff[]): string[] {
       const [dx, dy] = [c.after[0] - c.before[0], c.after[1] - c.before[1]];
       return `${c.name} ${Math.abs(dy) >= Math.abs(dx) ? `${Math.abs(dy)} px ${dy > 0 ? "down" : "up"}` : `${Math.abs(dx)} px ${dx > 0 ? "right" : "left"}`}`;
     }), "moved");
+    some(d.restyled.map((c) => `${c.name} ${c.change}`), "other color or weight");
     some(d.gone, "not found any more");
   }
   return lines;
 }
 
 /** Runs in the page: the box of every text, picture and element with an id. */
-function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken"> {
+function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken" | "styles"> {
   const boxes: Record<string, [number, number, number, number]> = {};
   const seen = new Map<string, number>();
   const broken: string[] = [];
+  const styles: Record<string, Style> = {};
+  // painted on one pixel and read back, so rgb(), oklch() and lab() all become the same four numbers
+  const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const colors = new Map<string, number[]>();
+  const rgba = (css: string) => {
+    let c = colors.get(css);
+    if (!c) {
+      pixel.clearRect(0, 0, 1, 1);
+      pixel.fillStyle = css;
+      pixel.fillRect(0, 0, 1, 1);
+      colors.set(css, (c = Array.from(pixel.getImageData(0, 0, 1, 1).data)));
+    }
+    return c;
+  };
   const add = (name: string, e: Element) => {
     const r = e.getBoundingClientRect();
-    if (!r.width || !r.height || getComputedStyle(e).visibility === "hidden") return;
+    const css = getComputedStyle(e);
+    if (!r.width || !r.height || css.visibility === "hidden") return;
     const n = (seen.get(name) ?? 0) + 1;
     seen.set(name, n);
-    boxes[n > 1 ? `${name} (${n})` : name] = [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round) as [number, number, number, number];
+    const key = n > 1 ? `${name} (${n})` : name;
+    // an element known only by its id may hold no text of its own, so only its background counts
+    styles[key] = { background: rgba(css.backgroundColor), ...(name.startsWith('"') ? { color: rgba(css.color), weight: css.fontWeight } : {}) };
+    boxes[key] = [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round) as [number, number, number, number];
   };
   for (const e of Array.from(document.body.querySelectorAll("*"))) {
     if (e.closest("svg") || e.matches("script, style, noscript, template")) continue;
@@ -135,7 +188,7 @@ function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken
     const text = Array.from(e.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim();
     if (text.length > 1) add(`"${text.length > 40 ? text.slice(0, 40) + "…" : text}"`, e);
   }
-  return { height: document.documentElement.scrollHeight, boxes, broken };
+  return { height: document.documentElement.scrollHeight, boxes, broken, styles };
 }
 
 /** Scroll to the end and back, so lazy pictures load and things that appear on scroll have appeared. */

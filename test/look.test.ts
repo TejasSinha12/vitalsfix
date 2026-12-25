@@ -41,6 +41,18 @@ describe("compareLooks", () => {
     const lines = lookLines(compareLooks(before, page(rest, 4257, ["image ipad"])));
     expect(lines.slice(1)).toEqual(["  pictures that don't load: image ipad", '  not found any more: "Shoreline"']);
   });
+
+  it("says when a text lost its color or weight, and lets rounding and old saved looks pass", () => {
+    const styled = (color: number[], weight = "700") => {
+      const look = page(before.screens[0].boxes);
+      look.screens[0].styles = { '"Shoreline"': { color, background: [0, 0, 0, 0], weight } };
+      return look;
+    };
+    const white = styled([255, 255, 255, 255]);
+    expect(lookLines(compareLooks(white, styled([33, 37, 41, 255], "400")))).toEqual(["Desktop: looks different", '  other color or weight: "Shoreline" text #ffffff -> #212529, weight 700 -> 400']);
+    expect(compareLooks(white, styled([254, 255, 253, 255])).map(looksDifferent)).toEqual([false]);
+    expect(compareLooks(before, white).map(looksDifferent)).toEqual([false]);
+  });
 });
 
 describe("vitalsfix look", () => {
@@ -49,7 +61,7 @@ describe("vitalsfix look", () => {
     let fixed = false;
     const server = createServer((req, res) => {
       if (req.url?.endsWith(".svg")) return void res.writeHead(200, { "content-type": "image/svg+xml" }).end(svg(req.url.includes("300w") ? 300 : 1200));
-      res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><meta name="viewport" content="width=device-width"><h1>Hello there</h1>
+      res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><meta name="viewport" content="width=device-width"><h1 style="color:${fixed ? "#fff" : "oklch(0 0 0)"}">Hello there</h1>
         <img style="max-width:100%;display:block" loading="lazy" src="/${fixed ? "photo-300w.svg" : "photo.svg"}" alt=""><p>Below the photo</p>`);
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -58,11 +70,12 @@ describe("vitalsfix look", () => {
     try {
       const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
       expect((await cli(url)).stdout).toContain("Saved to .vitalsfix/look.json: 3 texts and pictures on a phone, 3 texts and pictures on a desktop.");
-      expect((await cli(".vitalsfix/look.json", url)).stdout).toContain("Phone: every text and picture has the same place and size");
+      expect((await cli(".vitalsfix/look.json", url)).stdout).toContain("Phone: every text and picture has the same place, size and color");
       fixed = true;
       const failed = await cli(".vitalsfix/look.json", url).then(() => undefined, (error: { code: number; stdout: string }) => error);
       expect(failed?.code).toBe(1);
       expect(failed?.stdout).toContain("image photo 1200x600 -> 300x150");
+      expect(failed?.stdout).toContain('other color or weight: "Hello there" text #000000 -> #ffffff');
       expect(failed?.stdout).toContain('moved: "Below the photo" 450 px up');
     } finally {
       rmSync(cwd, { recursive: true, force: true });

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `look` also compares text color, background color and text weight, so CSS that was removed by mistake is found even when
+  nothing moved.
 - A page that can't be measured no longer throws away the reports of the other pages (exit code 2, and it is named).
 - Fixed: two pages could be saved under one name, so one report was lost; pages with a Hindi or German address were saved
   as a row of codes; a very long address could not be saved at all.

@@ -160,7 +160,7 @@ npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 | `init` | Set up Claude Code, Cursor or Codex in this project |
 | `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--markdown`, `--budget`, `--pages file`, `--sitemap url` |
 | `compare <before> [after]` | Score and Core Web Vitals changes, fixed and new problems. Without `after`, the last audit is used. Two folders are compared page by page. Exits 1 if it got slower |
-| `look <url>`, then `look <before> <after>` | Did the fix change how the page looks? Compares the place and size of every text and picture on a phone and a desktop. Exits 1 if something moved |
+| `look <url>`, then `look <before> <after>` | Did the fix change how the page looks? Compares the place, size and color of every text and picture on a phone and a desktop. Exits 1 if something changed |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |
 
 ### Does it still look the same?
@@ -173,8 +173,9 @@ npx vitalsfix look http://localhost:3000        # saved to .vitalsfix/look.json
 npx vitalsfix look .vitalsfix/look.json http://localhost:3000
 ```
 
-It loads the page at a phone's and a desktop's size, scrolls through it, and says what moved, what changed size, what is
-gone and which pictures no longer load. It compares places and sizes, not colors or sharpness.
+It loads the page at a phone's and a desktop's size, scrolls through it, and says what moved, what changed size, color or
+text weight, what is gone and which pictures no longer load. It can't see gradients, blurry pictures, or a menu that is
+closed.
 
 ### Several pages at once
 

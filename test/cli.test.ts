@@ -231,7 +231,7 @@ describe("a look saved under a name without .json", () => {
     writeFileSync(join(dir, "look-after"), JSON.stringify(look));
     const { out, code } = run(["look", "look-before", "look-after"], dir);
     expect(code).toBe(0);
-    expect(out).toContain("Phone: every text and picture has the same place and size");
+    expect(out).toContain("Phone: every text and picture has the same place, size and color");
   });
 });
 

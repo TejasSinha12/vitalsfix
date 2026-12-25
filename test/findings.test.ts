@@ -621,3 +621,12 @@ describe("mismatchesOf", () => {
     expect(compare(r(), r({ device: "desktop", score: 99 })).mismatches).toEqual(["measured as mobile before and desktop after"]);
   });
 });
+
+describe("comparing two reports the wrong way round", () => {
+  it("says that the second one is older", () => {
+    const at = (measuredAt: string) => ({ url: "http://x/", measuredAt, device: "mobile" as const, lighthouseVersion: "13", score: 90, metrics: {}, findings: [] });
+    const [early, late] = [at("2026-12-25T10:00:00.000Z"), at("2026-12-25T11:00:00.000Z")];
+    expect(mismatchesOf(late, early)).toEqual(["the second report is older than the first: the order is vitalsfix compare before after"]);
+    expect(mismatchesOf(early, late)).toEqual([]);
+  });
+});

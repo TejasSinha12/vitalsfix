@@ -816,6 +816,8 @@ export function mismatchesOf(before: Report, after: Report): string[] {
   };
   // the host may change (a preview port, or localhost and 127.0.0.1), the page itself shouldn't
   if (path(before.url) !== path(after.url)) out.push(`different pages: ${before.url} before, ${after.url} after`);
+  // the arguments the wrong way round turn a fix into "slower than before"
+  if (Date.parse(after.measuredAt) < Date.parse(before.measuredAt)) out.push("the second report is older than the first: the order is vitalsfix compare before after");
   const major = (v: string) => v?.split(".")[0];
   if (major(before.lighthouseVersion) !== major(after.lighthouseVersion)) {
     out.push(`different Lighthouse versions (${before.lighthouseVersion} and ${after.lighthouseVersion}), which score differently`);

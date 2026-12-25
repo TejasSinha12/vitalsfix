@@ -30,6 +30,11 @@ describe("pageSlug", () => {
     expect(pageSlug("http://a/100%")).toBe("100");
   });
 
+  it("shortens a very long address, so the report can be saved", () => {
+    expect(pageSlug("http://a/" + "word-".repeat(80)).length).toBeLessThanOrEqual(150);
+    expect(Buffer.byteLength(pageSlug("http://a/" + "ब्लॉग".repeat(60)))).toBeLessThanOrEqual(150);
+  });
+
   it("never gives a numbered name that another page already has", () => {
     expect(uniqueSlugs(["http://a/x", "http://a/x-2", "http://a/x/"])).toEqual(["x", "x-2", "x-3"]);
     expect(uniqueSlugs(["http://a/x", "http://a/x/", "http://a/x-2"])).toEqual(["x", "x-3", "x-2"]);

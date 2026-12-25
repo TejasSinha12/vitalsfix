@@ -22,7 +22,19 @@ export function pageSlug(url: string): string {
     .normalize("NFC")
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
-  return slug || "home";
+  return shorten(slug) || "home";
+}
+
+/** File names can be 255 bytes at most, and a letter outside English takes 2 to 4: leave room for "-12.json". */
+function shorten(slug: string): string {
+  let out = "";
+  let bytes = 0;
+  for (const letter of slug) {
+    bytes += Buffer.byteLength(letter);
+    if (bytes > 150) return out.replace(/-+$/, "");
+    out += letter;
+  }
+  return out;
 }
 
 /** One file name per page, in order, with "-2", "-3" added when two pages would share a name. */

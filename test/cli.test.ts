@@ -152,3 +152,12 @@ describe("vitalsfix recipe names", () => {
     expect(out).toContain('No recipe called "imgaes". Did you mean images?');
   });
 });
+
+describe("vitalsfix compare with the wrong file", () => {
+  it("says which file is not a report", () => {
+    const dir = folders({ home: report(90, 2000) }, { home: {} as Report });
+    const { out, code } = run(["compare", "before/home.json", "after/home.json"], dir);
+    expect(code).toBe(2);
+    expect(out).toContain("after/home.json is not a vitalsfix report");
+  });
+});

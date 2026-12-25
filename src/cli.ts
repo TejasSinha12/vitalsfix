@@ -228,11 +228,16 @@ function pickFramework(id?: string): Framework | null {
 }
 
 async function load(file: string): Promise<Report> {
+  let saved: Report | null;
   try {
-    return JSON.parse(await readFile(file, "utf8")) as Report;
+    saved = JSON.parse(await readFile(file, "utf8")) as Report | null;
   } catch {
     throw new UsageError(`Could not read the report ${file}. Save one with: vitalsfix audit <url> --out ${file}`);
   }
+  if (typeof saved?.score !== "number" || !saved.metrics || !Array.isArray(saved.findings)) {
+    throw new UsageError(`${file} is not a vitalsfix report. Save one with: vitalsfix audit <url> --out <file>`);
+  }
+  return saved;
 }
 
 async function compareCommand(args: string[]) {

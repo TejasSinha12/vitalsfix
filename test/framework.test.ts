@@ -182,3 +182,18 @@ describe("a framework by its written name", () => {
     expect(id("zebra")).toBeUndefined();
   });
 });
+
+describe("the build command in a pnpm, Yarn or Bun project", () => {
+  it("uses the project's own package manager", () => {
+    const dir = mkdtempSync(join(tmpdir(), "vitalsfix-pm-"));
+    try {
+      expect(productionServe(frameworkById("next")!, dir)?.command).toBe("npm run build && npx next start");
+      writeFileSync(join(dir, "yarn.lock"), "");
+      expect(productionServe(frameworkById("react-router")!, dir)?.command).toBe("yarn run build && yarn start");
+      writeFileSync(join(dir, "pnpm-lock.yaml"), "");
+      expect(productionServe(frameworkById("next")!, dir)?.command).toBe("pnpm run build && npx next start");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

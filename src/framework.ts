@@ -158,6 +158,19 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
  * a plain HTML site whose pages are built into dist/ (or build/, _site/, out/) is built, then served from that folder.
  */
 export function productionServe(framework: Framework, dir?: string): { command: string; url: string } | null {
+  const serve = productionCommand(framework, dir);
+  if (!serve || !dir) return serve;
+  const run = packageManager(dir);
+  return run === "npm" ? serve : { ...serve, command: serve.command.replace(/\bnpm run /g, `${run} run `).replace(/\bnpm start\b/g, `${run} start`) };
+}
+
+/** Which package manager the project uses, from its lock file: `npm run build` in a pnpm project can fail. */
+export function packageManager(dir: string): "npm" | "pnpm" | "yarn" | "bun" {
+  const has = (...files: string[]) => files.some((f) => existsSync(join(dir, f)));
+  return has("pnpm-lock.yaml") ? "pnpm" : has("yarn.lock") ? "yarn" : has("bun.lock", "bun.lockb") ? "bun" : "npm";
+}
+
+function productionCommand(framework: Framework, dir?: string): { command: string; url: string } | null {
   const serve = PRODUCTION[framework.id];
   if (!serve) return null;
   const built = framework.id === "html" && dir ? builtHtmlFolder(dir) : undefined;

@@ -87,7 +87,10 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
     for (const name of ["sitemap.xml", "sitemap-index.xml", "sitemap_index.xml", "wp-sitemap.xml"]) {
       try {
         return await sitemapPages(`${origin}/${name}`, fetchText);
-      } catch {}
+      } catch (error) {
+        // the other names won't answer either, and "no sitemap" would send people to look for a file they have
+        if (error instanceof ServerDown) throw new Error(`Nothing is answering at ${origin}. Is the server running, on this port?`);
+      }
     }
     throw new Error(`No sitemap found at ${origin}. Give its full address, e.g. ${origin}/sitemap.xml`);
   }
@@ -106,12 +109,15 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
   return pages.map((p) => toOrigin(p, origin));
 }
 
+/** Nothing answers at the sitemap's server at all. */
+class ServerDown extends Error {}
+
 async function defaultFetch(url: string): Promise<string> {
   let response: Response;
   try {
     response = await fetch(url);
   } catch {
-    throw new Error(`Could not read the sitemap ${url}: nothing is answering there. Is the server running, on this port?`);
+    throw new ServerDown(`Could not read the sitemap ${url}: nothing is answering there. Is the server running, on this port?`);
   }
   if (!response.ok) throw new Error(`Could not read the sitemap ${url} (HTTP ${response.status})`);
   const body = Buffer.from(await response.arrayBuffer());

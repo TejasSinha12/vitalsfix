@@ -106,6 +106,8 @@ describe("a sitemap on a server that isn't running", () => {
     const { port } = server.address() as AddressInfo;
     await new Promise((resolve) => server.close(resolve));
     await expect(sitemapPages(`http://127.0.0.1:${port}/sitemap.xml`)).rejects.toThrow(/nothing is answering there. Is the server running/);
+    // with only the site's address it used to say "No sitemap found"
+    await expect(sitemapPages(`http://127.0.0.1:${port}/`)).rejects.toThrow(/^Nothing is answering at http:.*Is the server running/);
   });
 });
 

@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: `--sitemap http://localhost:3000` said "No sitemap found" when the server was not running.
 - `look` takes several pages with `--sitemap` or `--pages`, saves them as a folder, and compares the folder with a site or
   another folder: a shared layout fixed for one page can break another.
 - `look` also compares text color, background color and text weight, so CSS that was removed by mistake is found even when

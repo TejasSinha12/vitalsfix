@@ -169,3 +169,12 @@ describe("asking for help", () => {
     expect(out).toContain("vitalsfix audit <url> [more urls]");
   });
 });
+
+describe("a mistyped option", () => {
+  it("names the right one", () => {
+    const { out, code } = run(["audit", "http://localhost:3000", "--budgte", "90"], tmpdir());
+    expect(code).toBe(2);
+    expect(out).toContain("Unknown option --budgte. Did you mean --budget?");
+    expect(run(["audit", "http://localhost:3000", "--zebra"], tmpdir()).out).toBe("Unknown option --zebra. Run vitalsfix help to see the options.\n");
+  });
+});

@@ -15,6 +15,7 @@ import { findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml } from "./rendering.js";
 import { readPageList, samePageOnce, samplePages, sitemapPages } from "./pagelist.js";
+import { closest } from "./typo.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
 import { comparisonMarkdown, foldersMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
 import { bold, dim, printBudget, printComparison, printFoldersSummary, printPagesSummary, printReport } from "./report.js";
@@ -386,7 +387,18 @@ async function main() {
   throw new UsageError(`Unknown command "${command}". Run vitalsfix help to see the commands.`);
 }
 
-main().catch((error: unknown) => {
+/** Node's message for an option that doesn't exist talks about "--" and positional arguments; say what to type. */
+function optionProblem(error: unknown): UsageError | undefined {
+  const { code, message } = error as { code?: string; message: string };
+  if (code !== "ERR_PARSE_ARGS_UNKNOWN_OPTION") return undefined;
+  const typed = /'(-[^']*)'/.exec(message)?.[1] ?? "";
+  const known = [...new Set([...HELP.matchAll(/--([a-z]+)/g)].map((m) => m[1]))];
+  const close = closest(typed.replace(/^-+/, ""), known);
+  return new UsageError(`Unknown option ${typed}.${close && "--" + close !== typed ? ` Did you mean --${close}?` : ""} Run vitalsfix help to see the options.`);
+}
+
+main().catch((thrown: unknown) => {
+  const error = optionProblem(thrown) ?? thrown;
   console.error(error instanceof UsageError ? error.message : `vitalsfix failed: ${(error as Error).message}`);
   process.exitCode = 2;
 });

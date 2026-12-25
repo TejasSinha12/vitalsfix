@@ -67,3 +67,10 @@ describe("comparisonMarkdown", () => {
     expect(md).toContain("#### home");
   });
 });
+
+describe("a speed index over budget", () => {
+  it("is named in words", () => {
+    const report = { url: "http://x/", measuredAt: "", device: "mobile" as const, lighthouseVersion: "13", score: 80, metrics: { speedIndex: 5000 }, findings: [] };
+    expect(reportMarkdown(report, [{ what: "speedIndex", limit: 3000, actual: 5000 }])).toContain("- Speed index 5.0 s, limit 3.0 s");
+  });
+});

@@ -78,7 +78,7 @@ export function isNoise(metric: string, change: number, before?: number) {
 }
 
 function changeText(metric: string, change: number) {
-  if (metric === "cls") return change.toFixed(3);
+  if (metric === "cls") return (change > 0 ? "+" : "") + change.toFixed(3);
   return (change > 0 ? "+" : "-") + (metric === "weight" ? formatBytes(Math.abs(change)) : formatMs(Math.abs(change)));
 }
 

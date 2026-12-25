@@ -16,6 +16,10 @@ const METRICS: [key: keyof Report["metrics"], label: string][] = [
   ["weight", "Page weight"],
 ];
 
+function metricLabel(metric: string) {
+  return METRICS.find(([key]) => key === metric)?.[1] ?? (metric === "speedIndex" ? "Speed index" : metric);
+}
+
 function value(metric: string, v?: number) {
   if (v === undefined) return "-";
   if (metric === "weight") return formatBytes(v);
@@ -36,7 +40,7 @@ function budgetLines(misses: BudgetMiss[] | undefined): string[] {
   if (!misses.length) return ["✅ Within budget.", ""];
   const lines = ["❌ **Over budget:**", ""];
   for (const m of misses) {
-    lines.push(m.what === "score" ? `- Score ${m.actual}, needs at least ${m.limit}` : `- ${METRICS.find(([k]) => k === m.what)?.[1] ?? m.what} ${value(m.what, m.actual)}, limit ${value(m.what, m.limit)}`);
+    lines.push(m.what === "score" ? `- Score ${m.actual}, needs at least ${m.limit}` : `- ${metricLabel(m.what)} ${value(m.what, m.actual)}, limit ${value(m.what, m.limit)}`);
   }
   return [...lines, ""];
 }
@@ -104,7 +108,7 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
   lines.push("| Metric | Before | After | Change |", "|---|---|---|---|");
   for (const m of c.metrics) {
     if (m.before === undefined && m.after === undefined) continue;
-    const label = METRICS.find(([k]) => k === m.metric)?.[1] ?? (m.metric === "speedIndex" ? "Speed index" : m.metric);
+    const label = metricLabel(m.metric);
     lines.push(`| ${label} | ${value(m.metric, m.before)} | ${value(m.metric, m.after)} | ${changeCell(m.metric, m.change, m.before)} |`);
   }
   lines.push("");

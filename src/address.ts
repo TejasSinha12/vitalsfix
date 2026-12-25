@@ -55,6 +55,10 @@ export async function pageProblem(url: string, timeoutMs = 15_000): Promise<{ me
     return undefined;
   }
   await res.body?.cancel();
+  const type = res.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (res.status < 400 && type && !["text/html", "application/xhtml+xml"].includes(type)) {
+    return { message: `${url} is not a web page (the server sends it as ${type}), so there is nothing to measure. Check the address.` };
+  }
   if (res.status >= 400) {
     const reason = res.statusText ? ` ${res.statusText}` : "";
     return { message: `${url} answered ${res.status}${reason}, so there is no page to measure. Check the address.` };

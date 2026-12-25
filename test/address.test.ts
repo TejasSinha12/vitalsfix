@@ -90,3 +90,16 @@ describe("an address cut short or with a space in it", () => {
     expect(pageAddress("http://localhost:3000/a%20b")).toBe("http://localhost:3000/a%20b");
   });
 });
+
+describe("an address that isn't a web page", () => {
+  it("is named before Chrome starts", async () => {
+    const server = createServer((_, res) => res.writeHead(200, { "content-type": "application/json; charset=utf-8" }).end("{}"));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const problem = await pageProblem(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api`);
+      expect(problem?.message).toContain("is not a web page (the server sends it as application/json)");
+    } finally {
+      server.close();
+    }
+  });
+});

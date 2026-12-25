@@ -377,6 +377,7 @@ async function main() {
     const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
     return console.log(pkg.version);
   }
+  if (rest.includes("--help") || rest.includes("-h")) return console.log(HELP);
   if (command === "init") return initCommand(rest);
   if (command === "audit") return audit(rest);
   if (command === "compare") return compareCommand(rest);

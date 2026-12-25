@@ -161,3 +161,11 @@ describe("vitalsfix compare with the wrong file", () => {
     expect(out).toContain("after/home.json is not a vitalsfix report");
   });
 });
+
+describe("asking for help", () => {
+  it("shows it after a command too", () => {
+    const { out, code } = run(["audit", "--help"], tmpdir());
+    expect(code).toBe(0);
+    expect(out).toContain("vitalsfix audit <url> [more urls]");
+  });
+});

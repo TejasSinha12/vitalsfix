@@ -67,6 +67,9 @@ there before changing links.)
 - **Jekyll:** the site is static files in `_site/`, so the host decides compression and caching. `jekyll serve` runs
   on WEBrick, which sends every file uncompressed and with `Cache-Control: no-store` (checked on Jekyll 4.4): measure
   `JEKYLL_ENV=production bundle exec jekyll build` served from `_site/` (for example `npx serve _site`).
+- **MkDocs / Zensical:** the site is static files in `site/`, so the host decides compression and caching. `mkdocs serve`
+  and `zensical serve` send every file uncompressed (checked on MkDocs 1.6.1 and Zensical 0.1.3): measure the output of
+  `mkdocs build` or `zensical build` with `npx serve site`.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

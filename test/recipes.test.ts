@@ -54,6 +54,18 @@ describe("recipeFor", () => {
     }
   });
 
+  it("shows a MkDocs site its own fixes, whole, and a Zensical site the same ones", () => {
+    const text = recipeFor(read("render-blocking"), frameworkById("mkdocs")!, "render-blocking");
+    expect(text).toContain("## For MkDocs");
+    // the hook has empty lines in it: it must not be cut off at the first one
+    expect(text).toContain("import posixpath");
+    expect(text).toContain("page.write_text(LINK.sub(inline");
+    expect(text).not.toContain("**Next.js:**");
+    expect(recipeFor(read("fonts"), frameworkById("zensical")!, "fonts")).toContain("`font: false`");
+    // MkDocs is a known framework label, so its bullets don't count as advice for everyone
+    expect(recipeFor(read("fonts"), frameworkById("next")!, "fonts")).not.toContain("`font: false`");
+  });
+
   it("shows a Jekyll site its own fixes and the plain HTML ones, and keeps Jekyll's out of other projects", () => {
     const text = recipeFor(read("server"), frameworkById("jekyll")!, "server");
     expect(text).toContain("## For Jekyll");

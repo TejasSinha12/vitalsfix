@@ -4,7 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
-- New frameworks: MkDocs (with Material for MkDocs) and Zensical, found from `mkdocs.yml` or `zensical.toml`.
+- New frameworks: MkDocs (with Material for MkDocs) and Zensical, found from `mkdocs.yml` or `zensical.toml`,
+  with their own fixes in seven recipes: fonts, images, layout-shift, render-blocking (a hook that puts the CSS in the HTML),
+  request-chains, caching and server.
 - The audit warns when the page comes from `mkdocs serve` or `zensical serve`, which send every file uncompressed, or from the
   development servers of Django and Flask (known by their `Server` header).
 - The audit says when the largest picture is on another server, such as a README logo at `raw.githubusercontent.com`: copy it

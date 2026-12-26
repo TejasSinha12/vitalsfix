@@ -104,6 +104,34 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   Jekyll's own Sass (`assets/css/*.scss` with front matter) can bundle the site's CSS into one file. A `<script>`
   without `defer` in the body (a search widget in the nav) blocks everything after it: add `defer` and run its setup
   code on `DOMContentLoaded`.
+- **MkDocs:** Material links two stylesheets of its own, one from Google Fonts (see `vitalsfix recipe fonts`) and each file
+  in `extra_css`; all block the page. This hook puts the ones on your site in the HTML. Save it as `inline_css.py` next to
+  `mkdocs.yml` and add `hooks: [inline_css.py]` (Zensical 0.1.3 skips hooks without a word):
+  ```python
+  import posixpath
+  import re
+  from pathlib import Path
+
+  LINK = re.compile(r'<link rel="stylesheet" href="([^":]+)">')  # no ":", so files on other servers stay links
+  FILE = re.compile(r"""url\((['"]?)(?!data:|https?:|/|#)([^'")]+)\1\)""")
+
+
+  def on_post_build(config):
+      for page in Path(config.site_dir).rglob("*.html"):
+          def inline(link):
+              file = (page.parent / link[1]).resolve()
+              if not file.is_file():
+                  return link[0]
+              css = re.sub(r"/\*# sourceMappingURL.*?\*/", "", file.read_text("utf-8"))
+              # fonts and pictures in the CSS are found from the CSS file's folder: write them from the page's
+              folder = posixpath.dirname(link[1])
+              css = FILE.sub(lambda m: f"url({posixpath.normpath(posixpath.join(folder, m[2]))})", css)
+              return f"<style>{css}</style>"
+          page.write_text(LINK.sub(inline, page.read_text("utf-8")), "utf-8")
+  ```
+  On HTTPX's docs the first paint went from 1.05 s to 0.8 s. The cost: each page's HTML grew from 7 to 30 KB (gzip), sent
+  again with every page instead of cached once. Good for a site where most visitors read one page. Not tried together with
+  `navigation.instant`, which swaps pages without a reload: click through the site after.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

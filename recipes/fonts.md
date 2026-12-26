@@ -242,6 +242,15 @@ shift it explains was made by a web font arriving (see step 5).
   `static/fonts/`, plus a preload of the regular weight. On the [Stack demo](../examples/hugo-theme-stack.md) the
   home page and a post went from 98 to 100, the post's LCP from 2.3 s to 1.7 s, and CLS from 0.025-0.048 to 0
   (see step 9 for which font files to copy).
+- **MkDocs / Zensical:** Material for MkDocs and Zensical link two Google fonts (text and code) with a stylesheet that
+  blocks every page. Two ways to stop that:
+  - `font: false` under `theme:` uses the reader's own system fonts. The text changes look, so ask the site's owner. On
+    HTTPX's docs, with its pictures already made smaller, it took the first paint from 1.5 s to 1.05 s, LCP from 2.4 s to
+    2.1 s, and 150 KB off the page.
+  - The built-in `privacy` plugin (`plugins: [search, privacy]`; keep `search` in the list) copies the fonts to the site when
+    it is built and keeps the look. The first paint went from 1.5 s to 1.2-1.4 s there, but **LCP got worse**, 2.4 s to
+    3.2 s and the score from 97 to 92: four font files (158 KB) then share one connection with the logo. Measure it, and keep it
+    only when LCP doesn't rise or when the site must not call Google.
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

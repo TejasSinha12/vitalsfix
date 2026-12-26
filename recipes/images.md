@@ -108,6 +108,11 @@ cwebp -q 75 banner.jpg -o banner.webp
   `cwebp -q 80 -resize 384 0 thumb.png -o thumb.webp`, then change the path in the front matter or `_config.yml`.
   On [beautiful-jekyll](../examples/beautiful-jekyll.md) a post thumbnail shown at 192 px was a 396 KB PNG; as a
   384 px WebP it is 15 KB, and the home page went from 82 to 94.
+- **MkDocs / Zensical:** a Markdown picture (`![](img/a.png)`) becomes an `<img>` with no size and no lazy loading, and
+  files are copied as they are. Turn on `attr_list` under `markdown_extensions` and write
+  `![Help screen](img/help.webp){ loading=lazy width="2175" height="1837" }`, or write the `<img>` tag with `srcset` in the
+  Markdown. Convert first: `cwebp -q 80 -resize 1400 0 help.png -o help.webp`. On HTTPX's docs the logo and two
+  screenshots went from 1.2 MB to 121 KB on a phone, the score from 75 to 97 and LCP from 8.4 s to 2.4 s.
 
 ## Don't
 - Don't delete or replace images the design needs. Make them smaller, not different.

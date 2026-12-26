@@ -70,6 +70,12 @@ in `astro.config` adds. On [AstroWind](../examples/astrowind.md), putting both i
   data loader (`*.data.ts`) instead.
 - **Docusaurus:** on the classic starter the only chain is the HTML, then its CSS file. An `@import` in
   `src/css/custom.css` or a Google Fonts link in `stylesheets` adds one or two more steps: self-host instead.
+- **MkDocs / Zensical:** with `repo_url` set, Material asks GitHub's API for the repository's stars and version on every
+  visit. The audit says "only Material for MkDocs asking for the repository's stars" and ranks it last: on HTTPX's docs
+  nothing moved without it. To drop the request (a privacy rule, GitHub's limit of 60 an hour), copy
+  `material/templates/partials/source.html` to `partials/source.html` in your `custom_dir` and delete
+  `data-md-component="source"`; the link stays, the numbers go. An `@import` in an `extra_css` file is a real chain: put the
+  address in `extra_css` in `mkdocs.yml` instead.
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.

@@ -50,6 +50,9 @@ something is on screen. The usual causes:
   the `<img>`, and check the CSS: when it sets only `width: 100%`, add `height: auto` or the image is stretched. On
   [beautiful-jekyll](../examples/beautiful-jekyll.md) sizing the avatar and thumbnails took the home page's CLS from
   0.054 to 0.
+- **MkDocs / Zensical:** Markdown pictures get no size. With `attr_list` under `markdown_extensions`, write
+  `![](img/a.webp){ width="800" height="450" }`; the theme already has `height: auto`. A logo in an HTML block needs
+  `width` and `height` too, also an SVG.
 
 ## Check
 Re-audit. CLS should be under 0.1 and the culprits gone.

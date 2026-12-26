@@ -55,6 +55,9 @@ usually stay short or `no-cache`, so updates show right away.
   those files for a long time on the host, and images for hours unless their addresses get a version too. On
   Netlify or Cloudflare Pages that is a `_headers` file, which `_config.yml` must list under `include:` because
   Jekyll leaves out files whose names start with `_` (checked).
+- **MkDocs / Zensical:** the theme's own files have a hash in their name (`assets/stylesheets/main.<hash>.min.css`,
+  `assets/javascripts/bundle.<hash>.min.js`): cache those for a year. Files from `extra_css`, `extra_javascript` and
+  `docs/img/` keep their names: hours, not a year. GitHub Pages sends every file with 10 minutes and has no setting for it.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

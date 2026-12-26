@@ -20,7 +20,9 @@ The audit names the LCP element and lists which of these failed:
 4. **Copy it to your site when the audit says "the picture is on another server"**, then make it smaller (see the `images`
    recipe). A home page made from a GitHub README often loads its logo from `raw.githubusercontent.com`, in full size. On
    [HTTPX's docs](../examples/httpx-docs.md) the copy alone changed almost nothing (LCP 8.4 s to 8.3 s); as a WebP at
-   twice the shown size, with the two screenshots below it, LCP was 2.5 s. Pictures from an image service that already
+   twice the shown size, with the two screenshots below it, LCP was 2.5 s. On Typer's
+   docs the logo was only a 6 KB SVG on the live site's address: from the page's own site, with `fetchpriority="high"` and a
+   size, LCP went from 3.2 s to 2.9 s (3 runs, twice). Pictures from an image service that already
    sends the right size (Cloudinary, imgix) can stay there.
 
 ## By framework

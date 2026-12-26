@@ -106,7 +106,7 @@ speed-up you didn't measure.
 - **A docs site made with MkDocs (Material theme) or Zensical:** pictures first: the home page is often the GitHub README,
   with full-size PNGs. For the theme's Google Fonts, `font: false` is the fastest but changes how the text looks, so ask
   the user first; the `privacy` plugin keeps the look, but compare LCP and not only the first paint (on HTTPX's docs LCP went
-  from 2.5 to 3.3 s with it). Edit `docs/` and `mkdocs.yml`, never the built `site/` folder.
+  from 2.4 to 3.2 s with it, on Typer's from 2.9 to 3.4 s). Edit `docs/` and `mkdocs.yml`, never the built `site/` folder.
 - **A CSS background as the LCP element** (`lcp-background` gives its size and the box it fills): write a WebP, and a
   cropped one for phones behind a `max-width` media query (images recipe, "A picture that is a CSS background"), before
   adding a preload; keep the preload only if a compare shows it helps. A picture "downloaded for the same element and

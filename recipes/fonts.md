@@ -249,8 +249,9 @@ shift it explains was made by a web font arriving (see step 5).
     2.1 s, and 150 KB off the page.
   - The built-in `privacy` plugin (`plugins: [search, privacy]`; keep `search` in the list) copies the fonts to the site when
     it is built and keeps the look. The first paint went from 1.5 s to 1.2-1.4 s there, but **LCP got worse**, 2.4 s to
-    3.2 s and the score from 97 to 92: four font files (155 KB) then share one connection with the logo. Measure it, and keep it
-    only when LCP doesn't rise or when the site must not call Google.
+    3.2 s and the score from 97 to 92: four font files (155 KB) then share one connection with the logo. The
+    same on Typer's docs, built with Zensical (3 runs, twice): first paint 1.9 s to 1.4-1.7 s, LCP 2.9 s to 3.4 s. Measure
+    it, and keep it only when LCP doesn't rise or when the site must not call Google.
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

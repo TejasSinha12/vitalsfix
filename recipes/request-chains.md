@@ -75,7 +75,9 @@ in `astro.config` adds. On [AstroWind](../examples/astrowind.md), putting both i
   [HTTPX's docs](../examples/httpx-docs.md) nothing moved without it. To drop the request (a privacy rule, GitHub's limit of 60 an hour), copy
   `material/templates/partials/source.html` to `partials/source.html` in your `custom_dir` and delete
   `data-md-component="source"`; the link stays, the numbers go. An `@import` in an `extra_css` file is a real chain: put the
-  address in `extra_css` in `mkdocs.yml` instead.
+  address in `extra_css` in `mkdocs.yml` instead. Do it together with the theme's Google Fonts (`vitalsfix recipe fonts`): on
+  Typer's docs, two `@import`s made into links changed nothing (first paint 1.9 s before and after, 3 runs, twice), because
+  the theme's own Google stylesheet held the page back just as long.
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.

@@ -474,6 +474,21 @@ export function markOtherServers(items: FindingItem[], pageUrl: string): void {
   }
 }
 
+/** Image services that already send each visitor a fitting size: a copy on the site would be a step back. */
+const IMAGE_SERVICES = /(^|\.)(cloudinary\.com|imgix\.net|imagekit\.io|images\.unsplash\.com|cdn\.shopify\.com|cdn\.sanity\.io|images\.ctfassets\.net|wp\.com)$/;
+
+/**
+ * Say when the picture that is the largest element comes from another server than the page. Sites that use their
+ * GitHub README as the home page often link its pictures at raw.githubusercontent.com: HTTPX's docs load their logo from
+ * there while the same file is on the site. A copy alone won little (LCP 8.4 to 8.3 s, 5 runs each), but only a picture
+ * on the site can be made smaller, which took LCP to 2.5 s.
+ */
+export function markLcpServer(items: FindingItem[], snippet: string | undefined, pageUrl: string): void {
+  const src = /^<img\b/i.test(snippet ?? "") ? /\ssrc="(https?:\/\/[^"/…]+\/)/i.exec(snippet!)?.[1] : undefined;
+  const [page, server] = [serverOf(pageUrl), src && serverOf(src)];
+  if (page && server && server !== page && !IMAGE_SERVICES.test(server)) items.push({ note: `the picture is on another server (${server}): copy it to your site, where you can make it smaller` });
+}
+
 /** Lightbox and gallery libraries: what they draw only shows after a click on a picture. */
 const CLICK_ONLY = /(?:^|[^a-z])(simple-?lightbox|glightbox|lightbox2?|fancybox|photoswipe|magnific-popup|lightgallery|baguettebox|venobox|featherlight)(?:[^a-z]|$)/i;
 
@@ -749,6 +764,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
+    if (ref.id === "lcp-discovery-insight") markLcpServer(items, lcpBreakdownOf(lhr)?.snippet, pageUrl);
     if (ref.id === "network-dependency-tree-insight") markRuntimeFetches(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
     const redirected = ref.id === "network-dependency-tree-insight" && !Object.keys(savings).length && onlyRedirectedScript(items);

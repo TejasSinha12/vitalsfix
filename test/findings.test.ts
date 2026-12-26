@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASTRO_PREFETCH_NOTE, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { ASTRO_PREFETCH_NOTE, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -306,6 +306,22 @@ describe("checks the slow site doesn't have", () => {
     // other checks keep their files unmarked
     const cache = withAudit("cache-insight", { type: "table", items: [{ url: "https://cdn.example/a.css", wastedBytes: 9000 }] }, { LCP: 100 });
     expect(toReport(cache).findings[0].items[0].note).toBeUndefined();
+  });
+
+  // HTTPX's docs, as measured: the home page is the README, with its logo linked at GitHub (Lighthouse cuts the address)
+  it("says when the largest picture is on another server", () => {
+    const notes = (snippet: string | undefined, page: string) => {
+      const items: { note?: string }[] = [];
+      markLcpServer(items, snippet, page);
+      return items.map((i) => i.note);
+    };
+    const logo = '<img width="350" height="208" src="https://raw.githubusercontent.com/encode/httpx/master/docs/img/butterfly.p…" alt="HTTPX">';
+    expect(notes(logo, "http://127.0.0.1:5400/")).toEqual([expect.stringContaining("another server (raw.githubusercontent.com)")]);
+    expect(notes('<img src="https://www.example.com/hero.webp">', "https://www.example.com/")).toEqual([]);
+    expect(notes('<img src="https://res.cloudinary.com/demo/image/upload/w_800/hero.jpg">', "https://www.example.com/")).toEqual([]);
+    expect(notes('<img src="/hero.webp">', "https://www.example.com/")).toEqual([]);
+    expect(notes('<h1 class="title">', "https://www.example.com/")).toEqual([]);
+    expect(notes(undefined, "https://www.example.com/")).toEqual([]);
   });
 
   // Start Bootstrap's Creative, as measured: SimpleLightbox's CSS blocks the page for a gallery that opens on a click

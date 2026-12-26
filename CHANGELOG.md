@@ -7,6 +7,8 @@ What changed in each version of vitalsfix. Newest first.
 - New frameworks: MkDocs (with Material for MkDocs) and Zensical, found from `mkdocs.yml` or `zensical.toml`.
 - The audit warns when the page comes from `mkdocs serve` or `zensical serve`, which send every file uncompressed, or from the
   development servers of Django and Flask (known by their `Server` header).
+- The audit says when the largest picture is on another server, such as a README logo at `raw.githubusercontent.com`: copy it
+  to the site to make it smaller. lcp-image recipe: when that helps, and how much.
 - New example: AstroWind. Render-blocking recipe: Astro's CSS in the HTML makes every prefetched page heavier, unless
   links are prefetched on hover.
 - The two small scripts of Astro's `prefetch` option are ranked last instead of first or second: nothing on screen waits on

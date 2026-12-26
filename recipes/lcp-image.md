@@ -17,6 +17,11 @@ The audit names the LCP element and lists which of these failed:
    load, the browser only finds it late. Prefer a real `<img>` in the server-rendered HTML, or add a preload:
    `<link rel="preload" as="image" href="/hero.avif" fetchpriority="high">` (with `imagesrcset`/`imagesizes` when
    the image is responsive).
+4. **Copy it to your site when the audit says "the picture is on another server"**, then make it smaller (see the `images`
+   recipe). A home page made from a GitHub README often loads its logo from `raw.githubusercontent.com`, in full size. On
+   HTTPX's docs the copy alone changed almost nothing (LCP 8.4 s to 8.3 s); as a WebP at
+   twice the shown size, with the two screenshots below it, LCP was 2.5 s. Pictures from an image service that already
+   sends the right size (Cloudinary, imgix) can stay there.
 
 ## By framework
 - **Next.js:** add `priority` (or `preload` in Next 16+) to that `<Image>`. It sets the preload and high priority.

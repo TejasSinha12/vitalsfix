@@ -726,6 +726,20 @@ function wasteImpact(items: FindingItem[], savings: Record<string, number>, scor
  */
 export const REPEAT_VISITS = "helps people who come back, doesn't change this score";
 
+/** How much slower than this machine Lighthouse takes a phone's processor to be. */
+const PHONE_SLOWDOWN = 4;
+
+/**
+ * Rank forced layouts by the time they take. Lighthouse gives the check no savings, so it always counted 400: on
+ * HTTPX's docs 22 to 50 ms of it stood 1st in 5 of 16 reports, above the stylesheets that held the first paint back
+ * by 0.6 s, with a blocking time of 50 ms or less.
+ */
+function reflowImpact(check: string, items: FindingItem[], savings: Record<string, number>, device: "mobile" | "desktop"): number | undefined {
+  if (check !== "forced-reflow-insight" || Object.keys(savings).length || !items.some((i) => i.wastedMs !== undefined)) return undefined;
+  const ms = items.reduce((sum, i) => sum + (i.wastedMs ?? 0), 0) * (device === "mobile" ? PHONE_SLOWDOWN : 1);
+  return Math.max(10, Math.min(1000, Math.round(ms * WEIGHT.TBT)));
+}
+
 /** Whether a redirect is all that document-latency found: the server's answer itself was quick and compressed. */
 function onlyRedirects(details: unknown): boolean {
   const points = (details as { items?: Record<string, { value?: boolean }> } | undefined)?.items ?? {};
@@ -797,7 +811,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
       savings,
-      impact: cheap || lone ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

@@ -573,6 +573,18 @@ describe("main thread and DOM size", () => {
     expect(report.findings[0].items[0]).toEqual({ url: "http://127.0.0.1/app.js:42", wastedMs: 87 });
   });
 
+  // HTTPX's docs, as measured: 32 ms of forced layouts stood above stylesheets that held the first paint back by 0.6 s
+  it("ranks forced reflows by the time they take", () => {
+    const impact = (times: number[], device: "mobile" | "desktop" = "mobile") => toReport(withAudit("forced-reflow-insight", {
+      type: "list",
+      items: [{ type: "table", items: times.map((reflowTime) => ({ source: { type: "source-location", url: "http://127.0.0.1/bundle.js", line: 13 }, reflowTime })) }],
+    }), device).findings[0].impact;
+    expect(impact([25.1, 3.2, 2.9, 0.6])).toBe(77);
+    expect(impact([25.1, 3.2, 2.9, 0.6], "desktop")).toBe(19);
+    expect(impact([300, 100])).toBe(960);
+    expect(impact([0.3])).toBe(10);
+  });
+
   it("reads DOM size statistics as plain notes", () => {
     const report = toReport(withAudit("dom-size-insight", {
       type: "table",

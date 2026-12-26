@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASTRO_PREFETCH_NOTE, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { ASTRO_PREFETCH_NOTE, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -169,6 +169,19 @@ describe("checks the slow site doesn't have", () => {
     expect(report.findings[0]).toMatchObject({ impact: 10, detail: ASTRO_PREFETCH_NOTE });
     expect(loneFileNote([page, prefetch, url("search.B1x2y3z4.js")])).toBeUndefined();
     expect(loneFileNote([page, url("Gallery.B1x2y3z4.js")])).toBeUndefined();
+  });
+
+  // HTTPX's docs (Material for MkDocs 9.6.18), measured on 2026-12-26: a build without the request had the same numbers
+  it("ranks a chain that only fetches the repository's stars last", () => {
+    const bundle = { url: "http://127.0.0.1:5400/assets/javascripts/bundle.92b07e13.min.js" };
+    const stars = { url: "https://api.github.com/repos/encode/httpx" };
+    const release = { url: "https://api.github.com/repos/encode/httpx/releases/latest" };
+    const report = toReport(chainAudit({ a: { ...bundle, isLongest: true, children: { b: { ...stars, isLongest: true, children: {} } } } }));
+    expect(report.findings[0]).toMatchObject({ impact: 10, detail: REPO_STATS_NOTE });
+    expect(loneFileNote([bundle, release])).toBe(REPO_STATS_NOTE);
+    // the same request from the site's own script can fill in something on the first screen
+    expect(loneFileNote([{ url: "http://127.0.0.1:4321/_astro/card.g1fg5.js" }, stars])).toBeUndefined();
+    expect(loneFileNote([bundle, { url: "https://api.example.com/posts" }])).toBeUndefined();
   });
 
   // Fuwari (Astro theme, commit 6d39b0d), measured on 2026-12-21: the navbar's icons come from Iconify's API after

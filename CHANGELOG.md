@@ -9,6 +9,8 @@ What changed in each version of vitalsfix. Newest first.
   development servers of Django and Flask (known by their `Server` header).
 - The audit says when the largest picture is on another server, such as a README logo at `raw.githubusercontent.com`: copy it
   to the site to make it smaller. lcp-image recipe: when that helps, and how much.
+- A request chain that only fetches the repository's stars and version (Material for MkDocs, Zensical) is ranked last: without
+  it, HTTPX's docs had the same score and LCP in two rounds.
 - New example: AstroWind. Render-blocking recipe: Astro's CSS in the HTML makes every prefetched page heavier, unless
   links are prefetched on hover.
 - The two small scripts of Astro's `prefetch` option are ranked last instead of first or second: nothing on screen waits on

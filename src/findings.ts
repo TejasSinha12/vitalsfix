@@ -365,6 +365,20 @@ function isAstroPrefetch(items: FindingItem[]): boolean {
   return items.length === 2 && /\/page\.[\w-]+\.js$/.test(items[0].url ?? "") && /\/prefetch\.[\w-]+\.js$/.test(items[1].url ?? "");
 }
 
+/** The note on a chain made only of Material for MkDocs asking for the repository's numbers (see isRepoStats). */
+export const REPO_STATS_NOTE = "only Material for MkDocs asking for the repository's stars and version: nothing on screen waits on it, fix last";
+
+/**
+ * Whether the longest chain is Material for MkDocs (or Zensical) filling in the stars, forks and version next to the
+ * repository's name: its bundle.<hash>.min.js, then GitHub's or GitLab's API. On HTTPX's docs it was ranked 2nd on the
+ * build with smaller pictures and local fonts; without the request the score and LCP were the same (two rounds of 5 runs).
+ */
+function isRepoStats(items: FindingItem[]): boolean {
+  const [script, ...calls] = items.map((i) => i.url ?? "");
+  return calls.length > 0 && /\/assets\/javascripts\/bundle\.\w+\.min\.js$/.test(script) &&
+    calls.every((url) => /^https:\/\/(api\.github\.com\/repos|gitlab\.com\/api\/v4\/projects)\//.test(url));
+}
+
 /**
  * When the longest chain is one script or stylesheet that the page links itself, with no redirect, the note that says
  * so: nothing in it waits on another file, so flattening has nothing to do. Hugo's Stack theme imports a 1.6 KB
@@ -376,6 +390,7 @@ function isAstroPrefetch(items: FindingItem[]): boolean {
 export function loneFileNote(items: FindingItem[]): string | undefined {
   if (items.length && items.every((i) => !i.note && isClickOnly(i.url))) return LIGHTBOX_CHAIN_NOTE;
   if (isAstroPrefetch(items)) return ASTRO_PREFETCH_NOTE;
+  if (isRepoStats(items)) return REPO_STATS_NOTE;
   if (items.length !== 1 || items[0].note) return undefined;
   const url = items[0].url ?? "";
   if (/\.m?js(\?|#|$)/i.test(url)) return LONE_SCRIPT_NOTE;

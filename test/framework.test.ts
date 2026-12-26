@@ -88,6 +88,22 @@ describe("detectFramework", () => {
     expect(framework).toEqual({ id: "vitepress", name: "VitePress", labels: ["VitePress", "Vue"] });
   });
 
+  it("finds MkDocs from mkdocs.yml, and gives it the plain HTML fixes too", () => {
+    // like HTTPX: the docs config next to a Python package
+    const mkdocs = { id: "mkdocs", name: "MkDocs", labels: ["MkDocs", "plain HTML"] };
+    expect(detectFramework(project({ "mkdocs.yml": "site_name: HTTPX", "requirements.txt": "mkdocs==1.6.1\nmkdocs-material==9.6.18" }))).toEqual(mkdocs);
+    // a web app that keeps its docs in MkDocs is still that app; a package.json with no framework is not
+    expect(detectFramework(project({ "mkdocs.yml": "", "package.json": pkg({ next: "16" }) }))!.id).toBe("next");
+    expect(detectFramework(project({ "mkdocs.yml": "", "package.json": pkg({}, { prettier: "3" }) }))!.id).toBe("mkdocs");
+  });
+
+  it("finds Zensical from its own config, or from mkdocs.yml in a project that requires it", () => {
+    const zensical = { id: "zensical", name: "Zensical", labels: ["Zensical", "MkDocs", "plain HTML"] };
+    expect(detectFramework(project({ "zensical.toml": "[project]" }))).toEqual(zensical);
+    // like Typer: mkdocs.yml stayed, the docs requirements name zensical
+    expect(detectFramework(project({ "mkdocs.yml": "site_name: Typer", "pyproject.toml": 'docs = [\n  "zensical>=0.0.42",\n]' }))).toEqual(zensical);
+  });
+
   it("finds WordPress sites and themes", () => {
     expect(detectFramework(project({ "wp-config.php": "<?php" }))!.id).toBe("wordpress");
     expect(detectFramework(project({ "style.css": "/* Theme Name: x */", "functions.php": "<?php" }))!.id).toBe("wordpress");
@@ -147,6 +163,13 @@ describe("productionServe", () => {
       command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site",
       url: "http://localhost:3000",
     });
+  });
+
+  it("builds MkDocs and Zensical and serves the folder their config names", () => {
+    const mkdocs = frameworkById("mkdocs")!;
+    expect(productionServe(mkdocs)).toEqual({ command: "mkdocs build && npx serve site", url: "http://localhost:3000" });
+    expect(productionServe(mkdocs, project({ "mkdocs.yml": "site_name: x\nsite_dir: 'public/docs/' # served\n" }))?.command).toBe("mkdocs build && npx serve public/docs");
+    expect(productionServe(frameworkById("zensical")!, project({ "zensical.toml": '[project]\nsite_dir = "out"' }))?.command).toBe("zensical build && npx serve out");
   });
 
   it("builds Eleventy and serves its _site folder", () => {

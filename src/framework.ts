@@ -54,16 +54,48 @@ const HUGO: Framework = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML
 function isJekyll(dir: string): boolean {
   const config = ["_config.yml", "_config.yaml", "_config.toml"].map((n) => join(dir, n)).find((f) => existsSync(f));
   if (!config) return false;
-  let gemfile = "";
-  try {
-    gemfile = readFileSync(join(dir, "Gemfile"), "utf8");
-  } catch {}
-  if (/["'](jekyll|github-pages)["']/.test(gemfile)) return true;
+  if (/["'](jekyll|github-pages)["']/.test(readText(join(dir, "Gemfile")))) return true;
   if (["_layouts", "_includes", "_posts"].some((d) => existsSync(join(dir, d)))) return true;
   return /^\s*(remote_)?theme\s*[:=]/m.test(readFileSync(config, "utf8"));
 }
 
 const JEKYLL: Framework = { id: "jekyll", name: "Jekyll", labels: ["Jekyll", "plain HTML"] };
+
+const MKDOCS: Framework = { id: "mkdocs", name: "MkDocs", labels: ["MkDocs", "plain HTML"] };
+
+/** Zensical, by the makers of Material for MkDocs, builds the same kind of site and reads mkdocs.yml too. */
+const ZENSICAL: Framework = { id: "zensical", name: "Zensical", labels: ["Zensical", "MkDocs", "plain HTML"] };
+
+const MKDOCS_CONFIGS = ["mkdocs.yml", "mkdocs.yaml"];
+
+/**
+ * A Python docs site: zensical.toml, or mkdocs.yml, which both tools read. With mkdocs.yml, it is Zensical when the
+ * config or the project's Python requirements name it (Typer kept its mkdocs.yml when it moved to Zensical).
+ */
+function pythonDocs(dir: string): Framework | null {
+  if (existsSync(join(dir, "zensical.toml"))) return ZENSICAL;
+  const config = MKDOCS_CONFIGS.find((n) => existsSync(join(dir, n)));
+  if (!config) return null;
+  const says = [config, "pyproject.toml", "requirements.txt", "requirements-docs.txt", "docs/requirements.txt"];
+  return says.some((n) => /\bzensical\b/.test(readText(join(dir, n)))) ? ZENSICAL : MKDOCS;
+}
+
+/** The folder MkDocs or Zensical writes the site to: `site`, unless the config says otherwise with site_dir. */
+function siteDir(dir: string): string {
+  for (const name of ["zensical.toml", ...MKDOCS_CONFIGS]) {
+    const set = /^\s*site_dir\s*[:=]\s*["']?([^"'#\n]+)/m.exec(readText(join(dir, name)))?.[1].trim();
+    if (set) return set.replace(/\/$/, "");
+  }
+  return "site";
+}
+
+function readText(file: string): string {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return "";
+  }
+}
 
 const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
 
@@ -85,16 +117,18 @@ export function frameworkById(given: string): Framework | null {
   if (known) return { id: known.id, name: known.name, labels: known.labels };
   if (id === "hugo") return HUGO;
   if (id === "jekyll") return JEKYLL;
+  if (id === "mkdocs") return MKDOCS;
+  if (id === "zensical") return ZENSICAL;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "wordpress", "html"];
 
 /**
- * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, or
- * WordPress / plain HTML files. Returns null when there is nothing to go on.
+ * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
+ * MkDocs or Zensical config (after package.json: a Next.js app can keep its docs in MkDocs), or WordPress / plain HTML files. Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
   if (isHugo(dir)) return HUGO;
@@ -107,6 +141,8 @@ export function detectFramework(dir: string): Framework | null {
     // a plain Vite app is described by its UI library in recipes ("Vite / React / Vue"); meta-frameworks by name
     if (found) return { id: found.id, name: found.name, labels: found.id === "vite" ? [...found.labels, ...ui] : found.labels };
   }
+  const docs = pythonDocs(dir);
+  if (docs) return docs;
   if (existsSync(join(dir, "wp-config.php")) || existsSync(join(dir, "wp-content")) ||
     (existsSync(join(dir, "style.css")) && existsSync(join(dir, "functions.php")))) {
     return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
@@ -148,6 +184,9 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   // `jekyll serve` is WEBrick: no compression and no-store on every file (checked on Jekyll 4.4). JEKYLL_ENV=production
   // is what GitHub Pages and most themes build with (it turns on analytics and minified includes in many themes)
   jekyll: { command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site", url: "http://localhost:3000" },
+  // `mkdocs serve` and `zensical serve` compress nothing and add a live-reload script (checked on 1.6.1 and 0.1.3)
+  mkdocs: { command: "mkdocs build && npx serve site", url: "http://localhost:3000" },
+  zensical: { command: "zensical build && npx serve site", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 
@@ -177,6 +216,9 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
   if (built) {
     const scripts = readJson(join(dir!, "package.json"))?.scripts as Record<string, string> | undefined;
     return { ...serve, command: `${scripts?.build ? "npm run build && " : ""}npx serve ${built}` };
+  }
+  if (dir && (framework.id === "mkdocs" || framework.id === "zensical")) {
+    return { ...serve, command: serve.command.replace(/site$/, siteDir(dir)) };
   }
   if (framework.id === "vitepress" && dir && !existsSync(join(dir, ".vitepress")) && existsSync(join(dir, "docs", ".vitepress"))) {
     return { ...serve, command: "npx vitepress build docs && npx vitepress preview docs" };

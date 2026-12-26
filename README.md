@@ -60,7 +60,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 2. **Rank** what's slow, biggest win first, in plain words, with the exact elements and files.
 3. **Fix** one problem at a time. Each problem links to a recipe. vitalsfix detects your framework (Next.js, Nuxt,
    Astro, SvelteKit, Gatsby, React Router / Remix, Vite with React or Vue, Create React App, Eleventy, Hugo, Jekyll,
-   VitePress, Docusaurus, WordPress, plain HTML) and shows only the fixes for it.
+   MkDocs, Zensical, VitePress, Docusaurus, WordPress, plain HTML) and shows only the fixes for it.
 4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
 
 ## What it tells you that a Lighthouse report doesn't
@@ -124,7 +124,7 @@ show, all found on real sites first:
 - **Content that JavaScript draws.** It checks whether the LCP element is in the HTML the server sends. If not, the
   page is client-rendered, and image and CSS fixes won't help much until that changes.
 - **A dev server.** Measuring `npm run dev` gives meaningless numbers. vitalsfix recognises the dev servers of
-  Next.js, Vite, Astro, Nuxt, SvelteKit, React Router, Gatsby, Docusaurus, VitePress, Eleventy, Hugo, Jekyll and more,
+  Next.js, Vite, Astro, Nuxt, SvelteKit, React Router, Gatsby, Docusaurus, VitePress, Eleventy, Hugo, Jekyll, MkDocs and more,
   and says so.
 - **Problems shared by every page.** Audit several pages and it lists what they have in common: that's the shared
   layout, so one fix covers them all.
@@ -301,7 +301,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] Publish to npm (`npx vitalsfix`)
 - [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
 - [x] Framework detection, so recipes show only the fixes for your stack
-- [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, Docusaurus, Hugo, Jekyll
+- [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, Docusaurus, Hugo, Jekyll, MkDocs / Zensical
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
 - [x] Before and after results on real open-source sites (nineteen so far, see [Real results](#real-results))

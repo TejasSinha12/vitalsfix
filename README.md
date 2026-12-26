@@ -50,6 +50,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [AstroWind](examples/astrowind.md) (Astro, Tailwind CSS) | Already 97 to 100; first paint 0.90 s → 0.75-0.81 s with the CSS in the HTML, blog list 411 KB → 347 KB with links prefetched on hover; three changes that made no difference |
 | [HTML5 UP Dimension](examples/html5up-dimension.md) (plain HTML, jQuery) | Score 81-84 → 100, LCP 2.9-3.2 s → 0.9 s, CLS 0.19 → 0.002, 246 KB → 163 KB; the page no longer hides itself until everything has loaded (its opening animation goes too) |
 | [HTML5 UP Forty](examples/html5up-forty.md) (plain HTML, jQuery) | Score 84 → 100, first paint 1.6 s → 0.9 s, LCP 4.4 s → 1.8 s, 639 KB → 109 KB; the 192 KB picture behind the first screen was a CSS background, which Lighthouse's image check skips (placeholder pictures, real photos shrink less) |
+| [HTTPX docs](examples/httpx-docs.md) (MkDocs, Material) | Score 75 → 99, first paint 1.5 s → 0.8 s, LCP 8.4 s → 2.0 s, 1.6 MB → 258 KB; copying Google's fonts to the site with the `privacy` plugin made LCP worse, so system fonts were used (the text changes look) |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.

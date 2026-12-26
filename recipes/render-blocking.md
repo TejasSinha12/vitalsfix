@@ -129,7 +129,7 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
               return f"<style>{css}</style>"
           page.write_text(LINK.sub(inline, page.read_text("utf-8")), "utf-8")
   ```
-  On HTTPX's docs the first paint went from 1.05 s to 0.8 s. The cost: each page's HTML grew from 7 to 30 KB (gzip), sent
+  On [HTTPX's docs](../examples/httpx-docs.md) the first paint went from 1.05 s to 0.8 s. The cost: each page's HTML grew from 7 to 30 KB (gzip), sent
   again with every page instead of cached once. Good for a site where most visitors read one page. Not tried together with
   `navigation.instant`, which swaps pages without a reload: click through the site after.
 

@@ -15,6 +15,7 @@ What changed in each version of vitalsfix. Newest first.
   it, HTTPX's docs had the same score and LCP in two rounds.
 - Forced layouts ("Scripts force the browser to redo the layout") are ranked by the time they take. 32 ms of them stood 1st on
   HTTPX's docs, above stylesheets that held the first paint back by 0.6 s.
+- New example: HTTPX's docs (MkDocs with the Material theme), 75 to 99. Copying Google's fonts to the site made LCP worse there.
 - New example: AstroWind. Render-blocking recipe: Astro's CSS in the HTML makes every prefetched page heavier, unless
   links are prefetched on hover.
 - The two small scripts of Astro's `prefetch` option are ranked last instead of first or second: nothing on screen waits on

@@ -245,11 +245,11 @@ shift it explains was made by a web font arriving (see step 5).
 - **MkDocs / Zensical:** Material for MkDocs and Zensical link two Google fonts (text and code) with a stylesheet that
   blocks every page. Two ways to stop that:
   - `font: false` under `theme:` uses the reader's own system fonts. The text changes look, so ask the site's owner. On
-    HTTPX's docs, with its pictures already made smaller, it took the first paint from 1.5 s to 1.05 s, LCP from 2.4 s to
+    [HTTPX's docs](../examples/httpx-docs.md), with its pictures already made smaller, it took the first paint from 1.5 s to 1.05 s, LCP from 2.4 s to
     2.1 s, and 150 KB off the page.
   - The built-in `privacy` plugin (`plugins: [search, privacy]`; keep `search` in the list) copies the fonts to the site when
     it is built and keeps the look. The first paint went from 1.5 s to 1.2-1.4 s there, but **LCP got worse**, 2.4 s to
-    3.2 s and the score from 97 to 92: four font files (158 KB) then share one connection with the logo. Measure it, and keep it
+    3.2 s and the score from 97 to 92: four font files (155 KB) then share one connection with the logo. Measure it, and keep it
     only when LCP doesn't rise or when the site must not call Google.
 
 ## Don't

@@ -121,6 +121,10 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   // jekyll serve --livereload writes its tag from an inline script: (location.host || 'localhost').split(':')[0] +
   // ':35729/livereload.js?snipver=1&amp;port=35729' (any port)
   [/split\(':'\)\[0\]\s*\+\s*':\d+\/livereload\.js\?snipver=1/, "Jekyll dev server (jekyll serve --livereload)"],
+  // mkdocs serve adds a script that asks /livereload/<build>/<request> whether the site was built again
+  [/var livereload = function\(epoch, requestId\)/, "MkDocs dev server (mkdocs serve)"],
+  // zensical serve writes its WebSocket client after </html>
+  [/<\/html>\s*<script type="module">[^<]*"Waiting for connection"[^<]*new WebSocket\(/, "Zensical dev server (zensical serve)"],
   [/\/livereload\.js\?/, "live-reload server (livereload.js)"],
 ];
 

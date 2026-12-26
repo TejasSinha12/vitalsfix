@@ -210,6 +210,14 @@ describe("devServerOf", () => {
     expect(devServerOf(page("hugo-production"))).toBeUndefined();
   });
 
+  it("knows real mkdocs serve and zensical serve pages by name, and not their builds", () => {
+    // mkdocs new (MkDocs 1.6.1) and zensical new (Zensical 0.1.3), served and built
+    expect(devServerOf(page("mkdocs-dev"))).toBe("MkDocs dev server (mkdocs serve)");
+    expect(devServerOf(page("zensical-dev"))).toBe("Zensical dev server (zensical serve)");
+    expect(devServerOf(page("mkdocs-production"))).toBeUndefined();
+    expect(devServerOf(page("zensical-production"))).toBeUndefined();
+  });
+
   it("knows a real Docusaurus dev server page, which has no live-reload tag in its HTML", () => {
     expect(devServerOf(page("docusaurus-dev"))).toMatch(/^Docusaurus/);
   });

@@ -5,6 +5,7 @@ What changed in each version of vitalsfix. Newest first.
 ## Unreleased
 
 - New frameworks: MkDocs (with Material for MkDocs) and Zensical, found from `mkdocs.yml` or `zensical.toml`.
+- The audit warns when the page comes from `mkdocs serve` or `zensical serve`, which send every file uncompressed.
 - New example: AstroWind. Render-blocking recipe: Astro's CSS in the HTML makes every prefetched page heavier, unless
   links are prefetched on hover.
 - The two small scripts of Astro's `prefetch` option are ranked last instead of first or second: nothing on screen waits on

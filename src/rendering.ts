@@ -129,6 +129,16 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
 ];
 
 /**
+ * Servers made for development, known by their Server header, because they add nothing to the HTML. All of them send
+ * files uncompressed (checked on Jekyll 4.4, MkDocs 1.6.1 with --no-livereload, Django's runserver and `flask run`).
+ */
+const DEV_SERVER_HEADERS: [pattern: RegExp, name: string][] = [
+  [/^WEBrick\b/i, "WEBrick server (jekyll serve)"],
+  [/^WSGIServer\//i, "Python development server (Django's runserver or mkdocs serve)"],
+  [/^Werkzeug\//i, "Flask development server (flask run)"],
+];
+
+/**
  * Which dev server sent this HTML, or undefined if it looks like a production build. `server` is the response's
  * Server header: plain `jekyll serve` (without --livereload) adds nothing to the HTML, but runs on Ruby's WEBrick,
  * which sends every file uncompressed and with `Cache-Control: no-store` (checked on Jekyll 4.4).
@@ -136,8 +146,7 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
 export function devServerOf(html: string, server?: string): string | undefined {
   const found = DEV_SERVERS.find(([pattern]) => pattern.test(html))?.[1];
   if (found) return found;
-  if (server && /^WEBrick\b/i.test(server)) return "WEBrick server (jekyll serve)";
-  return undefined;
+  return DEV_SERVER_HEADERS.find(([pattern]) => server && pattern.test(server))?.[1];
 }
 
 /**

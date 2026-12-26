@@ -204,6 +204,15 @@ describe("devServerOf", () => {
     expect(devServerOf(page("jekyll-production"), "nginx/1.27.0")).toBeUndefined();
   });
 
+  it("knows Django's and Flask's development servers by their Server header", () => {
+    // headers of manage.py runserver, mkdocs serve --no-livereload and flask run
+    expect(devServerOf("<h1>Hi</h1>", "WSGIServer/0.2 CPython/3.13.9")).toMatch(/^Python development server/);
+    expect(devServerOf("<h1>Hi</h1>", "Werkzeug/3.1.9 Python/3.13.9")).toMatch(/^Flask/);
+    // the page's own live-reload script names the tool, so it wins
+    expect(devServerOf(page("mkdocs-dev"), "WSGIServer/0.2 CPython/3.13.9")).toMatch(/^MkDocs/);
+    expect(devServerOf("<h1>Hi</h1>", "gunicorn")).toBeUndefined();
+  });
+
   it("knows a real hugo server page by name, on any port, and not its minified build", () => {
     // hugo server --port 1314 and hugo --gc --minify of the same site (Hugo 0.171, `hugo new theme` layouts)
     expect(devServerOf(page("hugo-dev"))).toBe("Hugo dev server (hugo server)");

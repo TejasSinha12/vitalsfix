@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASTRO_PREFETCH_NOTE, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { ASTRO_PREFETCH_NOTE, NOTEBOOK_WIDGETS_NOTE, SEARCH_INDEX_NOTE, markDocsScripts, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -270,6 +270,19 @@ describe("checks the slow site doesn't have", () => {
     expect(toReport(result).findings[0].items).toEqual([{ note: "Script Evaluation", ms: 2210 }, { note: "Other", ms: 640 }]);
   });
 
+  it("says which blocking scripts of a Sphinx page only a few pages need", () => {
+    const items = () => [
+      { url: "https://pandas.pydata.org/docs/searchindex.js", wastedMs: 4200 },
+      { url: "https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@%5E1.0.1/dist/embed-amd.js", wastedMs: 4400 },
+      { url: "https://pandas.pydata.org/docs/_static/doctools.js", wastedMs: 100 },
+    ] as { url: string; wastedMs: number; note?: string }[];
+    const home = items();
+    markDocsScripts(home, "https://pandas.pydata.org/docs/");
+    expect(home.map((i) => i.note)).toEqual([SEARCH_INDEX_NOTE, NOTEBOOK_WIDGETS_NOTE, undefined]);
+    const search = items();
+    markDocsScripts(search, "https://pandas.pydata.org/docs/search.html?q=merge");
+    expect(search.every((i) => !i.note)).toBe(true);
+  });
   it("doesn't list the LCP breakdown as a thing to fix when a live site loaded slowly", () => {
     const slow = JSON.parse(JSON.stringify(lhr)) as LighthouseResult;
     Object.assign(slow.audits["lcp-breakdown-insight"], { score: 0, scoreDisplayMode: "numeric" });

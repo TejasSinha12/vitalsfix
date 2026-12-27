@@ -536,6 +536,24 @@ function isClickOnly(url: string | undefined): boolean {
   }
 }
 
+/** The notes on two blocking scripts of Sphinx sites that most pages never use (see markDocsScripts). */
+export const SEARCH_INDEX_NOTE = "the search index of the whole site: only the search page needs it";
+export const NOTEBOOK_WIDGETS_NOTE = "Jupyter widgets: only pages with interactive notebook cells need it";
+
+/**
+ * Mark the scripts that Sphinx themes and extensions put on every page for the sake of a few. The pydata theme loads the
+ * search index in each page's head, also with `search_as_you_type` off, where nothing reads it: 1.7 MB of JavaScript on
+ * pandas' docs, 2.8 MB on NumPy's. nbsphinx adds the Jupyter widgets to every page once a site has one notebook.
+ */
+export function markDocsScripts(items: FindingItem[], page: string): void {
+  if (/\/search(?:\.html|\/)?(?:[?#]|$)/.test(page)) return;
+  for (const item of items) {
+    const file = item.url?.split(/[?#]/)[0] ?? "";
+    if (/\/searchindex\.js$/.test(file)) item.note = SEARCH_INDEX_NOTE;
+    else if (/@jupyter-widgets\/html-manager.*\/embed(?:-amd)?\.js$/.test(file)) item.note = NOTEBOOK_WIDGETS_NOTE;
+  }
+}
+
 /** Lighthouse's cause for a layout shift made by a web font arriving (cls-culprits-insight). */
 export const WEB_FONT_CAUSE = "Web font";
 
@@ -799,6 +817,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     const cheap = ref.id === "non-composited-animations" && onlyCheapAnimations(items);
     if (ref.id === "render-blocking-insight") {
       markClickOnly(items);
+      markDocsScripts(items, pageUrl);
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);

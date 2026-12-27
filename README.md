@@ -52,6 +52,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [HTML5 UP Forty](examples/html5up-forty.md) (plain HTML, jQuery) | Score 84 → 100, first paint 1.6 s → 0.9 s, LCP 4.4 s → 1.8 s, 639 KB → 109 KB; the 192 KB picture behind the first screen was a CSS background, which Lighthouse's image check skips (placeholder pictures, real photos shrink less) |
 | [HTTPX docs](examples/httpx-docs.md) (MkDocs, Material) | Score 75 → 99, first paint 1.5 s → 0.8 s, LCP 8.4 s → 2.0 s, 1.6 MB → 258 KB; copying Google's fonts to the site with the `privacy` plugin made LCP worse, so system fonts were used (the text changes look) |
 | [Scrapy docs](examples/scrapy-docs.md) (Sphinx, Read the Docs theme) | Score 82 → 98, LCP 4.7 s → 1.8 s, 601 KB → 187 KB; a long page 75 → 98, LCP 7.1 s → 2.0 s; one word in the CSS, `font-display: swap`, did almost all of it |
+| [NumPy's and pandas' docs](examples/numpy-pandas-docs.md) (Sphinx, pydata theme) | Copies of the two live home pages: score 46 → 98 and 37 → 90-97, NumPy's LCP 5.5 s → 1.8 s, by leaving out scripts nothing on the page uses, among them a 2.8 MB search index |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.

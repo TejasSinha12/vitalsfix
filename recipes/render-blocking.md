@@ -132,6 +132,37 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   On [HTTPX's docs](../examples/httpx-docs.md) the first paint went from 1.05 s to 0.8 s. The cost: each page's HTML grew from 7 to 30 KB (gzip), sent
   again with every page instead of cached once. Good for a site where most visitors read one page. Not tried together with
   `navigation.instant`, which swaps pages without a reload: click through the site after.
+- **Sphinx with the pydata theme** (NumPy, pandas and many scientific projects; checked on 0.17.1 and 0.20.0): every page loads
+  the search index of the whole site, and a 1.5 MB script that draws icons the theme's CSS draws as well. Extensions add more:
+  1. **Search index:** the theme uses it on other pages only with `search_as_you_type`, which is off unless `html_theme_options`
+     turns it on. Look for `search_as_you_type = false` in a built page. Leave the three search scripts in if it says `true`.
+  2. **Icons:** `scripts/fontawesome.js` is only needed for icons a project registers itself in JavaScript (`fa-custom`).
+  3. **Jupyter widgets:** nbsphinx adds `embed-amd.js` (354 KB) to every page. With no interactive widgets in the notebooks, set
+     `nbsphinx_widgets_path = ""` in `conf.py`.
+
+  The theme has no setting for 1 and 2. This takes the scripts out of the built pages, all but `search.html`. Add it to `conf.py`:
+  ```python
+  from pathlib import Path
+  import re
+
+  # the search index and its tools, and the script that draws icons which the theme's CSS draws too
+  UNUSED = re.compile(r'\s*<script[^>]* src="[^"]*(?:searchtools|language_data|searchindex|scripts/fontawesome)\.js[^"]*"></script>')
+
+
+  def drop_unused_scripts(app, exception):
+      if exception or app.builder.format != "html":
+          return
+      for page in Path(app.outdir).rglob("*.html"):
+          if page.name != "search.html":
+              page.write_text(UNUSED.sub("", page.read_text("utf-8")), "utf-8")
+
+
+  def setup(app):
+      app.connect("build-finished", drop_unused_scripts)
+  ```
+  If `conf.py` already has a `setup`, add the `app.connect` line to it. On the home pages of
+  [NumPy's and pandas' docs](../examples/numpy-pandas-docs.md) the score went from 46 to 98 and from 37 to 90-97. After it, search for
+  something, and look at a page of each kind for missing icons.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

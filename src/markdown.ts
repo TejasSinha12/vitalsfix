@@ -1,6 +1,7 @@
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, type Comparison, type Report } from "./findings.js";
 import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
+import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
 import { formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
@@ -50,6 +51,10 @@ export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   const about = [report.device, report.framework].filter(Boolean).join(", ");
   const lines = [`### vitalsfix: ${report.url}`, "", `**Score ${scoreBadge(report.score)}/100** (${about})`, ""];
   if (report.devServer) lines.push(`⚠️ Measured on a ${report.devServer}: these numbers don't count. Measure a production build.`, "");
+  if (report.missing?.length) {
+    const { what, todo } = missingText(report.missing);
+    lines.push(`⚠️ ${what} \`${report.missing[0].url}\` answered ${report.missing[0].status}${report.missing.length > 1 ? `, and ${report.missing.length - 1} more` : ""}. ${todo}`, "");
+  }
   lines.push(`| ${METRICS.map(([, l]) => l).join(" | ")} |`, `|${METRICS.map(() => "---").join("|")}|`);
   lines.push(`| ${METRICS.map(([k]) => value(k, report.metrics[k])).join(" | ")} |`, "");
   const ahead = lazyAheadText(report.lazyAhead);

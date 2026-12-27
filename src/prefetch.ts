@@ -5,6 +5,8 @@ import type { LighthouseResult } from "./lighthouse.js";
 export interface PageRequest {
   url: string;
   resourceType?: string;
+  /** e.g. 200, or 404 for a file that isn't there */
+  statusCode?: number;
   transferSize?: number;
   /** e.g. "font/ttf" */
   mimeType?: string;

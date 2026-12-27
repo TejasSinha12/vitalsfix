@@ -1,6 +1,7 @@
 import type { LighthouseResult } from "./lighthouse.js";
 import { fontFormatFinding } from "./fontformat.js";
 import { iconFontFinding, iconScriptFinding } from "./iconfont.js";
+import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
@@ -185,6 +186,8 @@ export interface Report {
   lazyAhead?: LazyAhead;
   /** Set when the page came from a development server (e.g. "Vite dev server"): its numbers don't count. */
   devServer?: string;
+  /** The site's own files that came back with an error (see missing.ts): without them the numbers don't count. */
+  missing?: MissingFile[];
   /** Where the LCP time goes (left out when Lighthouse found no LCP element). */
   lcp?: LcpBreakdown;
   /** With several runs: how many, and the lowest and highest first paint and LCP among them. */
@@ -882,6 +885,7 @@ export function mismatchesOf(before: Report, after: Report): string[] {
   }
   for (const [when, r] of [["before", before], ["after", after]] as const) {
     if (r.devServer) out.push(`the ${when} report was measured on a ${r.devServer}`);
+    if (r.missing?.length) out.push(`the ${when} report was measured with ${r.missing.length} of the page's files missing (${r.missing[0].url} answered ${r.missing[0].status})`);
   }
   for (const [when, r] of [["before", before], ["after", after]] as const) {
     for (const u of unsteadyMetrics(r)) {

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit warns when the page's own stylesheets, scripts, fonts or pictures are missing (404 or another error), and `compare`
+  does too. Python's Packaging guide, opened with a `/` too many, lost all its CSS and got a perfect 100 without a word.
 - New frameworks: MkDocs (with Material for MkDocs) and Zensical, found from `mkdocs.yml` or `zensical.toml`,
   with their own fixes in seven recipes: fonts, images, layout-shift, render-blocking (a hook that puts the CSS in the HTML),
   request-chains, caching and server.

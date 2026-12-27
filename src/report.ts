@@ -1,5 +1,6 @@
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report } from "./findings.js";
+import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -160,6 +161,12 @@ export function printReport(report: Report) {
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
   if (report.devServer) lines.push(yellow(`This page comes from a ${report.devServer}. Dev servers are slow on purpose, so these numbers don't count:`), yellow(`build the site and measure the production server instead (vitalsfix init prints the command).`));
+  if (report.missing?.length) {
+    const { what, todo } = missingText(report.missing);
+    lines.push(yellow(what), ...report.missing.slice(0, 3).map((f) => yellow(`  ${f.url} answered ${f.status}`)));
+    if (report.missing.length > 3) lines.push(yellow(`  and ${report.missing.length - 3} more`));
+    lines.push(yellow(todo));
+  }
   lines.push("");
   for (const [key, label] of Object.entries(LABELS)) {
     lines.push(`  ${label.padEnd(20)} ${metricText(key, report.metrics[key as keyof typeof report.metrics])}`);

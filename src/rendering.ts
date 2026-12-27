@@ -2,6 +2,7 @@ import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyles } from "./fontnames.js";
 import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
+import { missingFiles } from "./missing.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
@@ -168,6 +169,8 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   const { html } = page;
   const dev = devServerOf(html, page.server);
   if (dev) report.devServer = dev;
+  const missing = missingFiles(requests, url);
+  if (missing.length) report.missing = missing;
   const { css, imports } = await pageStyles(html, url);
   markImports(report.findings.find((f) => f.check === "network-dependency-tree-insight")?.items ?? [], imports);
   const fonts = await downloadOwnFonts(requests, url);

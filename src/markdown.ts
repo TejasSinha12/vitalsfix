@@ -3,7 +3,7 @@ import { CHECKS, type Comparison, type Report } from "./findings.js";
 import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
-import { formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
+import { recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
  * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
@@ -69,7 +69,7 @@ export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   lines.push(`<details><summary>${report.findings.length} ${report.findings.length === 1 ? "thing" : "things"} to fix, biggest first</summary>`, "");
   lines.push("| # | Problem | Fix |", "|---|---|---|");
   report.findings.forEach((f, i) => {
-    const fix = f.recipe ? `\`vitalsfix recipe ${f.recipe}\`` : "no recipe yet";
+    const fix = f.recipe ? `\`${recipeCommand(f.recipe, report)}\`` : "no recipe yet";
     lines.push(`| ${i + 1} | ${cell(f.problem)}${f.detail ? ` (${cell(f.detail)})` : ""} | ${fix} |`);
   });
   lines.push("", "</details>", "");
@@ -88,7 +88,7 @@ export function pagesMarkdown(reports: Report[], slugs: string[], shared: Shared
   lines.push("");
   if (shared.length) {
     lines.push("**On several pages, so probably in the shared layout (one fix covers them all):**", "");
-    for (const s of shared) lines.push(`- ${s.problem} (${s.pages.length} of ${reports.length} pages)${s.recipe ? `: \`vitalsfix recipe ${s.recipe}\`` : ""}`);
+    for (const s of shared) lines.push(`- ${s.problem} (${s.pages.length} of ${reports.length} pages)${s.recipe ? `: \`${recipeCommand(s.recipe, reports[0])}\`` : ""}`);
     lines.push("");
   }
   reports.forEach((r, i) => lines.push(reportMarkdown(r, misses?.[i]).replace(/^### vitalsfix: /, "#### ")));

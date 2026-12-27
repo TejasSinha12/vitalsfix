@@ -154,10 +154,15 @@ export function lazyAheadText(ahead: LazyAhead | undefined): string | undefined 
   return `The page weight counts ${formatBytes(ahead.bytes)} for ${what} far down the page. Lighthouse downloads ${ahead.count > 1 ? "them" : "it"}, a visitor on 4G only after scrolling.`;
 }
 
+/** The command that shows a fix, with the page's framework when this folder doesn't show it. */
+export function recipeCommand(recipe: string, report: Pick<Report, "frameworkFlag">): string {
+  return `vitalsfix recipe ${recipe}${report.frameworkFlag ? ` --framework ${report.frameworkFlag}` : ""}`;
+}
+
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
-  const about = [report.device, report.framework ? `${report.framework} project` : ""].filter(Boolean).join(", ");
+  const about = [report.device, report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
   if (report.devServer) lines.push(yellow(`This page comes from a ${report.devServer}. Dev servers are slow on purpose, so these numbers don't count:`), yellow(`build the site and measure the production server instead (vitalsfix init prints the command).`));
@@ -183,7 +188,7 @@ export function printReport(report: Report) {
     const recipe = lcp.inHtml === false && lcp.biggest === "drawing" ? "client-rendering" : lcp.recipe;
     if (lcp.inHtml === false) {
       lines.push(yellow(`                       not in the HTML the server sends: JavaScript draws it, so it waits for the scripts`));
-      if (lcpIsSlow(report) && recipe !== "client-rendering") lines.push(dim(`                       put it in the HTML (prerender or server-render): vitalsfix recipe client-rendering`));
+      if (lcpIsSlow(report) && recipe !== "client-rendering") lines.push(dim(`                       put it in the HTML (prerender or server-render): ${recipeCommand("client-rendering", report)}`));
     }
     lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
     const real = realLoadMs(lcp);
@@ -193,8 +198,8 @@ export function printReport(report: Report) {
       lines.push(yellow(`                       these shares come from the real load on this machine (LCP ${formatMs(real)}), but the score's LCP`));
       lines.push(yellow(`                       (${formatMs(report.metrics.lcp)}) is simulated on a slow phone network, where waiting for and downloading files`));
       lines.push(yellow(`                       take far longer. The slow part there may be different: start with the biggest problems below.`));
-      lines.push(dim(`                       on this machine mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${recipe}`));
-    } else lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): vitalsfix recipe ${recipe}`));
+      lines.push(dim(`                       on this machine mostly ${PHASE_NAMES[top.phase]} (${top.label}): ${recipeCommand(recipe, report)}`));
+    } else lines.push(dim(`                       mostly ${PHASE_NAMES[top.phase]} (${top.label}): ${recipeCommand(recipe, report)}`));
   }
   lines.push("");
   if (!report.findings.length) {
@@ -202,7 +207,7 @@ export function printReport(report: Report) {
   } else {
     lines.push(bold(`${report.findings.length} ${report.findings.length === 1 ? "thing" : "things"} to fix, biggest first`));
     report.findings.forEach((f, i) => {
-      const fix = f.recipe ? dim(`  fix: vitalsfix recipe ${f.recipe}`) : dim("  no recipe yet");
+      const fix = f.recipe ? dim(`  fix: ${recipeCommand(f.recipe, report)}`) : dim("  no recipe yet");
       lines.push(`${String(i + 1).padStart(3)}. ${f.problem}${f.detail ? dim(` (${f.detail})`) : ""}`);
       lines.push(`     ${fix}`);
       for (const line of shownLines(f)) lines.push(dim(`       - ${line}`));
@@ -328,7 +333,7 @@ export function printPagesSummary(reports: Report[], slugs: string[], shared: Sh
   if (shared.length) {
     lines.push("", bold("On several pages, so probably in the shared layout (one fix covers them all)"));
     for (const s of shared) {
-      const fix = s.recipe ? dim(`  fix: vitalsfix recipe ${s.recipe}`) : "";
+      const fix = s.recipe ? dim(`  fix: ${recipeCommand(s.recipe, reports[0])}`) : "";
       lines.push(`  - ${s.problem} ${dim(`(${s.pages.length} of ${reports.length} pages)`)}${fix}`);
     }
   }

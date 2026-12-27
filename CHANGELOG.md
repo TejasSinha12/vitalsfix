@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit tells the site builder from the files a page loads (Next.js, Nuxt, Astro, SvelteKit, Gatsby, Docusaurus, VitePress, React
+  Router, MkDocs, Zensical, Sphinx, WordPress), so a live site audited outside its project gets the right fixes: the printed
+  commands end in `--framework astro` when the folder doesn't show it.
 - New example: [Scrapy's docs](examples/scrapy-docs.md) (Sphinx, Read the Docs theme), 82 to 98 and a long page 75 to 98, with only CSS
   and font files of the site's own. Fonts recipe: how to do that for the theme without editing it.
 - New framework: Sphinx, found from its `conf.py` (also in `docs/`, `doc/` or `source/`), with its build command and its own fixes in the

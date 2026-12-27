@@ -1,0 +1,40 @@
+/**
+ * What each site builder calls the files it writes, checked on live sites: astro.build, svelte.dev, docusaurus.io,
+ * vitepress.dev, docs.scrapy.org, numpy.org, python-httpx.org, typer.tiangolo.com, gatsbyjs.com, nuxt.com, nextjs.org and
+ * reactrouter.com. The first that fits wins. Hugo, Jekyll, Eleventy and Vite name files as the site's author likes, so
+ * their pages can't be told apart.
+ */
+const MARKS: [id: string, file: RegExp][] = [
+  ["next", /\/_next\/static\//],
+  ["nuxt", /\/_nuxt\//],
+  ["astro", /\/_astro\//],
+  ["sveltekit", /\/_app\/immutable\//],
+  ["gatsby", /\/page-data\/(?:app-data|.+\/page-data)\.json$|\/webpack-runtime-[0-9a-f]{12,}\.js$/],
+  ["docusaurus", /\/assets\/js\/runtime~main\.[0-9a-f]{8,}\.js$/],
+  ["vitepress", /\/assets\/chunks\/(?:framework|theme)\.[\w-]{8,}\.js$|\/assets\/.+\.md\.[\w-]{8,}(?:\.lean)?\.js$/],
+  ["react-router", /\/assets\/(?:entry\.client|manifest)-[\w-]{8}\.js$/],
+  ["zensical", /\/assets\/stylesheets\/(?:modern|classic)\/main\.[0-9a-f]{8}\.min\.css$/],
+  ["mkdocs", /\/assets\/(?:stylesheets\/main|javascripts\/bundle)\.[0-9a-f]{8}\.min\.(?:css|js)$/],
+  ["sphinx", /\/_static\/(?:pygments\.css|documentation_options\.js|doctools\.js)$/],
+  ["wordpress", /\/wp-(?:content|includes)\//],
+];
+
+/** The site builder that made a page, from the addresses of the files it loads: an id of the frameworks the recipes know. */
+export function builderOf(page: string, urls: string[]): string | undefined {
+  let host: string;
+  try {
+    host = new URL(page).host;
+  } catch {
+    return undefined;
+  }
+  // a widget of another site is often made with Next.js too, so only the page's own files count
+  const paths = urls.flatMap((url) => {
+    try {
+      const at = new URL(url);
+      return at.host === host ? [at.pathname] : [];
+    } catch {
+      return [];
+    }
+  });
+  return MARKS.find(([, file]) => paths.some((path) => file.test(path)))?.[0];
+}

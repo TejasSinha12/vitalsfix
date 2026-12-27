@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 import { isBareLocalAddress, pageAddress, pageProblem } from "./address.js";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { CHECKS, compare, runSpreadOf, toReport, type Report } from "./findings.js";
+import { builderOf } from "./builder.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureRuns, medianRun } from "./lighthouse.js";
@@ -45,7 +46,7 @@ Usage
                        pages, a folder: one report per page, named after its path (home.json, blog.json)
       --json           print JSON instead of the summary
       --markdown       print Markdown instead, for a pull request comment or a GitHub Actions job summary
-      --framework <id> the project's framework, if not detected from this folder
+      --framework <id> the project's framework, if not detected from the page or this folder
                        (${FRAMEWORK_IDS.join(", ")})
       --budget <limits> exit with code 1 when the page is over budget, for CI: a minimum score ("90") or
                        limits like "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb" (times in ms, or "2.5s")
@@ -149,7 +150,12 @@ async function audit(args: string[]) {
     const report = toReport(lhr, device);
     const spread = runSpreadOf(results);
     if (spread) report.runs = spread;
-    if (framework) report.framework = framework.name;
+    // the page's own files say more than the folder the audit is run in, which may be another project's
+    const own = values.framework ? framework : frameworkOfPage(url, requestsOf(lhr).map((r) => r.url), framework);
+    if (own) {
+      report.framework = own.name;
+      if (detectFramework(process.cwd())?.id !== own.id) report.frameworkFlag = own.id;
+    }
     await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop });
     reports.push(report);
   }
@@ -249,6 +255,14 @@ function address(text: string): string {
   } catch (error) {
     throw new UsageError((error as Error).message);
   }
+}
+
+/** The framework a page's files show, else the folder's. MkDocs and Zensical write almost the same files, so there the folder knows best. */
+function frameworkOfPage(page: string, files: string[], folder: Framework | null): Framework | null {
+  const id = builderOf(page, files);
+  const docs = ["mkdocs", "zensical"];
+  if (!id || (folder && docs.includes(folder.id) && docs.includes(id))) return folder;
+  return frameworkById(id) ?? folder;
 }
 
 /** The framework named with --framework, or the one detected in the current folder. */

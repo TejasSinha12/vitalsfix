@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { builderOf } from "../src/builder.js";
+import { frameworkById } from "../src/framework.js";
+import { recipeCommand } from "../src/report.js";
+
+// addresses copied from the live pages on December 28, 2026
+const seen: [string, string, string[]][] = [
+  ["astro", "https://astrowind.vercel.app/", ["/_astro/Layout.Qhl5tzJT.css"]],
+  ["sveltekit", "https://svelte.dev/", ["/_app/immutable/entry/start.CCL7xHps.js"]],
+  ["docusaurus", "https://docusaurus.io/docs", ["/katex/katex.min.css", "/assets/js/runtime~main.62148f3f1a.js"]],
+  ["docusaurus", "https://jestjs.io/", ["/assets/js/runtime~main.285cbbf2.js"]],
+  ["gatsby", "https://www.gatsbyjs.com/", ["/webpack-runtime-b419743dabe34cbed2bd.js"]],
+  ["wordpress", "https://wordpress.org/news/", ["/news/wp-content/themes/wporg-news-2021/build/style.css?ver=1793285751"]],
+  ["vitepress", "https://vitepress.dev/guide/getting-started", ["/assets/style.DBaMudVZ.css", "/assets/chunks/framework.BqB55_P8.js"]],
+  ["sphinx", "https://numpy.org/doc/stable/", ["/doc/stable/_static/styles/theme.css?digest=55c26ed414f5f8a31ebb", "/doc/stable/_static/pygments.css?v=8f2a1f02"]],
+  ["mkdocs", "https://www.python-httpx.org/", ["/assets/stylesheets/main.7e37652d.min.css"]],
+  ["zensical", "https://typer.tiangolo.com/", ["/assets/javascripts/bundle.9e76c64c.min.js", "/assets/stylesheets/modern/main.e2cf241e.min.css"]],
+  ["nuxt", "https://nuxt.com/", ["/_nuxt/entry.DH0j39h-.css"]],
+  ["next", "https://nextjs.org/", ["/_next/static/immutable/chunks/2s84mgxyw3ok2.css"]],
+  ["react-router", "https://reactrouter.com/", ["/assets/tailwind-Cgtbbhqy.css", "/assets/entry.client-BVIS7KF3.js"]],
+];
+
+describe("the site builder, from the files a page loads", () => {
+  for (const [id, page, files] of seen) {
+    it(id, () => {
+      expect(builderOf(page, files.map((f) => new URL(f, page).href))).toBe(id);
+      expect(frameworkById(id)?.id).toBe(id);
+    });
+  }
+  it("is not known for a page without marks", () => {
+    expect(builderOf("https://example.com/", ["https://example.com/css/style.css", "https://example.com/js/main.js"])).toBeUndefined();
+  });
+  it("is not that of a widget from another site", () => {
+    expect(builderOf("https://example.com/", ["https://chat.example.net/_next/static/chunks/main.js"])).toBeUndefined();
+  });
+});
+
+describe("the command that shows a fix", () => {
+  it("names the framework only when this folder doesn't show it", () => {
+    expect(recipeCommand("images", {})).toBe("vitalsfix recipe images");
+    expect(recipeCommand("images", { frameworkFlag: "astro" })).toBe("vitalsfix recipe images --framework astro");
+  });
+});

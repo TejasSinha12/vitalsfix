@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A blocking script with every icon of its set (Font Awesome's `all.js`) is no longer said to need a copy on the site, which would block the
+  page just as well: the audit says to draw the few icons as SVG.
 - Unused code in another company's script (Google's tag, Hotjar, a chat widget) no longer comes with the advice to cut it, which nobody
   can: the audit says to load it later or leave it out, and points to the third-parties recipe.
 - New example: [NumPy's and pandas' docs](examples/numpy-pandas-docs.md) (Sphinx, pydata theme), 46 to 98 and 37 to 90-97. The theme puts

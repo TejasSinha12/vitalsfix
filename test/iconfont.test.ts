@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toReport } from "../src/findings.js";
-import { iconFontFinding, iconScriptFinding, iconScriptOf, iconSetOf } from "../src/iconfont.js";
+import { ICON_SCRIPT_NOTE, iconFontFinding, iconScriptFinding, iconScriptOf, iconSetOf } from "../src/iconfont.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 // the requests measured on beautiful-jekyll's home page with Font Awesome 6.5.2 copied to the site (npx serve)
@@ -46,6 +46,18 @@ describe("iconFontFinding", () => {
   it("counts a font requested twice once, and skips requests that aren't fonts", () => {
     expect(iconFontFinding([fontAwesome[1], fontAwesome[1]])!.items).toHaveLength(1);
     expect(iconFontFinding([{ ...fontAwesome[1], resourceType: "Other" }])).toBeUndefined();
+  });
+
+  it("says so where the script blocks the page, instead of advising a copy on the own site", () => {
+    const items = [{ url: agencyScripts[0].url, wastedMs: 3800 }, { url: "https://fonts.googleapis.com/css?family=Montserrat:400,700", wastedMs: 1000 }];
+    const lhr = {
+      lighthouseVersion: "13.6.0", requestedUrl: "https://startbootstrap.github.io/startbootstrap-agency/",
+      categories: { performance: { score: 0.6, auditRefs: [{ id: "render-blocking-insight", group: "insights" }] } },
+      audits: { "render-blocking-insight": { id: "render-blocking-insight", title: "", score: 0, scoreDisplayMode: "metricSavings", details: { type: "table", items } } },
+    } as unknown as LighthouseResult;
+    const notes = toReport(lhr).findings[0].items.map((i) => i.note);
+    expect(notes[0]).toBe(ICON_SCRIPT_NOTE);
+    expect(notes[1]).toMatch(/^from another server/);
   });
 
   it("is added to the report from the measured requests", () => {

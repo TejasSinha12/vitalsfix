@@ -1,6 +1,6 @@
 import type { LighthouseResult } from "./lighthouse.js";
 import { fontFormatFinding } from "./fontformat.js";
-import { iconFontFinding, iconScriptFinding } from "./iconfont.js";
+import { iconFontFinding, iconScriptFinding, markIconScripts } from "./iconfont.js";
 import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
 
@@ -839,6 +839,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     if (ref.id === "render-blocking-insight") {
       markClickOnly(items);
       markDocsScripts(items, pageUrl);
+      markIconScripts(items);
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     const companyOnly = ref.id === "unused-javascript" && markCompanyScripts(items);

@@ -78,6 +78,14 @@ export function iconScriptOf(url: string): string | undefined {
   return ICON_SCRIPTS.find(([pattern]) => pattern.test(path))?.[1];
 }
 
+/** The note on an icon script that blocks the page. */
+export const ICON_SCRIPT_NOTE = "every icon of the set, as a script: draw the few this page shows as SVG instead";
+
+/** Mark blocking icon scripts. Before "from another server": a copy of 520 KB of icons on the own site still blocks. */
+export function markIconScripts(items: FindingItem[]): void {
+  for (const item of items) if (!item.note && item.url && iconScriptOf(item.url)) item.note = ICON_SCRIPT_NOTE;
+}
+
 /**
  * A finding for icon scripts that carry every icon of their set. Font Awesome's SVG + JS version is linked in the
  * `<head>` by Start Bootstrap's templates and by Font Awesome's own instructions: on Agency, all.js was 534 KB to

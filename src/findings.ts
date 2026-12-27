@@ -536,6 +536,27 @@ function isClickOnly(url: string | undefined): boolean {
   }
 }
 
+/** Servers of analytics, tag managers, ads and chat: scripts a site owner can load later or remove, but not make smaller. */
+const COMPANY_SCRIPTS = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net|googlesyndication\.com|connect\.facebook\.net|hotjar\.com|clarity\.ms|segment\.com|hs-scripts\.com|hs-analytics\.net|intercom\.io|intercomcdn\.com|analytics\.tiktok\.com|snap\.licdn\.com)$/i;
+
+/** The note on unused code in such a script. */
+export const COMPANY_SCRIPT_NOTE = "another company's script: you can't make it smaller, only load it later or leave it out";
+
+/**
+ * Mark unused JavaScript that comes from another company. Removing unused code can't help there: Google's tag alone was
+ * 77 KB of it on Hugo's, Docusaurus' and Beautiful Jekyll's sites. True when nothing else is listed, so that the
+ * finding can point to the recipe on other companies' scripts.
+ */
+export function markCompanyScripts(items: FindingItem[]): boolean {
+  let all = items.length > 0;
+  for (const item of items) {
+    const server = item.url && URL.canParse(item.url) ? new URL(item.url).hostname : "";
+    if (COMPANY_SCRIPTS.test(server)) item.note ??= COMPANY_SCRIPT_NOTE;
+    else all = false;
+  }
+  return all;
+}
+
 /** The notes on two blocking scripts of Sphinx sites that most pages never use (see markDocsScripts). */
 export const SEARCH_INDEX_NOTE = "the search index of the whole site: only the search page needs it";
 export const NOTEBOOK_WIDGETS_NOTE = "Jupyter widgets: only pages with interactive notebook cells need it";
@@ -820,6 +841,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markDocsScripts(items, pageUrl);
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
+    const companyOnly = ref.id === "unused-javascript" && markCompanyScripts(items);
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     if (ref.id === "lcp-discovery-insight") markLcpServer(items, lcpBreakdownOf(lhr)?.snippet, pageUrl);
     if (ref.id === "network-dependency-tree-insight") markRuntimeFetches(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
@@ -835,7 +857,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     }
     findings.push({
       check: ref.id,
-      recipe: fontShift ? "fonts" : known?.recipe ?? null,
+      recipe: fontShift ? "fonts" : companyOnly ? "third-parties" : known?.recipe ?? null,
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
       savings,

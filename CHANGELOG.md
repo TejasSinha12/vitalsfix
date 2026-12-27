@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Unused code in another company's script (Google's tag, Hotjar, a chat widget) no longer comes with the advice to cut it, which nobody
+  can: the audit says to load it later or leave it out, and points to the third-parties recipe.
 - New example: [NumPy's and pandas' docs](examples/numpy-pandas-docs.md) (Sphinx, pydata theme), 46 to 98 and 37 to 90-97. The theme puts
   the whole site's search index on every page; the audit now says so, and the render-blocking recipe has the lines for `conf.py`.
 - Fixed: a live site that loaded slowly got an extra item called "LCP breakdown" with no explanation and no recipe. The report already

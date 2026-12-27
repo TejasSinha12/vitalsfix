@@ -1,7 +1,7 @@
 # Recipe: third-parties
 
 **Fixes:** `third-parties-insight` (scripts from other companies: analytics, tag managers, chat widgets, ads, embeds,
-A/B testing, consent banners).
+A/B testing, consent banners), and `unused-javascript` when all of the unused code is in such a script.
 
 ## Find them
 The audit lists each company with how much it downloads and how long its code keeps the main thread busy. Search the

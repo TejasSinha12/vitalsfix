@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASTRO_PREFETCH_NOTE, NOTEBOOK_WIDGETS_NOTE, SEARCH_INDEX_NOTE, markDocsScripts, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { ASTRO_PREFETCH_NOTE, COMPANY_SCRIPT_NOTE, NOTEBOOK_WIDGETS_NOTE, SEARCH_INDEX_NOTE, markDocsScripts, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -270,6 +270,18 @@ describe("checks the slow site doesn't have", () => {
     expect(toReport(result).findings[0].items).toEqual([{ note: "Script Evaluation", ms: 2210 }, { note: "Other", ms: 640 }]);
   });
 
+  it("doesn't tell anyone to cut unused code out of another company's script", () => {
+    const report = (...urls: string[]) =>
+      toReport(withAudit("unused-javascript", { type: "table", items: urls.map((url) => ({ url, wastedBytes: 79_000 })) })).findings.find((f) => f.check === "unused-javascript")!;
+    const google = "https://www.googletagmanager.com/gtag/js?id=G-ABC";
+    expect(report(google)).toMatchObject({ recipe: "third-parties", items: [{ note: COMPANY_SCRIPT_NOTE }] });
+    // a file of the site's own is still worth cutting
+    const both = report(google, "https://example.com/main.js");
+    expect(both.recipe).toBe("unused-code");
+    expect(both.items.map((i) => i.note)).toEqual([COMPANY_SCRIPT_NOTE, undefined]);
+    // a library on a public CDN can be cut or replaced, and a look-alike name is not Google
+    expect(report("https://cdn.jsdelivr.net/npm/lodash/lodash.js", "https://notgoogletagmanager.com/a.js").recipe).toBe("unused-code");
+  });
   it("says which blocking scripts of a Sphinx page only a few pages need", () => {
     const items = () => [
       { url: "https://pandas.pydata.org/docs/searchindex.js", wastedMs: 4200 },

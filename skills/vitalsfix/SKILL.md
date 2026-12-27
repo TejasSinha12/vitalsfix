@@ -86,6 +86,9 @@ speed-up you didn't measure.
 - **Fonts that hide the text** (`font-display-insight`): set `font-display: swap` in each `@font-face` the finding lists (not
   for icon fonts), then compare CLS too. For a theme's CSS you can't edit, repeat the `@font-face` rules with `swap` in the
   site's own stylesheet, loaded after it. On Scrapy's docs this alone took the page from 82 to 98.
+- **Fonts with every language's characters** (`font-characters`): cut them down with the fonts recipe's step 10, keeping the
+  characters of every language the site has, not only those on the page you audited. It saves data, and time only while the
+  fonts hide the text, so do `font-display` first.
 - **Fonts with hinting** (`font-hinting`): remove the hinting from the site's own fonts with the fonts recipe's
   step 9 command (it keeps every character and feature), then check the text still looks right. A WOFF or TTF
   font is written as WOFF2 in the same step (step 9 says how), and the `@font-face` pointed at the new file. On Hugo's Stack

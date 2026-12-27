@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check `font-characters`: the site's own fonts of 50 KB or more with far more characters than the page uses ("2,163 characters,
+  this page uses 66"), read from the font files. Fonts recipe step 10: cut them to the characters the site needs. On Scrapy's docs
+  that took 341 KB off the home page and 655 KB off a long one.
 - The audit finds fonts whose text stays invisible until they arrive (`font-display: block`, `auto` or none), from the page's
   `@font-face` rules. Lighthouse sees no wait on a quick local server and stays silent: on Scrapy's docs `swap` alone took the score
   from 82 to 98 and LCP from 4.7 s to 1.8 s, and nothing in the audit had said so. Icon fonts are left out.

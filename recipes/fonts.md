@@ -7,7 +7,8 @@
 such as Font Awesome, downloaded whole for a few icons, see step 6), `icon-script` (vitalsfix's own check: an icon
 script such as Font Awesome's `all.js` that holds every icon, see step 7), `icon-italic` (vitalsfix's own check: icons
 written as `<i>` tags make the browser download the italic font, see step 8), `font-hinting` (vitalsfix's own check:
-fonts on your site that carry hinting only Windows uses, see step 9), and `cls-culprits-insight` when every layout
+fonts on your site that carry hinting only Windows uses, see step 9), `font-characters` (vitalsfix's own check: fonts
+sent with every language's characters, see step 10), and `cls-culprits-insight` when every layout
 shift it explains was made by a web font arriving (see step 5).
 
 ## Fix
@@ -201,6 +202,18 @@ shift it explains was made by a web font arriving (see step 5).
    that mostly Windows users read at small sizes. On Hugo's [Stack theme](../examples/hugo-theme-stack.md), Lato
    300/400/700 from Fontsource were 70 KB; Google's unhinted files were 42 KB, 18 KB less per page, and LCP on the
    gallery post was 1.43 s instead of 1.58 s (5 runs, twice).
+10. **Cut fonts on your site down to the characters you use.** Google Fonts cuts every font into pieces (Latin, Cyrillic,
+    Greek...) and a browser downloads only the ones it needs; a font file you copied whole is sent whole. The audit's
+    `font-characters` finding says how many characters each font has and how many the page uses. For a site in English or
+    another Western European language, keep Google's Latin set and the arrows (this also drops the hinting, step 9):
+    ```bash
+    pip install fonttools brotli
+    LATIN=U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+FEFF,U+FFFD
+    pyftsubset lato-normal.woff2 --unicodes=$LATIN --layout-features='*' --no-hinting --flavor=woff2 --output-file=lato-normal.latin.woff2
+    ```
+    A character you cut is drawn in the next font of the list, so nothing disappears, but it looks different. For a site with
+    more languages, write one file per piece and give each `@font-face` its `unicode-range`; the CSS Google Fonts sends has
+    the ranges. Do step 1 first: it is what makes the text show sooner.
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
@@ -266,5 +279,5 @@ shift it explains was made by a web font arriving (see step 5).
   same.
 
 ## Check
-Re-audit. `font-display-insight`, `old-font-format`, `icon-font` and `icon-script` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
+Re-audit. `font-display-insight`, `font-characters`, `old-font-format`, `icon-font` and `icon-script` should be gone, and CLS shouldn't go up. If you changed font files, open a page and
 any generated images and check the text looks the same.

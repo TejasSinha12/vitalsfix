@@ -5,6 +5,7 @@ import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { missingFiles } from "./missing.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 import { hidingFonts, hidingFontsFinding } from "./fontdisplay.js";
+import { fontCharactersFinding } from "./fontchars.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground, rankBackgroundStart } from "./background.js";
@@ -15,8 +16,13 @@ import { inspectPreloads, preloadLinks, unusedPreloadFinding, unusedPreloads } f
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-/** Plain text of an HTML document, roughly: no tags, scripts or styles, entities decoded, whitespace squashed. */
+/** Plain text of an HTML document in lower case, for looking words up in it. */
 export function textOf(html: string): string {
+  return visibleText(html).toLowerCase();
+}
+
+/** Plain text of an HTML document, roughly: no tags, scripts or styles, entities decoded, whitespace squashed. */
+export function visibleText(html: string): string {
   return html
     .replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ")
@@ -27,8 +33,7 @@ export function textOf(html: string): string {
       }
       return ENTITIES[name.toLowerCase()] ?? whole;
     })
-    .replace(/\s+/g, " ")
-    .toLowerCase();
+    .replace(/\s+/g, " ");
 }
 
 /**
@@ -154,8 +159,8 @@ export function devServerOf(html: string, server?: string): string | undefined {
 /**
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), whether icon tags
- * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting), hide
- * their text while they load (see hidingFonts) or
+ * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting), have
+ * far more characters than the page uses (see fontCharactersFinding), hide their text while they load (see hidingFonts) or
  * are another format named .woff2 (see mislabelledFonts), whether the picture behind the largest element is a CSS
  * background too heavy for the screen (see backgroundFinding), whether text that jumps when web fonts arrive has sized
  * fallbacks (see fallbackNote), which animations run on a scroll timeline (see markScrollDriven), and which of its
@@ -184,6 +189,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     prefetchFinding(prefetchLinks(html, url), requests),
     iconItalicFinding(iconItalicProblem(html, css), requests),
     checkFontHinting(fonts),
+    fontCharactersFinding(fonts, visibleText(html), report.device, hiding.map((f) => f.request.url)),
     // Lighthouse has the same check, but on a quick server it sees no wait and stays silent
     report.findings.some((f) => f.check === "font-display-insight") ? undefined : hidingFontsFinding(hiding, report.lcp, report.device),
     backgroundFinding(background, background && (await downloadImageInfo(background.request.url)), report.lcp?.box, report.device),

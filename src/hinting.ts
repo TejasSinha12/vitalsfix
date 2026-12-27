@@ -42,11 +42,8 @@ export interface FontHinting {
   gzipSaved?: number;
 }
 
-/**
- * How much of a WOFF2 font is hinting, read from its table directory and, for the instructions inside the glyphs,
- * the header of its transformed `glyf` table. Undefined for anything that isn't a single-font WOFF2 file.
- */
-export function woff2Hinting(buf: Uint8Array): FontHinting | undefined {
+/** The tables of a WOFF2 file, decompressed, in the order of its directory. `start` is where the compressed data begins. */
+export function woff2Tables(buf: Uint8Array): { tables: { tag: string; data: Uint8Array; transformed: boolean }[]; start: number } | undefined {
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   if (buf.length < 48 || view.getUint32(0) !== 0x774f4632) return undefined; // "wOF2"
   if (view.getUint32(4) === 0x74746366) return undefined; // "ttcf": a collection
@@ -63,7 +60,8 @@ export function woff2Hinting(buf: Uint8Array): FontHinting | undefined {
     }
     throw new Error("bad UIntBase128");
   };
-  const tables: { tag: string; length: number; transformed: boolean }[] = [];
+  const directory: { tag: string; length: number; transformed: boolean }[] = [];
+  let data: Buffer;
   try {
     for (let t = 0; t < numTables; t++) {
       const flags = buf[pos++];
@@ -76,34 +74,37 @@ export function woff2Hinting(buf: Uint8Array): FontHinting | undefined {
       const orig = base128();
       // glyf and loca are transformed unless version is 3; every other table only when version isn't 0
       const transformed = tag === "glyf" || tag === "loca" ? version !== 3 : version !== 0;
-      const length = transformed ? base128() : orig;
-      tables.push({ tag, length, transformed });
+      directory.push({ tag, length: transformed ? base128() : orig, transformed });
     }
-  } catch {
-    return undefined;
-  }
-  let total = 0;
-  let hinting = 0;
-  for (const t of tables) {
-    total += t.length;
-    if (HINT_TABLES.has(t.tag)) hinting += t.length;
-  }
-  let data: Buffer;
-  try {
     data = brotliDecompressSync(buf.subarray(pos, pos + compressedSize));
   } catch {
     return undefined;
   }
   // the tables follow each other in directory order, with no padding
-  const kept: Uint8Array[] = [];
   let offset = 0;
-  for (const t of tables) {
-    const bytes = data.subarray(offset, offset + t.length);
-    offset += t.length;
-    if (HINT_TABLES.has(t.tag)) continue;
+  const tables = directory.map(({ tag, length, transformed }) => ({ tag, transformed, data: data.subarray(offset, (offset += length)) }));
+  return offset > data.length ? undefined : { tables, start: pos };
+}
+
+/**
+ * How much of a WOFF2 font is hinting, read from its table directory and, for the instructions inside the glyphs,
+ * the header of its transformed `glyf` table. Undefined for anything that isn't a single-font WOFF2 file.
+ */
+export function woff2Hinting(buf: Uint8Array): FontHinting | undefined {
+  const font = woff2Tables(buf);
+  if (!font) return undefined;
+  let total = 0;
+  let hinting = 0;
+  const kept: Uint8Array[] = [];
+  for (const { tag, data: bytes, transformed } of font.tables) {
+    total += bytes.length;
+    if (HINT_TABLES.has(tag)) {
+      hinting += bytes.length;
+      continue;
+    }
     // a transformed glyf table: a 36-byte header of stream sizes, then the streams, instructions last but for an
     // optional bitmap of overlapping outlines
-    if (t.tag === "glyf" && t.transformed && bytes.length >= 36) {
+    if (tag === "glyf" && transformed && bytes.length >= 36) {
       const head = new DataView(bytes.buffer, bytes.byteOffset, 36);
       let start = 36;
       for (let i = 8; i < 32; i += 4) start += head.getUint32(i);
@@ -112,16 +113,15 @@ export function woff2Hinting(buf: Uint8Array): FontHinting | undefined {
       kept.push(bytes.subarray(0, start), bytes.subarray(start + instructions));
     } else kept.push(bytes);
   }
-  if (offset > data.length) return undefined;
   if (!hinting) return { total, hinting };
   const rest = brotliCompressSync(Buffer.concat(kept), {
     params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_FONT },
   });
-  return { total, hinting, withoutHinting: pos + rest.length };
+  return { total, hinting, withoutHinting: font.start + rest.length };
 }
 
 /** The tables of a WOFF file (each zlib-compressed on its own) or a TTF file, as they are uncompressed. */
-function sfntTables(buf: Uint8Array): { format: "woff" | "ttf"; tables: { tag: string; data: Uint8Array }[] } | undefined {
+export function sfntTables(buf: Uint8Array): { format: "woff" | "ttf"; tables: { tag: string; data: Uint8Array }[] } | undefined {
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   if (buf.length < 12) return undefined;
   const sig = view.getUint32(0);

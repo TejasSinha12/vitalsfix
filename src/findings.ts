@@ -655,9 +655,9 @@ const LCP_PHASES: Record<string, { phase: LcpPhase["phase"]; recipe: string }> =
 };
 
 /**
- * Read lcp-breakdown-insight. Lighthouse marks it informative, so it never shows as a finding, but which phase is
- * longest says which fix to try: a slow server, an image found late, an image too big to download, or something
- * (CSS, JavaScript, fonts) holding back drawing it. The times are as observed in the trace, so only the shares are
+ * Read lcp-breakdown-insight. It is not listed as a finding (Lighthouse marks it informative, or failed when the real load
+ * was slow), but which phase is longest says which fix to try: a slow server, an image found late, an image too big to
+ * download, or something (CSS, JavaScript, fonts) holding back drawing it. The times are as observed in the trace, so only the shares are
  * compared, not added up against the LCP metric.
  */
 export function lcpBreakdownOf(lhr: LighthouseResult): LcpBreakdown | undefined {
@@ -787,6 +787,8 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       if (audit.score === null || audit.score >= 0.9) continue;
       if (audit.scoreDisplayMode === "informative" || audit.scoreDisplayMode === "notApplicable") continue;
     }
+    // it scores badly when the real load was slow, as on a live site; the report says where LCP's time goes at its top
+    if (ref.id === "lcp-breakdown-insight") continue;
     const known = CHECKS[ref.id];
     let items = itemsOf(audit.details);
     // after a redirect the page itself is the chain's first step, not a file that waits on another

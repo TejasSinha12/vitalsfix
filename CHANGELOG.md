@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a live site that loaded slowly got an extra item called "LCP breakdown" with no explanation and no recipe. The report already
+  says at its top where that time goes.
 - The audit tells the site builder from the files a page loads (Next.js, Nuxt, Astro, SvelteKit, Gatsby, Docusaurus, VitePress, React
   Router, MkDocs, Zensical, Sphinx, WordPress), so a live site audited outside its project gets the right fixes: the printed
   commands end in `--framework astro` when the folder doesn't show it.

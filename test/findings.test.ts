@@ -270,6 +270,13 @@ describe("checks the slow site doesn't have", () => {
     expect(toReport(result).findings[0].items).toEqual([{ note: "Script Evaluation", ms: 2210 }, { note: "Other", ms: 640 }]);
   });
 
+  it("doesn't list the LCP breakdown as a thing to fix when a live site loaded slowly", () => {
+    const slow = JSON.parse(JSON.stringify(lhr)) as LighthouseResult;
+    Object.assign(slow.audits["lcp-breakdown-insight"], { score: 0, scoreDisplayMode: "numeric" });
+    const report = toReport(slow);
+    expect(report.lcp).toBeDefined();
+    expect(report.findings.map((f) => f.check)).not.toContain("lcp-breakdown-insight");
+  });
   it("leaves out the LCP breakdown when there is no LCP element", () => {
     expect(toReport(withAudit("cache-insight", { type: "table", items: [] })).lcp).toBeUndefined();
   });

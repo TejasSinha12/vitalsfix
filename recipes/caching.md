@@ -58,6 +58,9 @@ usually stay short or `no-cache`, so updates show right away.
 - **MkDocs / Zensical:** the theme's own files have a hash in their name (`assets/stylesheets/main.<hash>.min.css`,
   `assets/javascripts/bundle.<hash>.min.js`): cache those for a year. Files from `extra_css`, `extra_javascript` and
   `docs/img/` keep their names: hours, not a year. GitHub Pages sends every file with 10 minutes and has no setting for it.
+- **Sphinx:** files in `_static/` keep their names, but pages link stylesheets and scripts with a version made from their
+  content (`theme.css?v=9edc463e`): a year is safe for those. A file linked without `?v=` (the Read the Docs theme's `js/theme.js`):
+  hours. Fonts and pictures have no such version on every theme: days, not a year.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

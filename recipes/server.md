@@ -70,6 +70,10 @@ there before changing links.)
 - **MkDocs / Zensical:** the site is static files in `site/`, so the host decides compression and caching. `mkdocs serve`
   and `zensical serve` send every file uncompressed (checked on MkDocs 1.6.1 and Zensical 0.1.3): measure the output of
   `mkdocs build` or `zensical build` with `npx serve site`.
+- **Sphinx:** the site is static files in `_build/html/`, so the host decides compression and caching. `sphinx-autobuild` sends
+  every file uncompressed (checked on 2025.08.25): measure the output of `sphinx-build -b html` with `npx serve docs/_build/html`.
+  Open pages without a `/` at the end: `/topics/selectors/` makes the browser look for the CSS in the wrong folder, and the audit
+  then says files are missing.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

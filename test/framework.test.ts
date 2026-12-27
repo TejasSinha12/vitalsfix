@@ -165,6 +165,24 @@ describe("productionServe", () => {
     });
   });
 
+  it("finds Sphinx from conf.py, in the folders projects keep it in, and builds it to where `make html` does", () => {
+    const sphinx = { id: "sphinx", name: "Sphinx", labels: ["Sphinx", "plain HTML"] };
+    const conf = 'extensions = [\n    "sphinx.ext.autodoc",\n]\nhtml_theme = "sphinx_rtd_theme"\n';
+    expect(detectFramework(project({ "docs/conf.py": conf, "pyproject.toml": "" }))).toEqual(sphinx);
+    expect(detectFramework(project({ "source/conf.py": conf }))).toEqual(sphinx);
+    // a conf.py of something else, a web app with Sphinx docs, and a project that moved to MkDocs are not Sphinx
+    expect(detectFramework(project({ "conf.py": "DEBUG = True" }))).toBeNull();
+    expect(detectFramework(project({ "docs/conf.py": conf, "package.json": pkg({ next: "16" }) }))!.id).toBe("next");
+    expect(detectFramework(project({ "docs/conf.py": conf, "index.html": "" }))!.id).toBe("html");
+    expect(detectFramework(project({ "docs/conf.py": conf, "mkdocs.yml": "" }))!.id).toBe("mkdocs");
+
+    const command = (files: Record<string, string>) => productionServe(frameworkById("sphinx")!, project(files))?.command;
+    expect(command({ "docs/conf.py": conf })).toBe("sphinx-build -b html docs docs/_build/html && npx serve docs/_build/html");
+    expect(command({ "source/conf.py": conf })).toBe("sphinx-build -b html source build/html && npx serve build/html");
+    expect(command({ "docs/source/conf.py": conf })).toBe("sphinx-build -b html docs/source docs/build/html && npx serve docs/build/html");
+    expect(command({ "conf.py": conf })).toBe("sphinx-build -b html . _build/html && npx serve _build/html");
+  });
+
   it("builds MkDocs and Zensical and serves the folder their config names", () => {
     const mkdocs = frameworkById("mkdocs")!;
     expect(productionServe(mkdocs)).toEqual({ command: "mkdocs build && npx serve site", url: "http://localhost:3000" });

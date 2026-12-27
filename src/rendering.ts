@@ -132,6 +132,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/var livereload = function\(epoch, requestId\)/, "MkDocs dev server (mkdocs serve)"],
   // zensical serve writes its WebSocket client after </html>
   [/<\/html>\s*<script type="module">[^<]*"Waiting for connection"[^<]*new WebSocket\(/, "Zensical dev server (zensical serve)"],
+  // sphinx-autobuild adds a script after the page that reloads it: new WebSocket("ws://127.0.0.1:8000/websocket-reload")
+  [/new WebSocket\("ws:\/\/[^"]*\/websocket-reload"\)/, "Sphinx dev server (sphinx-autobuild)"],
   [/\/livereload\.js\?/, "live-reload server (livereload.js)"],
 ];
 

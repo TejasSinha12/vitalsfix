@@ -89,6 +89,16 @@ function siteDir(dir: string): string {
   return "site";
 }
 
+const SPHINX: Framework = { id: "sphinx", name: "Sphinx", labels: ["Sphinx", "plain HTML"] };
+
+/** Where projects keep Sphinx's conf.py: `sphinx-quickstart` asks, and docs/ is what Read the Docs suggests. */
+const SPHINX_FOLDERS = [".", "docs", "doc", "docs/source", "doc/source", "source"];
+
+/** The folder with Sphinx's conf.py, or undefined. Other tools have a conf.py too, so it must set one of Sphinx's own options. */
+function sphinxFolder(dir: string): string | undefined {
+  return SPHINX_FOLDERS.find((f) => /^\s*(extensions|html_theme|master_doc|root_doc)\s*(:[^=\n]+)?=/m.test(readText(join(dir, f, "conf.py"))));
+}
+
 function readText(file: string): string {
   try {
     return readFileSync(file, "utf8");
@@ -119,16 +129,18 @@ export function frameworkById(given: string): Framework | null {
   if (id === "jekyll") return JEKYLL;
   if (id === "mkdocs") return MKDOCS;
   if (id === "zensical") return ZENSICAL;
+  if (id === "sphinx") return SPHINX;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "wordpress", "html"];
 
 /**
  * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
- * MkDocs or Zensical config (after package.json: a Next.js app can keep its docs in MkDocs), or WordPress / plain HTML files. Returns null when there is nothing to go on.
+ * MkDocs or Zensical config (after package.json: a Next.js app can keep its docs in MkDocs), WordPress / plain HTML files,
+ * or Sphinx's conf.py (last: a site of plain HTML can keep docs in Sphinx). Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
   if (isHugo(dir)) return HUGO;
@@ -148,7 +160,7 @@ export function detectFramework(dir: string): Framework | null {
     return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
   }
   if (existsSync(join(dir, "index.html")) || builtHtmlFolder(dir)) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
-  return null;
+  return sphinxFolder(dir) ? SPHINX : null;
 }
 
 /** Build folders that hold a static site's finished HTML. */
@@ -187,6 +199,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   // `mkdocs serve` and `zensical serve` compress nothing and add a live-reload script (checked on 1.6.1 and 0.1.3)
   mkdocs: { command: "mkdocs build && npx serve site", url: "http://localhost:3000" },
   zensical: { command: "zensical build && npx serve site", url: "http://localhost:3000" },
+  // -b html writes page.html files, as Read the Docs and most hosts serve them
+  sphinx: { command: "sphinx-build -b html docs docs/_build/html && npx serve docs/_build/html", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 
@@ -219,6 +233,12 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
   }
   if (dir && (framework.id === "mkdocs" || framework.id === "zensical")) {
     return { ...serve, command: serve.command.replace(/site$/, siteDir(dir)) };
+  }
+  if (dir && framework.id === "sphinx") {
+    const source = sphinxFolder(dir) ?? "docs";
+    // the folders `make html` uses: _build/ next to conf.py, or build/ beside a separate source/ folder
+    const out = /(^|\/)source$/.test(source) ? join(source, "..", "build", "html") : join(source, "_build", "html");
+    return { ...serve, command: `sphinx-build -b html ${source} ${out} && npx serve ${out}` };
   }
   if (framework.id === "vitepress" && dir && !existsSync(join(dir, ".vitepress")) && existsSync(join(dir, "docs", ".vitepress"))) {
     return { ...serve, command: "npx vitepress build docs && npx vitepress preview docs" };

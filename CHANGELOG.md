@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New framework: Sphinx, found from its `conf.py` (also in `docs/`, `doc/` or `source/`), with its build command and its own fixes in the
+  server and caching recipes. The audit warns when the page comes from `sphinx-autobuild`, which sends every file uncompressed.
 - A request chain of one stylesheet and then a font with `font-display: swap` is ranked last: its text is on screen before the font.
   It stood 2nd on Scrapy's docs once the fonts were fixed, and preloading them changed nothing.
 - New check `font-characters`: the site's own fonts of 50 KB or more with far more characters than the page uses ("2,163 characters,

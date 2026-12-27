@@ -219,6 +219,12 @@ describe("devServerOf", () => {
     expect(devServerOf(page("hugo-production"))).toBeUndefined();
   });
 
+  it("knows a real sphinx-autobuild page, and not the same page built", () => {
+    // sphinx-quickstart (Sphinx 9.2.0), served by sphinx-autobuild 2025.08.25 and built
+    expect(devServerOf(page("sphinx-dev"), "uvicorn")).toBe("Sphinx dev server (sphinx-autobuild)");
+    expect(devServerOf(page("sphinx-production"))).toBeUndefined();
+  });
+
   it("knows real mkdocs serve and zensical serve pages by name, and not their builds", () => {
     // mkdocs new (MkDocs 1.6.1) and zensical new (Zensical 0.1.3), served and built
     expect(devServerOf(page("mkdocs-dev"))).toBe("MkDocs dev server (mkdocs serve)");

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New example: [Scrapy's docs](examples/scrapy-docs.md) (Sphinx, Read the Docs theme), 82 to 98 and a long page 75 to 98, with only CSS
+  and font files of the site's own. Fonts recipe: how to do that for the theme without editing it.
 - New framework: Sphinx, found from its `conf.py` (also in `docs/`, `doc/` or `source/`), with its build command and its own fixes in the
   server and caching recipes. The audit warns when the page comes from `sphinx-autobuild`, which sends every file uncompressed.
 - A request chain of one stylesheet and then a font with `font-display: swap` is ranked last: its text is on screen before the font.

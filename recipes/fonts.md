@@ -266,6 +266,19 @@ shift it explains was made by a web font arriving (see step 5).
     3.2 s and the score from 97 to 92: four font files (155 KB) then share one connection with the logo. The
     same on Typer's docs, built with Zensical (3 runs, twice): first paint 1.9 s to 1.4-1.7 s, LCP 2.9 s to 3.4 s. Measure
     it, and keep it only when LCP doesn't rise or when the site must not call Google.
+- **Sphinx:** the Read the Docs theme (`sphinx_rtd_theme` 3.1.1) brings Lato and Roboto Slab whole, 66 to 196 KB a file, with
+  `font-display: block`. No theme file has to change:
+  1. Write the cut fonts (step 10) under the same names in `docs/_static/css/fonts/`. Sphinx copies `html_static_path` after
+     the theme's files, so yours replace them.
+  2. Repeat the rules with `swap` in a stylesheet listed in `html_css_files` (`docs/_static/custom.css`), one for each file:
+     `lato-normal` (400), `lato-bold` (700), their `-italic` files, `Roboto-Slab-Regular` (400) and `Roboto-Slab-Bold` (700):
+     ```css
+     @font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url(css/fonts/lato-normal.woff2) format("woff2"); }
+     ```
+  On [Scrapy's docs](../examples/scrapy-docs.md) step 2 alone took the home page from 82 to 98 and LCP from 4.7 s to 1.8 s;
+  the cut fonts took the page from 601 KB to 260 KB. Theme icons (`fontawesome-webfont.woff2`, 75 KB) can be cut the same way (step 6), but keep
+  U+F0C1: Sphinx writes the link sign next to each heading straight into the HTML, not as a class. Furo and Alabaster use the
+  reader's own fonts and need none of this.
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

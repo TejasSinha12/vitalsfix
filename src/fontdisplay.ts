@@ -58,3 +58,21 @@ export function hidingFontsFinding(fonts: HidingFont[], lcp: LcpBreakdown | unde
     items,
   };
 }
+
+/** The note on a chain that ends in a font the text doesn't wait for (see rankFontChain). */
+export const SWAP_FONT_NOTE = "a stylesheet, then a font its text is shown without (font-display: swap): fix last";
+
+/**
+ * Put a request chain last when it is one stylesheet the page links itself and then a font that doesn't hide its text. The
+ * font is always found through the CSS, so every page with a web font has this chain; with `swap` the text is already on
+ * screen. It stood 2nd on Scrapy's docs with the fonts fixed, where preloading the fonts did not make LCP sooner.
+ */
+export function rankFontChain(findings: Finding[], css: string, hiding: HidingFont[]): void {
+  const chain = findings.find((f) => f.check === "network-dependency-tree-insight");
+  if (!chain || Object.keys(chain.savings).length || chain.items.length !== 2 || chain.items.some((i) => i.note)) return;
+  const [sheet, font] = chain.items.map((i) => i.url ?? "");
+  if (!/\.css$/i.test(fileName(sheet)) || !/\.(woff2?|ttf|otf)$/i.test(fileName(font)) || iconSetOf(font)) return;
+  if (hiding.some((h) => h.request.url === font) || !css.includes(fileName(font))) return;
+  chain.impact = 10;
+  chain.detail = SWAP_FONT_NOTE;
+}

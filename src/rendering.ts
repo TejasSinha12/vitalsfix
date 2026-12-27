@@ -4,7 +4,7 @@ import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenloa
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { missingFiles } from "./missing.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
-import { hidingFonts, hidingFontsFinding } from "./fontdisplay.js";
+import { hidingFonts, hidingFontsFinding, rankFontChain } from "./fontdisplay.js";
 import { fontCharactersFinding } from "./fontchars.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
@@ -182,6 +182,8 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   markImports(report.findings.find((f) => f.check === "network-dependency-tree-insight")?.items ?? [], imports);
   const fonts = await downloadOwnFonts(requests, url);
   const hiding = hidingFonts(css, requests);
+  rankFontChain(report.findings, css, hiding);
+  report.findings.sort((a, b) => b.impact - a.impact);
   const background = lcpBackground(report.lcp, css, requests);
   rankBackgroundStart(report.findings, background);
   const found = [

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A request chain of one stylesheet and then a font with `font-display: swap` is ranked last: its text is on screen before the font.
+  It stood 2nd on Scrapy's docs once the fonts were fixed, and preloading them changed nothing.
 - New check `font-characters`: the site's own fonts of 50 KB or more with far more characters than the page uses ("2,163 characters,
   this page uses 66"), read from the font files. Fonts recipe step 10: cut them to the characters the site needs. On Scrapy's docs
   that took 341 KB off the home page and 655 KB off a long one.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hidingFonts, hidingFontsFinding } from "../src/fontdisplay.js";
+import { hidingFonts, hidingFontsFinding, rankFontChain, SWAP_FONT_NOTE } from "../src/fontdisplay.js";
 
 const at = (path: string, transferSize = 183_000) => ({ url: `http://127.0.0.1:3000/_static/css/fonts/${path}`, resourceType: "Font", transferSize });
 // the Read the Docs theme's own rules, shortened
@@ -35,5 +35,31 @@ describe("hidingFontsFinding", () => {
   it("says nothing about no fonts or a tiny one", () => {
     expect(hidingFontsFinding([], undefined, "mobile")).toBeUndefined();
     expect(hidingFontsFinding(hidingFonts(face("Digits", "digits"), [at("digits.woff2", 3_000)]), undefined, "mobile")).toBeUndefined();
+  });
+});
+
+describe("rankFontChain", () => {
+  const sheet = "http://127.0.0.1:3000/_static/custom.css?v=713d0908";
+  const font = at("lato-normal.woff2");
+  const chain = (urls: string[], note?: string) => ({
+    check: "network-dependency-tree-insight", recipe: "request-chains", problem: "Files wait", savings: {}, impact: 400, items: urls.map((url) => ({ url, note })),
+  });
+  const impact = (css: string, finding = chain([sheet, font.url])) => {
+    rankFontChain([finding], css, hidingFonts(css, [font]));
+    return finding.impact;
+  };
+
+  it("puts a stylesheet and a font with swap last", () => {
+    const finding = chain([sheet, font.url]);
+    expect(impact(face("Lato", "lato-normal", ";font-display:swap"), finding)).toBe(10);
+    expect(finding).toMatchObject({ detail: SWAP_FONT_NOTE });
+  });
+
+  it("keeps the place of a font that hides its text, a longer chain, and one through @import", () => {
+    const swap = face("Lato", "lato-normal", ";font-display:swap");
+    expect(impact(face("Lato", "lato-normal", ";font-display:block"))).toBe(400);
+    expect(impact(swap, chain([sheet, "http://127.0.0.1:3000/_static/more.css", font.url]))).toBe(400);
+    expect(impact(swap, chain([sheet, font.url], "found through @import in main.css"))).toBe(400);
+    expect(impact(swap, chain(["http://127.0.0.1:3000/app.js", font.url]))).toBe(400);
   });
 });

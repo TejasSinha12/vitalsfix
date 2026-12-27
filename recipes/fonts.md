@@ -11,7 +11,8 @@ fonts on your site that carry hinting only Windows uses, see step 9), and `cls-c
 shift it explains was made by a web font arriving (see step 5).
 
 ## Fix
-1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away. Then check
+1. Add **`font-display: swap`** to every `@font-face`, so text shows in a fallback font straight away. The audit lists the
+   fonts with `block`, `auto` or nothing, which hide their text for up to 3 seconds. Leave icon fonts on `block`. Then check
    CLS: when the font arrives the text is drawn again, and if the fallback has different sizes the page jumps. On
    [beautiful-jekyll](../examples/beautiful-jekyll.md) adding `&display=swap` to the Google Fonts links took a post's
    CLS from 0.004 to 0.117 (over the 0.1 limit) for 0.3 s of LCP; it wasn't kept. Keep swap only with step 5, or

@@ -83,6 +83,9 @@ speed-up you didn't measure.
   normal` on the icon classes, e.g. `[class^="bi-"], [class*=" bi-"]`), then check in the browser console that no
   italic face is in `[...document.fonts].filter(f => f.status === "loaded")` and the icons still draw. On Start
   Bootstrap's Creative this took the page from 93 to 96.
+- **Fonts that hide the text** (`font-display-insight`): set `font-display: swap` in each `@font-face` the finding lists (not
+  for icon fonts), then compare CLS too. For a theme's CSS you can't edit, repeat the `@font-face` rules with `swap` in the
+  site's own stylesheet, loaded after it. On Scrapy's docs this alone took the page from 82 to 98.
 - **Fonts with hinting** (`font-hinting`): remove the hinting from the site's own fonts with the fonts recipe's
   step 9 command (it keeps every character and feature), then check the text still looks right. A WOFF or TTF
   font is written as WOFF2 in the same step (step 9 says how), and the `@font-face` pointed at the new file. On Hugo's Stack

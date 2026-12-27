@@ -4,6 +4,7 @@ import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenloa
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { missingFiles } from "./missing.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
+import { hidingFonts, hidingFontsFinding } from "./fontdisplay.js";
 import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground, rankBackgroundStart } from "./background.js";
@@ -153,7 +154,8 @@ export function devServerOf(html: string, server?: string): string | undefined {
 /**
  * Fetch the page's HTML once and record what it shows: whether the LCP element is in it (see lcpInHtml), whether a
  * dev server sent it, whether a font name in its CSS misses its @font-face (see fontNameProblems), whether icon tags
- * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting) or
+ * pull in an italic font (see iconItalicProblem), whether the site's own fonts carry hinting (see woff2Hinting), hide
+ * their text while they load (see hidingFonts) or
  * are another format named .woff2 (see mislabelledFonts), whether the picture behind the largest element is a CSS
  * background too heavy for the screen (see backgroundFinding), whether text that jumps when web fonts arrive has sized
  * fallbacks (see fallbackNote), which animations run on a scroll timeline (see markScrollDriven), and which of its
@@ -174,6 +176,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   const { css, imports } = await pageStyles(html, url);
   markImports(report.findings.find((f) => f.check === "network-dependency-tree-insight")?.items ?? [], imports);
   const fonts = await downloadOwnFonts(requests, url);
+  const hiding = hidingFonts(css, requests);
   const background = lcpBackground(report.lcp, css, requests);
   rankBackgroundStart(report.findings, background);
   const found = [
@@ -181,6 +184,8 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     prefetchFinding(prefetchLinks(html, url), requests),
     iconItalicFinding(iconItalicProblem(html, css), requests),
     checkFontHinting(fonts),
+    // Lighthouse has the same check, but on a quick server it sees no wait and stays silent
+    report.findings.some((f) => f.check === "font-display-insight") ? undefined : hidingFontsFinding(hiding, report.lcp, report.device),
     backgroundFinding(background, background && (await downloadImageInfo(background.request.url)), report.lcp?.box, report.device),
     hiddenUntilLoadFinding(hiddenUntilLoad(html, css, await ownScripts(html, url), report.lcp)),
   ];

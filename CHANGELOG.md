@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit finds fonts whose text stays invisible until they arrive (`font-display: block`, `auto` or none), from the page's
+  `@font-face` rules. Lighthouse sees no wait on a quick local server and stays silent: on Scrapy's docs `swap` alone took the score
+  from 82 to 98 and LCP from 4.7 s to 1.8 s, and nothing in the audit had said so. Icon fonts are left out.
 - The audit warns when the page's own stylesheets, scripts, fonts or pictures are missing (404 or another error), and `compare`
   does too. Python's Packaging guide, opened with a `/` too many, lost all its CSS and got a perfect 100 without a word.
 - New frameworks: MkDocs (with Material for MkDocs) and Zensical, found from `mkdocs.yml` or `zensical.toml`,

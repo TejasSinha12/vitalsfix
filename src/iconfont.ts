@@ -78,6 +78,16 @@ export function iconScriptOf(url: string): string | undefined {
   return ICON_SCRIPTS.find(([pattern]) => pattern.test(path))?.[1];
 }
 
+/**
+ * Font Awesome's core and its icons bundled into one file named like the core, as Sphinx's pydata theme has it
+ * (`scripts/fontawesome.js`, 1.5 MB). The core alone is about 20 KB to download, so only a big one holds a whole set.
+ */
+const BUNDLED_ICONS = /\/fontawesome(?:\.min)?\.js$/i;
+const BUNDLED_MIN_BYTES = 100 * 1024;
+
+/** The note on an icon script on a page that downloads the same set as fonts, where the icons show without it. */
+export const ICONS_TWICE_NOTE = "and the same icons come as fonts too: leave this script out";
+
 /** The note on an icon script that blocks the page. */
 export const ICON_SCRIPT_NOTE = "every icon of the set, as a script: draw the few this page shows as SVG instead";
 
@@ -100,12 +110,14 @@ export function iconScriptFinding(requests: PageRequest[]): Finding | undefined 
   for (const request of requests) {
     if (seen.has(request.url)) continue;
     if (request.resourceType && request.resourceType !== "Script") continue;
-    const set = iconScriptOf(request.url);
+    const bytes = request.transferSize ?? 0;
+    const bundled = bytes >= BUNDLED_MIN_BYTES && BUNDLED_ICONS.test(request.url.split(/[?#]/)[0]) ? "Font Awesome" : undefined;
+    const set = iconScriptOf(request.url) ?? bundled;
     if (!set) continue;
     seen.add(request.url);
-    const bytes = request.transferSize ?? 0;
     total += bytes;
-    items.push({ note: set, url: request.url, bytes });
+    const twice = requests.some((r) => r.resourceType !== "Script" && iconSetOf(r.url) === set);
+    items.push({ note: twice ? `${set}, ${ICONS_TWICE_NOTE}` : set, url: request.url, bytes });
   }
   if (!items.length || total < ICON_FONT_MIN_BYTES) return undefined;
   items.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));

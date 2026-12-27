@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit sees Font Awesome bundled into one script (Sphinx's pydata theme), and says when the same icons are downloaded as fonts as
+  well, so the script can go.
 - A blocking script with every icon of its set (Font Awesome's `all.js`) is no longer said to need a copy on the site, which would block the
   page just as well: the audit says to draw the few icons as SVG.
 - Unused code in another company's script (Google's tag, Hotjar, a chat widget) no longer comes with the advice to cut it, which nobody

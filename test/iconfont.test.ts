@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toReport } from "../src/findings.js";
-import { ICON_SCRIPT_NOTE, iconFontFinding, iconScriptFinding, iconScriptOf, iconSetOf } from "../src/iconfont.js";
+import { ICONS_TWICE_NOTE, ICON_SCRIPT_NOTE, iconFontFinding, iconScriptFinding, iconScriptOf, iconSetOf } from "../src/iconfont.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 // the requests measured on beautiful-jekyll's home page with Font Awesome 6.5.2 copied to the site (npx serve)
@@ -46,6 +46,15 @@ describe("iconFontFinding", () => {
   it("counts a font requested twice once, and skips requests that aren't fonts", () => {
     expect(iconFontFinding([fontAwesome[1], fontAwesome[1]])!.items).toHaveLength(1);
     expect(iconFontFinding([{ ...fontAwesome[1], resourceType: "Other" }])).toBeUndefined();
+  });
+
+  // measured on NumPy's docs (pydata theme 0.17.1), which send Font Awesome once as a script and once as fonts
+  it("sees the icons bundled with Font Awesome's core, and that the page has them as fonts as well", () => {
+    const script = { url: "https://numpy.org/doc/stable/_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf", resourceType: "Script", transferSize: 508_000 };
+    const font = { url: "https://numpy.org/doc/stable/_static/vendor/fontawesome/webfonts/fa-solid-900.woff2", resourceType: "Font", transferSize: 156_700 };
+    expect(iconScriptFinding([script])!.items[0].note).toBe("Font Awesome");
+    expect(iconScriptFinding([script, font])!.items[0].note).toBe(`Font Awesome, ${ICONS_TWICE_NOTE}`);
+    expect(iconScriptFinding([{ ...script, transferSize: 22_000 }, font])).toBeUndefined();
   });
 
   it("says so where the script blocks the page, instead of advising a copy on the own site", () => {

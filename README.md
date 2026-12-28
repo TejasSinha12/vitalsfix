@@ -118,6 +118,9 @@ show, all found on real sites first:
 - **Pictures far down the page that download at once.** Lighthouse 13 dropped its check for them. vitalsfix lists each
   one with its distance from the first screen, CSS backgrounds too, where `loading="lazy"` can't be used. On
   [Start Bootstrap's Grayscale](examples/startbootstrap-grayscale.md) that was 873 KB.
+- **Pictures nobody can see.** Closed tabs, the logo for the other color scheme, the desktop's banner on a phone: Chrome
+  downloads an `<img>` that `display: none` hides, and Lighthouse only adds up the bytes. On the home page of Quarto's docs
+  that was 419 KB. `loading="lazy"` stops it.
 - **A heavy CSS background behind the first screen.** Lighthouse's image check skips CSS backgrounds. vitalsfix reads the
   picture and compares it with the box it fills: on [HTML5 UP's Forty](examples/html5up-forty.md) a 192 KB JPEG with
   2.3 times the pixels a phone can show. A small one alone took the page from 84 to 92.

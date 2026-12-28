@@ -1,8 +1,9 @@
 # Recipe: images
 
-**Fixes:** `image-delivery-insight` (images bigger than they need to be), and two checks of vitalsfix's own for what
-Lighthouse doesn't look at: `lcp-background` (a heavy CSS background behind the first screen) and `offscreen-images`
-(pictures below the first screen that are downloaded before anyone scrolls to them).
+**Fixes:** `image-delivery-insight` (images bigger than they need to be), and three checks of vitalsfix's own for what
+Lighthouse doesn't look at: `lcp-background` (a heavy CSS background behind the first screen) `offscreen-images`
+(pictures below the first screen that are downloaded before anyone scrolls to them) and `hidden-images` (pictures the CSS
+hides that are downloaded all the same).
 **Usually the biggest win.** Images are most of the bytes on most pages.
 
 ## Find them
@@ -20,8 +21,7 @@ renders it) in the code. Fix the biggest ones first.
 4. **Lazy-load images below the fold** with `loading="lazy"`, but **never the main image at the top** (see the
    `lcp-image` recipe).
 5. **Download one version per visitor.** An `<img>` hidden with CSS (a light and a dark logo, a desktop and a mobile
-   hero) is still downloaded. Use `<picture>` with `<source media="(prefers-color-scheme: dark)">` or
-   `<source media="(min-width: 800px)">` so the browser fetches only the one it shows.
+   hero) is still downloaded: see "Pictures nobody can see".
 
 ## Pictures below the first screen
 `offscreen-images` lists each one with its distance from the first screen. Chrome gives the first pictures of a page
@@ -39,6 +39,20 @@ renders it) in the code. Fix the biggest ones first.
 - **Page weight may not go down in the audit.** Chrome fetches a lazy picture before it is on screen: from 1,250 px
   away on 4G, and from 3,000 px in Lighthouse, where it doesn't know the connection yet (measured on a test page with a
   picture every 100 px). A visitor who doesn't scroll saves more than the report shows.
+
+## Pictures nobody can see
+`hidden-images` lists every `<img>` that was downloaded although `display: none` hides it or something around it: closed
+tabs, menus and dialogs, the picture for the other color scheme, the desktop's version on a phone.
+- **Add `loading="lazy"`.** Chrome doesn't download a hidden lazy picture until it shows (checked with `display: none` on
+  the picture, on its parent, and in a closed `<details>`). It works for tabs and for a light/dark button alike.
+- **`visibility: hidden` and `opacity: 0` are not enough** for that: the picture still has a place on the page and is
+  downloaded when that place comes near.
+- **For the biggest picture on the first screen** don't use `loading="lazy"`. Let the browser choose the file instead:
+  `<picture>` with `<source media="(min-width: 800px)" srcset="...">`, or `media="(prefers-color-scheme: dark)"` when
+  the site has no light/dark button of its own (a button can't change what `<picture>` picks).
+- Open the tab or menu, and switch the color scheme, after the change: the picture must appear.
+
+On the home page of Quarto's docs the closed tabs of one example held three screenshots, 419 KB of its 2.1 MB.
 
 ## Avatars and photos from another server
 Some servers send a picture in the size its address asks for, so there is no file to convert. Ask for twice the width it has

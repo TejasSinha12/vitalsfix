@@ -17,6 +17,8 @@ export interface Picture {
   top: number;
   /** The page already loads it late: loading="lazy", or a lazy-loading script. */
   late: boolean;
+  /** The CSS hides it, so it has no place on the page (`top` is 0). Only an <img> that was downloaded anyway. */
+  hidden?: true;
   element: string;
 }
 
@@ -36,7 +38,7 @@ export function needsPictureCheck(requests: PageRequest[], lcpUrl?: string): boo
 export function offscreenFinding(pictures: Picture[], requests: PageRequest[], device: "mobile" | "desktop"): Finding | undefined {
   const fold = screenOf({ desktop: device === "desktop" }).height;
   const uses = new Map<string, Picture[]>();
-  for (const p of pictures) uses.set(p.url, [...(uses.get(p.url) ?? []), p]);
+  for (const p of pictures) if (!p.hidden) uses.set(p.url, [...(uses.get(p.url) ?? []), p]);
   const items: FindingItem[] = [];
   let total = 0;
   let impact = 0;
@@ -100,6 +102,11 @@ function readPictures(): Picture[] {
   // lazy-loading scripts (lazysizes, vanilla-lazyload, lozad) keep the address in data-src until it is time
   const byScript = (e: Element) => e.hasAttribute("data-src") || e.hasAttribute("data-srcset") || e.hasAttribute("data-bg");
   for (const e of Array.from(document.body.querySelectorAll("*"))) {
+    // display: none on it or around it, or in a closed <details>. A lazy one was not downloaded and has no currentSrc
+    if (e instanceof HTMLImageElement && !e.checkVisibility()) {
+      if (e.currentSrc) out.push({ url: fileOf(e.currentSrc), kind: "img", top: 0, late: e.loading === "lazy" || byScript(e), hidden: true, element: name(e) });
+      continue;
+    }
     const box = e.getBoundingClientRect();
     // hidden, or a slide waiting beside the screen: where it will show can't be told from its box
     if (!box.width || !box.height || box.left >= innerWidth || box.right <= 0) continue;

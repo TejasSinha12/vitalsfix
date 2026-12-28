@@ -10,6 +10,7 @@ import { checkFontHinting, downloadOwnFonts } from "./hinting.js";
 import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground, rankBackgroundStart } from "./background.js";
 import { findPictures, lazyAhead, needsPictureCheck, offscreenFinding } from "./offscreen.js";
+import { hiddenPictureFinding } from "./hiddenpictures.js";
 import { findVideos, needsVideoCheck, offscreenVideoFinding } from "./offscreenvideo.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { addShiftCauses, findShiftCauses, needsTrace } from "./shifts.js";
@@ -173,7 +174,7 @@ export function devServerOf(html: string, server?: string): string | undefined {
  * The page is loaded once more in Chrome when it jumps for a reason Lighthouse can't see, to find what scripts
  * changed right before it moved (see needsTrace), and when the HTML preloads files, to see which preloads it used
  * (see unusedPreloads). A page with heavy pictures is also loaded once more to see which of them are below the first
- * screen (see offscreenFinding), and so is one with videos (see offscreenVideoFinding).
+ * screen (see offscreenFinding) or hidden (see hiddenPictureFinding), and so is one with videos (see offscreenVideoFinding).
  */
 export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: { desktop?: boolean } = {}): Promise<void> {
   const page = await fetchPage(url);
@@ -227,7 +228,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   if (!dev && needsPictureCheck(requests, background?.request.url)) {
     try {
       const pictures = await findPictures(url, options);
-      found.push(offscreenFinding(pictures, requests, report.device));
+      found.push(offscreenFinding(pictures, requests, report.device), hiddenPictureFinding(pictures, requests, report.device));
       const ahead = lazyAhead(pictures, requests, report.device);
       if (ahead) report.lazyAhead = ahead;
     } catch {

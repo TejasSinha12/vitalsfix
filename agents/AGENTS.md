@@ -34,6 +34,7 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    If the LCP element is a CSS background (`lcp-background` gives its size and its box), write a WebP and a cropped one
    for phones (images recipe) before trying a preload. Pictures below the first screen (`offscreen-images`) get
    `loading="lazy"` with `width` and `height`; page weight may not drop in the audit, which is no reason to undo it.
+   Hidden ones (`hidden-images`: closed tabs, the other color scheme's logo) get `loading="lazy"` too.
    Caching never changes the score: set it once on the host.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat. If it says the

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: pictures that are downloaded although the CSS hides them (`hidden-images`), such as those in closed tabs or for the
+  other color scheme. The home page of Quarto's docs had 419 KB of them. `loading="lazy"` stops it.
 - Fixed: pictures and videos whose address ends in `#...` (`logo.svg#only-light`, `clip.mp4#t=0.1`) were left out of the checks for
   what downloads below the first screen.
 - New check: videos below the first screen that download while the page loads (`offscreen-videos`), because of `autoplay` or

@@ -83,7 +83,7 @@ describe("findPictures", () => {
       <style>body{margin:0} img{display:block} #hero{height:1000px;background:url(/hero.svg)} #end::before{content:"";display:block;height:50px;background:url(/end.svg)} .gone{display:none}</style>
       <div id="hero"></div><img src="/a.svg#only-light" width="100" height="100"><img src="/b.svg" loading="lazy" width="100" height="100">
       <img class="lazyload" src="/c.svg" data-src="/c.svg" width="100" height="100"><div id="end"></div>
-      <div style="height:2000px"></div><img src="/far.svg" srcset="/far.svg 1x, /far2.svg 2x" loading="lazy" width="100" height="100"><img class="gone" src="/d.svg">`;
+      <div style="height:2000px"></div><img src="/far.svg" srcset="/far.svg 1x, /far2.svg 2x" loading="lazy" width="100" height="100"><img class="gone" src="/d.svg"><div class="gone"><img id="menu" src="/e.svg#only-dark"><img src="/f.svg" loading="lazy"></div>`;
     const server = createServer((req, res) => {
       const image = req.url?.endsWith(".svg");
       res.writeHead(200, { "content-type": image ? "image/svg+xml" : "text/html" }).end(image ? svg : page);
@@ -101,6 +101,9 @@ describe("findPictures", () => {
         // too far down for this load to fetch it, so Chrome hasn't chosen a file yet
         ["far.svg", "img", 3350, true],
         ["far2.svg", "img", 3350, true],
+        // hidden, and downloaded all the same; the lazy f.svg wasn't
+        ["d.svg", "img", 0, false],
+        ["e.svg", "img", 0, false],
       ]);
     } finally {
       await new Promise<void>((done) => server.close(() => done()));

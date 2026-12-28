@@ -122,6 +122,16 @@ describe("recipeFor", () => {
     for (const id of FRAMEWORK_IDS) expect(recipeFor(read("layout-shift"), frameworkById(id)!, "layout-shift"), id).toContain("Markdown / CMS content");
   });
 
+  it("keeps every framework's own steps from projects made with something else", () => {
+    const rails = { id: "rails", name: "Rails", labels: ["Rails"] };
+    for (const id of FRAMEWORK_IDS) {
+      const { name } = frameworkById(id)!;
+      const text = recipeFor(`## By framework\n- **${name}:** its own step\n- **Any other site:** a step for all\n`, rails, "x");
+      expect(text, name).toContain("a step for all");
+      expect(text, name).not.toContain("its own step");
+    }
+  });
+
   it("returns the whole recipe when nothing matches", () => {
     const original = read("fonts");
     expect(recipeFor(original, { id: "rails", name: "Rails", labels: ["Rails"] }, "fonts")).toBe(original);

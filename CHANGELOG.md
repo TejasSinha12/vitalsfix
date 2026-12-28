@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A framework's own recipe steps can no longer be shown to projects made with something else because one list of names wasn't updated.
 - Fixed: `audit` and `look` followed the computer's dark mode, so a page with a dark version gave other numbers on a Mac in dark
   mode than in CI, and a before and an after could be about two different versions. Pages are now always measured in light mode.
 - New framework: Quarto, found from its `_quarto.yml` (also in `docs/` or `website/`) or from the files of a live page, with its

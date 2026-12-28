@@ -1,4 +1,4 @@
-import { FRAMEWORKS, type Framework } from "./framework.js";
+import { FRAMEWORK_IDS, frameworkById, type Framework } from "./framework.js";
 import { distance } from "./typo.js";
 
 const SECTION = /^## By framework\s*$/m;
@@ -21,7 +21,7 @@ function labelsOf(bullet: string): string[] {
 
 /** Every framework and UI library name a bullet can be for, lower case. */
 const KNOWN_LABELS = new Set(
-  [...FRAMEWORKS.flatMap((f) => [f.name, ...f.labels]), "React", "Vue", "Svelte", "Hugo", "Jekyll", "MkDocs", "Zensical", "Sphinx", "mdBook", "WordPress", "plain HTML"].map((n) => n.toLowerCase()),
+  [...FRAMEWORK_IDS.map((id) => frameworkById(id)!).flatMap((f) => [f.name, ...f.labels]), "React", "Vue", "Svelte"].map((n) => n.toLowerCase()),
 );
 
 /**

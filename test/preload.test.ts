@@ -87,8 +87,8 @@ describe("unusedPreloadFinding", () => {
     );
     expect(finding).toMatchObject({ check: "unused-preload", recipe: "page-weight", detail: "2 files, 123 KB" });
     expect(finding!.items).toEqual([
-      { url: at("/italic.ttf"), note: `${at("/italic.ttf")}: no text on this page uses this font`, bytes: 123_904 },
-      { url: at("/print.css"), note: `${at("/print.css")}: not used within 3 seconds of the page loading`, bytes: 2048 },
+      { url: at("/italic.ttf"), note: "no text on this page uses this font", bytes: 123_904 },
+      { url: at("/print.css"), note: "not used within 3 seconds of the page loading", bytes: 2048 },
     ]);
   });
 

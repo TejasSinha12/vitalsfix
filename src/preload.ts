@@ -160,7 +160,7 @@ export function unusedPreloadFinding(unused: UnusedPreload[], requests: PageRequ
   const items: FindingItem[] = unused.map((p) => {
     const bytes = Math.max(0, ...requests.filter((r) => r.url === p.url).map((r) => r.transferSize ?? 0));
     total += bytes;
-    return { url: p.url, note: `${p.url}: ${REASONS[p.reason]}`, ...(bytes ? { bytes } : {}) };
+    return { url: p.url, note: REASONS[p.reason], ...(bytes ? { bytes } : {}) };
   });
   items.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
   const kb = Math.round(total / 1024);

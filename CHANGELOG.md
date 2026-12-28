@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: the report wrote the address of an unused preload twice in one line.
 - The audit sees Font Awesome bundled into one script (Sphinx's pydata theme), and says when the same icons are downloaded as fonts as
   well, so the script can go.
 - A blocking script with every icon of its set (Font Awesome's `all.js`) is no longer said to need a copy on the site, which would block the

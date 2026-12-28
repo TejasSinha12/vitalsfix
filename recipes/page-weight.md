@@ -1,6 +1,7 @@
 # Recipe: page-weight
 
-**Fixes:** `total-byte-weight` (the page downloads too much in total), `early-prefetch` (files for later pages
+**Fixes:** `total-byte-weight` (the page downloads too much in total), `offscreen-videos` (vitalsfix's own check: a video
+further down the page downloads before anyone scrolls to it, see Videos below), `early-prefetch` (files for later pages
 are prefetched while this page is still loading) and `unused-preload` when it lists stylesheets, scripts or images
 (preloaded files the page doesn't use).
 Lighthouse adds up every file the page downloads. Over about 2.6 MB the check starts failing; the typical page is
@@ -48,8 +49,8 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 - **A video that starts when the visitor presses play** costs almost nothing before that: with no `preload` attribute or
   with `preload="metadata"`, Chrome read 5 KB of a 9 MB file. Add a `poster` image so the space isn't empty.
 - **A muted video that plays by itself** (`autoplay muted loop`) is downloaded at once, also when it is far below the first
-  screen. In a test page with a 9 MB one at the bottom, 3 MB arrived while the page loaded, and `preload="none"` changed nothing,
-  because `autoplay` wins. Started only when it comes into view, that was 36 KB (the poster):
+  screen. In a test page with a 9 MB one at the bottom, 3 MB arrived while the page loaded, and `preload="none"` or `loading="lazy"` on the tag
+  didn't stop that. Started only when it comes into view, that was 36 KB (the poster):
   ```html
   <video data-src="/tour.mp4" poster="/tour.jpg" width="960" height="408" muted loop playsinline preload="none"></video>
   <script type="module">

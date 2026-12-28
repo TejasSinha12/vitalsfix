@@ -61,6 +61,8 @@ export const CHECKS: Record<string, Check> = {
   "lcp-background": { recipe: "images", problem: "The picture behind the first screen is a CSS background, and heavier than it needs to be" },
   // vitalsfix's own check, from a second load of the page in Chrome (offscreen.ts): Lighthouse 13 dropped its own
   "offscreen-images": { recipe: "images", problem: "Pictures below the first screen are downloaded before anyone scrolls to them" },
+  // vitalsfix's own check, from a second load of the page in Chrome (offscreenvideo.ts): Lighthouse only counts the bytes
+  "offscreen-videos": { recipe: "page-weight", problem: "Videos below the first screen are downloaded before anyone scrolls to them" },
   // vitalsfix's own check, from the font files and the page's text (fontchars.ts): Lighthouse only checks compression
   "font-characters": { recipe: "fonts", problem: "Fonts are sent with every language's characters, for a page that uses a few" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },

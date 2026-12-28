@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: videos below the first screen that download while the page loads (`offscreen-videos`), because of `autoplay` or
+  `preload="auto"`.
 - New framework: VuePress, 1.x and 2.x. One setting took 377 KB off a page of a 1.x site: it prefetches every page.
 - New framework: Hexo. Its projects were taken for Jekyll ones, because both have a `_config.yml` with a theme. Steps for
   its default theme, measured: 92 → 98-100.

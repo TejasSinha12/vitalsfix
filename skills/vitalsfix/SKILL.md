@@ -125,6 +125,8 @@ speed-up you didn't measure.
   `height`; without a size, pictures further down are downloaded too. A CSS background has to become an `<img>` that
   fills its section (images recipe has the CSS): look at the section in the browser after. Page weight may stay the
   same in the audit, because Lighthouse fetches lazy pictures up to 3,000 px away: that is no reason to undo it.
+- **Videos below the first screen** (`offscreen-videos`): `preload="none"` is not enough on a video with `autoplay`; use the
+  script in the page-weight recipe, which starts it when it comes into view. Scroll to it in the browser after: it must play.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load
   them with `rel="preload" as="style"` and an `onload` that turns them into a stylesheet, plus a `<noscript>` copy,
   then open the lightbox once to check it is still styled. It only shows in the numbers once the other blocking files

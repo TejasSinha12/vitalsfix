@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
 import { comparisonMarkdown } from "../src/markdown.js";
-import { fileName, formatBytes, isNoise, itemLines, itemText, printComparison, printFoldersSummary, printReport, problemName, sharesMayMislead, shownLines } from "../src/report.js";
+import { fileName, formatBytes, isNoise, itemLines, itemText, printComparison, printFoldersSummary, printReport, problemName, sharesMayMislead, shortUrl, shownLines } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -229,5 +229,20 @@ describe("the name of a file", () => {
     expect(fileName("https://a.dev/.netlify/images?url=%2Fhero.png&w=200")).toBe("hero.png");
     expect(fileName("https://a.dev/_next/image")).toBe("image");
     expect(fileName("https://a.dev/img/hero.png?url=x.png")).toBe("hero.png");
+  });
+});
+
+describe("shortUrl", () => {
+  it("cuts what nobody reads, and nothing else", () => {
+    expect(shortUrl("https://kubernetes.io/scss/main.min.87c973b8ec0f8846d06afc9d62bf804aaf9dcf2c55fb56f683f086531011a55b.css")).toBe("https://kubernetes.io/scss/main.min.87c973b8….css");
+    expect(shortUrl("https://f.googleapis.com/Write/channel?gsessionid=qzx4McVA9nLZaw5JixpMriXNRp-dkBVGDAYGY__PzhYCHasN4gxNVQ&VER=8&database=projects")).toBe("https://f.googleapis.com/Write/channel?gsessionid=qzx4McVA9nLZaw5JixpMriXNRp-d…");
+    for (const url of ["https://a.dev/_astro/Scripts.D9qkKYrx.js?v=48df1187", "https://a.dev/highlight-abc7f01d.js", "https://www.googletagmanager.com/gtag/js?id=G-GJE5T10EDG&cx=c&_slc=1", "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap"])
+      expect(shortUrl(url)).toBe(url);
+  });
+  it("is what a finding shows", () => {
+    const hash = "0123456789abcdef".repeat(4);
+    expect(itemText({ url: `https://a.dev/a.${hash}.js` })).toBe("https://a.dev/a.01234567….js");
+    expect(itemText({ url: `https://a.dev/a.${hash}.js`, note: "x" })).toBe("https://a.dev/a.01234567….js (x)");
+    expect(itemText({ element: "img", url: `https://a.dev/a.${hash}.png` })).toBe("img (a.01234567….png)");
   });
 });

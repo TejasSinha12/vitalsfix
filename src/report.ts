@@ -259,14 +259,26 @@ export function fileName(url: string) {
   }
 }
 
+/**
+ * A file's address, short enough to read: Hugo and others put a fingerprint of up to 128 characters in the name, and a
+ * chat or database service a session of 200 in the query. The JSON report has the whole address.
+ */
+export function shortUrl(url: string): string {
+  const short = url.replace(/(?<![\da-f])[\da-f]{24,}(?![\da-f])/gi, (hash) => `${hash.slice(0, 8)}…`);
+  const query = short.indexOf("?");
+  // the query of a Google Fonts address names the fonts, which is the part to read
+  if (query < 0 || short.length - query <= 70 || /^https:\/\/fonts\./.test(url)) return short;
+  return `${short.slice(0, query + 40)}…`;
+}
+
 /** How to point at a finding's item: the element, with its file when several elements look alike. */
 export function itemText(item: FindingItem) {
   if (item.note && item.element) return `${item.element}: ${item.note}${item.noSize ? " (no size on screen)" : ""}`;
   // a file with something to say about it, e.g. a blocking stylesheet from another server
-  if (item.note && item.url) return `${item.url} (${item.note})`;
+  if (item.note && item.url) return `${shortUrl(item.url)} (${item.note})`;
   if (item.note) return item.note;
-  if (item.element && item.url) return `${item.element} (${fileName(item.url)})`;
-  return item.element ?? item.url ?? "";
+  if (item.element && item.url) return `${item.element} (${shortUrl(fileName(item.url))})`;
+  return item.element ?? (item.url ? shortUrl(item.url) : "");
 }
 
 /** A check in plain words, as the audit names it ("Images are bigger than they need to be"), with its id. */

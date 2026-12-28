@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Addresses with a long fingerprint or session in them are shortened in the report (`main.min.dc7c996e….css`). The JSON has them in full.
 - Live pages made with Hugo, Jekyll or Eleventy get the fixes for it as well: their files show nothing, but the HTML names the builder.
 - Fixed: the steps for Sphinx's pydata theme and for an HTML5 UP template were shown to projects made with anything else, too.
 - New framework: mdBook, found from its `book.toml` (also in `docs/`, `book/`, `guide/` or `doc/`) or from the files of a live page,

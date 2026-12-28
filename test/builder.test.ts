@@ -43,6 +43,7 @@ describe("the site builder, from what the HTML says", () => {
     for (const [id, tag] of [
       ["hugo", '<meta name="generator" content="Hugo 0.173.2">'],
       ["hugo", '<meta name=generator content="Hugo 0.173.0">'],
+      ["hexo", '<meta name="generator" content="Hexo 8.1.2">'],
       ["jekyll", '<meta name="generator" content="Jekyll v3.10.0" />'],
       ["eleventy", '<meta name="generator" content="Eleventy (Build Awesome) v4.0.0" />'],
       ["astro", '<meta name="generator" content="Astro v7.4.8">'],
@@ -56,7 +57,7 @@ describe("the site builder, from what the HTML says", () => {
     }
   });
   it("is not known from other tags or builders", () => {
-    for (const html of ['<meta name="generator" content="Hexo 8.1.2">', '<meta name="description" content="Hugo is a generator">', "<p>Jekyll v4</p>", '<meta name="generator">', '<meta name="generator" content="Hugolin 2">'])
+    for (const html of ['<meta name="generator" content="Pelican">', '<meta name="description" content="Hugo is a generator">', "<p>Jekyll v4</p>", '<meta name="generator">', '<meta name="generator" content="Hugolin 2">'])
       expect(builderNamed(html), html).toBeUndefined();
   });
 });

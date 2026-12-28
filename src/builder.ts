@@ -48,6 +48,7 @@ export function builderOf(page: string, urls: string[]): string | undefined {
 const GENERATORS: [id: string, name: RegExp][] = [
   ["hugo", /^hugo\b/i],
   ["jekyll", /^jekyll\b/i],
+  ["hexo", /^hexo\b/i],
   ["eleventy", /^eleventy\b/i],
   ["astro", /^(?:astro|starlight)\b/i],
   ["docusaurus", /^docusaurus\b/i],

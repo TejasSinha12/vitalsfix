@@ -158,6 +158,14 @@ describe("productionServe", () => {
     expect(productionServe(frameworkById("hugo")!)).toEqual({ command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" });
   });
 
+  it("tells Hexo from Jekyll, whose config looks the same", () => {
+    const files = { "_config.yml": "title: x\ntheme: landscape\npublic_dir: public # the default\n", "package.json": pkg({ hexo: "^8.0.0" }), "source/_posts/hi.md": "" };
+    expect(detectFramework(project(files))).toEqual({ id: "hexo", name: "Hexo", labels: ["Hexo", "plain HTML"] });
+    const command = (config: string) => productionServe(frameworkById("hexo")!, project({ ...files, "_config.yml": config }))!.command;
+    expect(command(files["_config.yml"])).toBe("npx hexo generate && npx serve public");
+    expect(command("public_dir: docs\n")).toBe("npx hexo generate && npx serve docs");
+  });
+
   it("builds Jekyll for production and serves its _site folder, not jekyll serve", () => {
     expect(productionServe(frameworkById("jekyll")!)).toEqual({
       command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site",

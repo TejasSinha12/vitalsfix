@@ -24,6 +24,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "react-router", name: "React Router", packages: ["@react-router/dev", "@remix-run/dev", "@remix-run/react"], labels: ["React Router", "Remix", "React"] },
   // Eleventy writes static HTML, so the plain HTML fixes apply too; checked before Vite, which some Eleventy sites use
   { id: "eleventy", name: "Eleventy", packages: ["@11ty/eleventy"], labels: ["Eleventy", "plain HTML"] },
+  // a blog written as static HTML; its _config.yml looks like Jekyll's, so its package is checked before that file
+  { id: "hexo", name: "Hexo", packages: ["hexo"], labels: ["Hexo", "plain HTML"] },
   // a static docs site: every page is prerendered to HTML at build time, then Vue takes over. Not given the Vite
   // labels, whose bullets are written for single-page apps that draw everything with JavaScript
   { id: "vitepress", name: "VitePress", packages: ["vitepress"], labels: ["VitePress", "Vue"] },
@@ -49,9 +51,12 @@ const HUGO: Framework = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML
 /**
  * A Jekyll site: _config.yml (or .toml) with a Gemfile that uses Jekyll or the github-pages gem, Jekyll's own folders
  * (_layouts, _includes, _posts), or a theme set in the config (a GitHub Pages site can be only Markdown and a config).
- * Checked before package.json: Jekyll sites often have one only for a CSS or JavaScript build.
+ * Checked before package.json: Jekyll sites often have one only for a CSS or JavaScript build. A Hexo site also has a
+ * _config.yml that sets a theme, and is known by its package.
  */
 function isJekyll(dir: string): boolean {
+  const pkg = readJson(join(dir, "package.json"));
+  if (pkg && "hexo" in { ...(pkg.dependencies as object), ...(pkg.devDependencies as object) }) return false;
   const config = ["_config.yml", "_config.yaml", "_config.toml"].map((n) => join(dir, n)).find((f) => existsSync(f));
   if (!config) return false;
   if (/["'](jekyll|github-pages)["']/.test(readText(join(dir, "Gemfile")))) return true;
@@ -204,6 +209,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   // `jekyll serve` is WEBrick: no compression and no-store on every file (checked on Jekyll 4.4). JEKYLL_ENV=production
   // is what GitHub Pages and most themes build with (it turns on analytics and minified includes in many themes)
   jekyll: { command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site", url: "http://localhost:3000" },
+  // `hexo server` compresses nothing unless asked to
+  hexo: { command: "npx hexo generate && npx serve public", url: "http://localhost:3000" },
   // `mkdocs serve` and `zensical serve` compress nothing and add a live-reload script (checked on 1.6.1 and 0.1.3)
   mkdocs: { command: "mkdocs build && npx serve site", url: "http://localhost:3000" },
   zensical: { command: "zensical build && npx serve site", url: "http://localhost:3000" },
@@ -243,6 +250,10 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
   }
   if (dir && (framework.id === "mkdocs" || framework.id === "zensical")) {
     return { ...serve, command: serve.command.replace(/site$/, siteDir(dir)) };
+  }
+  if (dir && framework.id === "hexo") {
+    const out = /^public_dir\s*:\s*["']?([^"'#\s]+)/m.exec(readText(join(dir, "_config.yml")))?.[1];
+    return out ? { ...serve, command: serve.command.replace(/public$/, out) } : serve;
   }
   if (dir && framework.id === "sphinx") {
     const source = sphinxFolder(dir) ?? "docs";

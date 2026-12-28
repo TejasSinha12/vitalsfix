@@ -71,6 +71,30 @@ stylesheet followed by a font with `font-display: swap`: the text is on screen b
   data loader (`*.data.ts`) instead.
 - **Docusaurus:** on the classic starter the only chain is the HTML, then its CSS file. An `@import` in
   `src/css/custom.css` or a Google Fonts link in `stylesheets` adds one or two more steps: self-host instead.
+- **Sphinx:** themes built on `basic` and `classic` chain their stylesheets (Flask's docs: `flask.css` imports `pocoo.css`,
+  which imports `basic.css`; Python's docs: `classic.css` imports `basic.css`). Put them into one file after the build, in
+  `conf.py`:
+  ```python
+  import re
+  from pathlib import Path
+
+  def join_imports(app, error):
+      if error or app.builder.format != "html":
+          return
+      static = Path(app.outdir) / "_static"
+      rule = re.compile(r'@import\s+(?:url\()?["\']?([\w.-]+\.css)["\']?\)?\s*;')
+
+      def joined(css):
+          return rule.sub(lambda m: joined(static / m[1]) if (static / m[1]).exists() else m[0], css.read_text("utf-8"))
+
+      for css, text in [(css, joined(css)) for css in static.glob("*.css")]:
+          css.write_text(text, "utf-8")
+
+  def setup(app):
+      app.connect("build-finished", join_imports)
+  ```
+  On a copy of Flask's docs that took first paint from 1.36 s to 1.05 s (3 runs, twice). The score was already 99 and LCP
+  moved 0.1 s at most, so do it after the bigger problems. If `conf.py` already has a `setup`, add the `connect` line there.
 - **MkDocs / Zensical:** with `repo_url` set, Material asks GitHub's API for the repository's stars and version on every
   visit. The audit says "only Material for MkDocs asking for the repository's stars" and ranks it last: on
   [HTTPX's docs](../examples/httpx-docs.md) nothing moved without it. To drop the request (a privacy rule, GitHub's limit of 60 an hour), copy

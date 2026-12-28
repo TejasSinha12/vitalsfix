@@ -132,7 +132,7 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   On [HTTPX's docs](../examples/httpx-docs.md) the first paint went from 1.05 s to 0.8 s. The cost: each page's HTML grew from 7 to 30 KB (gzip), sent
   again with every page instead of cached once. Good for a site where most visitors read one page. Not tried together with
   `navigation.instant`, which swaps pages without a reload: click through the site after.
-- **Sphinx with the pydata theme** (NumPy, pandas, scikit-learn and many scientific projects; checked on 0.17.1, 0.20.0 and 0.24.0): every page loads
+- **Sphinx:** with the pydata theme (NumPy, pandas, scikit-learn and many scientific projects; checked on 0.17.1, 0.20.0 and 0.24.0): every page loads
   the search index of the whole site, and a 1.5 MB script that draws icons the theme's CSS draws as well. Extensions add more:
   1. **Search index:** the theme uses it on other pages only with `search_as_you_type`, which is off unless `html_theme_options`
      turns it on. Look for `search_as_you_type = false` in a built page. Leave the three search scripts in if it says `true`.

@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: the steps for Sphinx's pydata theme and for an HTML5 UP template were shown to projects made with anything else, too.
 - New framework: mdBook, found from its `book.toml` (also in `docs/`, `book/`, `guide/` or `doc/`) or from the files of a live page,
   with its build command. The audit warns when the page comes from `mdbook serve`.
 - New example: [the Rust book](examples/rust-book.md) (mdBook), 90 to 100 on a copy of its first page, and the steps in the

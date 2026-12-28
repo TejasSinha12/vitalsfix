@@ -77,6 +77,19 @@ describe("recipeFor", () => {
     }
   });
 
+  it("has a framework's name as a label of its own in every bullet that is for one", () => {
+    // "**Sphinx with the pydata theme**" was no label at all, so every project was shown it
+    const names = ["Next.js", "Nuxt", "Astro", "SvelteKit", "Gatsby", "Docusaurus", "VitePress", "Eleventy", "Vite", "Hugo", "Jekyll", "MkDocs", "Zensical", "Sphinx", "mdBook", "WordPress", "plain HTML"];
+    for (const file of readdirSync("recipes")) {
+      const section = /^## By framework\s*$([\s\S]*?)(?=^## )/m.exec(readFileSync(`recipes/${file}`, "utf8"))?.[1] ?? "";
+      for (const line of section.split("\n").filter((l) => l.startsWith("- "))) {
+        const start = /^- \*\*(.+?)\*\*/.exec(line)?.[1] ?? "";
+        const labels = start.replace(/:$/, "").split(/ \/ /).map((l) => l.toLowerCase());
+        if (names.some((n) => start.toLowerCase().includes(n.toLowerCase()))) expect(start.endsWith(":") && names.some((n) => labels.includes(n.toLowerCase())), `${file}: ${start}`).toBe(true);
+      }
+    }
+  });
+
   it("doesn't show another framework's bullet because its name contains a library name", () => {
     const vite = recipeFor(read("caching"), { id: "vite", name: "Vite", labels: ["Vite", "React"] }, "caching");
     expect(vite).toContain("/assets/*");

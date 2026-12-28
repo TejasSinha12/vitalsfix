@@ -37,7 +37,7 @@ something is on screen. The usual causes:
 - **Vite / React / Vue / plain HTML:** write `width` and `height` on every `<img>`, with `height: auto` in CSS.
 - **WordPress:** images in post content get sizes from WordPress; check images in the theme, sliders, ads and
   embeds, and reserve space for them with `aspect-ratio` or `min-height`.
-- **HTML5 UP templates (plain HTML):** in Dimension, `$main.hide()` in `main.js` moves the header after it is drawn;
+- **Plain HTML:** in HTML5 UP's Dimension template, `$main.hide()` in `main.js` moves the header after it is drawn;
   give `<div id="main">` the inline style above and the rule to `noscript.css`.
 - **Markdown / CMS content:** add sizes in the renderer, or set `aspect-ratio` in CSS for content images.
 - **Docusaurus:** give the navbar logo a size in `docusaurus.config.js`

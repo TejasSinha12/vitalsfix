@@ -678,6 +678,11 @@ function itemsOf(details: unknown): FindingItem[] {
       const time = typeof row.mainThreadTime === "number" ? `${Math.round(row.mainThreadTime)} ms of main-thread work` : "";
       item.note = row.entity + ([size, time].filter(Boolean).length ? ` (${[size, time].filter(Boolean).join(", ")})` : "");
     }
+    // bf-cache rows: why Chrome didn't keep the page; "Not actionable" and "Pending browser support" are nothing a site can fix
+    if (typeof row.reason === "string" && typeof row.failureType === "string") {
+      if (row.failureType !== "Actionable") continue;
+      item.note = row.reason;
+    }
     // non-composited-animations rows list why each animation can't run on the compositor
     const sub = row.subItems as { items?: SubItem[] } | undefined;
     const reasons = (sub?.items ?? []).filter((r) => typeof r.failureReason === "string");
@@ -864,6 +869,11 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     if (ref.id === "network-dependency-tree-insight") items = items.filter((i) => i.url !== pageUrl);
     // the only chain was a web app manifest (see isManifest): nothing waits on anything that matters
     if (ref.id === "network-dependency-tree-insight" && !items.length) continue;
+    // Chrome kept react.dev's page in one run and not in the next. Without a reason a site can fix there is nothing to do
+    if (ref.id === "bf-cache") {
+      if (items.length) findings.push({ check: ref.id, recipe: null, problem: "The page is loaded again when a visitor comes back to it with the Back button", detail: REPEAT_VISITS, savings: {}, impact: 10, items });
+      continue;
+    }
     const savings = Object.fromEntries(Object.entries(audit.metricSavings ?? {}).filter(([, v]) => v > 0));
     const cheap = ref.id === "non-composited-animations" && onlyCheapAnimations(items);
     if (ref.id === "render-blocking-insight") {

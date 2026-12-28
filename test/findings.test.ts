@@ -745,3 +745,18 @@ describe("files whose caching another server decides", () => {
     expect(markCacheOwners([{ url: "http://127.0.0.1:4711/a.js" }], "http://localhost:4711/")).toBe(false);
   });
 });
+
+describe("a page that Chrome does not keep for the Back button", () => {
+  const audit = (rows: object[]) => toReport(withAudit("bf-cache", { type: "table", items: rows }, {})).findings;
+  it("says the reasons a site can fix, last", () => {
+    const [finding] = audit([
+      { reason: "The page has an unload handler in the main frame.", failureType: "Actionable", subItems: { type: "subitems", items: [{ frameUrl: "https://a.dev/" }] } },
+      { reason: "Internal error.", failureType: "Not actionable", subItems: { type: "subitems", items: [] } },
+    ]);
+    expect(finding.items).toEqual([{ note: "The page has an unload handler in the main frame." }]);
+    expect(finding.impact).toBe(10);
+  });
+  it("is left out when there is nothing to fix", () => {
+    expect(audit([{ reason: "Internal error.", failureType: "Not actionable" }, { reason: "x", failureType: "Pending browser support" }])).toEqual([]);
+  });
+});

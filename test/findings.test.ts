@@ -760,3 +760,11 @@ describe("a page that Chrome does not keep for the Back button", () => {
     expect(audit([{ reason: "Internal error.", failureType: "Not actionable" }, { reason: "x", failureType: "Pending browser support" }])).toEqual([]);
   });
 });
+
+describe("a script inlined in the page", () => {
+  it("is named on one line", () => {
+    // quarto.org, as measured
+    const result = withAudit("unminified-javascript", { type: "table", items: [{ url: 'inline: \n  window.document.addEventListener("DO…', wastedBytes: 2355 }, { url: "inline: var a…", wastedBytes: 9 }] }, { LCP: 100 });
+    expect(toReport(result).findings[0].items.map((i) => i.note)).toEqual(['a script inlined in the page: window.document.addEventListener("DO…', "a script inlined in the page: var a…"]);
+  });
+});

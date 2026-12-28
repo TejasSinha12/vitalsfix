@@ -650,6 +650,8 @@ function itemsOf(details: unknown): FindingItem[] {
     if (typeof row.url === "string") {
       // unused-css-rules names a <style> tag in the HTML by its first characters instead of a file address
       if (isInlineCss(row.url)) item.note = `CSS inlined in the page's <style> tag, sent again with every page: ${cssStart(row.url)}`;
+      // unminified-javascript names a <script> in the HTML the same way, over several lines: "inline: \n  window.docum…"
+      else if (/^inline: ?\s/.test(row.url)) item.note = `a script inlined in the page: ${row.url.slice(8).replace(/\s+/g, " ").trim()}`;
       else item.url = row.url;
     }
     // forced-reflow rows point at the function that caused it

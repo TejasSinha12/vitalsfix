@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- fonts: how to stop Next.js from preloading a font on pages that don't use it (117 KB less in a test app).
 - The back/forward cache finding says why Chrome loads the page again, comes last (it doesn't change the score), and is left out when
   the reason is nothing a site can fix.
 - The caching finding marks files on other servers, whose caching your own settings can't change, and comes last when there are no others.

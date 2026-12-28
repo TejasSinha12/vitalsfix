@@ -217,7 +217,11 @@ shift it explains was made by a web font arriving (see step 5).
 
 ## By framework
 - **Next.js:** `next/font` (`import { Inter } from "next/font/google"`) self-hosts, preloads and adds size-adjusted
-  fallbacks.
+  fallbacks. A font made in the root layout is preloaded on every page, used there or not. For one that only some pages
+  use (a code font, a serif for articles), add `preload: false` to its options, or call it in the page or layout that
+  uses it: it then loads only where text needs it. In a test app (Next.js 16.5) with a text, a code and a serif font in
+  the root layout, that took 117 KB off the home page (307 to 190 KB). The score didn't change, as the text font still
+  came first.
 - **Nuxt:** `@nuxt/fonts`. **Astro:** the `fonts` option / Fontsource packages.
 - **SvelteKit / Vite / Create React App:** self-host with Fontsource (`npm i @fontsource-variable/inter`, import it in
   the entry (`src/main.tsx`, `src/index.js`) or root layout) and preload the main file. Remove the Google Fonts

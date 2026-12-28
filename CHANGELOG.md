@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- page-weight: what a video costs before anyone sees it, measured, and how to start one only when it is in view.
 - Old-browser and unminified scripts of other companies are marked as theirs, and the finding goes last when nothing else is
   listed. More of them are known: Cloudflare's and Plausible's analytics, hCaptcha, Google's search box.
 - An unused font preload names the font ("Lora, italic, 400 to 700"), not only its file.

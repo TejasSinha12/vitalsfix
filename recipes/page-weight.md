@@ -17,7 +17,7 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 
 ## Fix, in this order
 1. **Don't load what isn't seen.** Images below the first screen get `loading="lazy"` (never the main/LCP image).
-   Videos get `preload="none"` or `preload="metadata"` and a `poster` image instead of autoplaying a big file.
+   Videos: see below.
 2. **Shrink each big image**: modern format (AVIF/WebP), the size it is shown at, `srcset` for phones. This is
    usually the biggest saving.
 3. **Swap autoplay GIFs for video.** A GIF is often 5 to 10 times bigger than the same clip as MP4/WebM:
@@ -43,6 +43,32 @@ The audit lists the biggest files first, with their size. Sort them into groups 
    high priority, ahead of the page's own images. Chrome lists a preloaded file the page didn't use within 3 seconds
    of loading: delete the tag, or fix its `as` value (`as="style"` for a stylesheet, `as="script"` for a script) if
    the page does use the file. Unused font preloads are in `vitalsfix recipe fonts`.
+
+## Videos
+- **A video that starts when the visitor presses play** costs almost nothing before that: with no `preload` attribute or
+  with `preload="metadata"`, Chrome read 5 KB of a 9 MB file. Add a `poster` image so the space isn't empty.
+- **A muted video that plays by itself** (`autoplay muted loop`) is downloaded at once, also when it is far below the first
+  screen. In a test page with a 9 MB one at the bottom, 3 MB arrived while the page loaded, and `preload="none"` changed nothing,
+  because `autoplay` wins. Started only when it comes into view, that was 36 KB (the poster):
+  ```html
+  <video data-src="/tour.mp4" poster="/tour.jpg" width="960" height="408" muted loop playsinline preload="none"></video>
+  <script type="module">
+    const seen = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        target.src = target.dataset.src;
+        target.play().catch(() => {});
+      }
+    });
+    document.querySelectorAll("video[data-src]").forEach((video) => seen.observe(video));
+  </script>
+  ```
+- **Make the file smaller.** 20 seconds of a real site's video (960x408) went from 2.0 MB to 512 KB and stayed very close to it
+  (SSIM 0.99): `ffmpeg -i tour.mp4 -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart -an small.mp4`.
+  `-an` drops the sound: only for a video that is always muted. AV1 (`-c:v libsvtav1 -crf 40`) made it 458 KB, but older iPhones can't
+  play it, so it needs the MP4 beside it as a second `<source>`.
+- Give the `<video>` a `width` and `height`, or the page jumps when it loads.
 
 ## By framework
 - **Next.js:** `next/image` resizes and serves AVIF/WebP; `next/font` subsets and self-hosts fonts. Check

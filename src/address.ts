@@ -9,6 +9,11 @@ export function isBareLocalAddress(text: string): boolean {
   return /^:\d{1,5}([/?#]|$)/.test(text) || LOCAL_HOST.test(text) || LAN_HOST.test(text);
 }
 
+/** Whether a full address is on this machine or the local network: a build to check, not the site visitors open. */
+export function isLocalUrl(url: string): boolean {
+  return /^file:/i.test(url) || isBareLocalAddress(url.replace(/^https?:\/\//i, ""));
+}
+
 /**
  * The address to measure. People type what their server prints, and many print "localhost:4321" with no
  * "http://": for a local host that is turned into http://localhost:4321 (local servers don't use https). Anything

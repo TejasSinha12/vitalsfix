@@ -34,6 +34,10 @@ describe("missingFiles", () => {
     const broken = report({ missing: [{ url: css, status: 404 }, { url: css + "2", status: 404 }] });
     expect(missingText(broken.missing!).what).toBe("2 files of this page are missing, so these numbers don't count:");
     expect(missingText([broken.missing![0]]).what).toBe("1 file of this page is missing, so these numbers don't count:");
+    // a live site without one of its scripts is what visitors get; without its CSS it is another page
+    expect(missingText([{ url: "https://jupyterbook.org/addons.js", status: 404 }]).what).toBe("1 file of this page is missing, for visitors too:");
+    expect(missingText([{ url: "https://a.dev/addons.js", status: 404 }, { url: "https://a.dev/main.css?v=2", status: 404 }]).what).toContain("these numbers don't count");
+    expect(missingText([{ url: "http://192.168.1.5:3000/a.js", status: 404 }]).what).toContain("these numbers don't count");
     expect(reportMarkdown(broken)).toContain(`\`${css}\` answered 404, and 1 more.`);
     expect(reportMarkdown(report())).not.toContain("missing");
     expect(compare(report(), broken).mismatches.join()).toContain("the after report was measured with 2 of the page's files missing");

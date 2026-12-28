@@ -1,3 +1,4 @@
+import { isLocalUrl } from "./address.js";
 import type { PageRequest } from "./prefetch.js";
 
 /** A stylesheet, script, font or picture of the page's own site that the server answered with an error. */
@@ -38,9 +39,16 @@ function originOf(url: string): string | undefined {
   }
 }
 
-/** The warning's two parts: how many files are missing, and what to do about it. */
+/**
+ * The warning's two parts: how many files are missing, and what to do about it. A live site that lacks a script or a
+ * picture is what its visitors get, so its numbers are right: jupyterbook.org links a script that isn't there. Without
+ * its CSS a page is another page, wherever it is.
+ */
 export function missingText(missing: MissingFile[]): { what: string; todo: string } {
   const count = missing.length === 1 ? "1 file of this page is missing" : `${missing.length} files of this page are missing`;
+  if (missing.every((f) => !isLocalUrl(f.url) && !/\.css$/i.test(f.url.split(/[?#]/)[0]))) {
+    return { what: `${count}, for visitors too:`, todo: "Add what is missing, or take out the link to it: the browser asks for it on every visit." };
+  }
   return {
     what: `${count}, so these numbers don't count:`,
     todo: "Check the address (a / too many at the end?) and that the site is served from the folder it was built for (its base path).",

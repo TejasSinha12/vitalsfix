@@ -33,7 +33,7 @@ describe("offscreenVideoFinding", () => {
 describe("findVideos", () => {
   it("reads from a page in Chrome where each video is and whether it starts by itself", async () => {
     const page = `<!doctype html><title>x</title><style>video{display:block;width:300px;height:100px}p{height:2000px}</style>
-      <video src="/hero.mp4" autoplay muted></video><p>text</p><video src="/loop.mp4" autoplay muted></video><video src="/talk.mp4" preload="auto"></video>
+      <video src="/hero.mp4" autoplay muted></video><p>text</p><video src="/loop.mp4#t=0.1" autoplay muted></video><video src="/talk.mp4" preload="auto"></video>
       <video src="/wait.mp4" preload="none"></video><video src="/plain.mp4"></video><video src="/hidden.mp4" autoplay muted style="display:none"></video><video></video>`;
     const server = createServer((req, res) => {
       if (req.url === "/") return res.writeHead(200, { "content-type": "text/html" }).end(page);

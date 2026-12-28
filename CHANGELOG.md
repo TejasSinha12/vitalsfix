@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: pictures and videos whose address ends in `#...` (`logo.svg#only-light`, `clip.mp4#t=0.1`) were left out of the checks for
+  what downloads below the first screen.
 - New check: videos below the first screen that download while the page loads (`offscreen-videos`), because of `autoplay` or
   `preload="auto"`.
 - New framework: VuePress, 1.x and 2.x. One setting took 377 KB off a page of a 1.x site: it prefetches every page.

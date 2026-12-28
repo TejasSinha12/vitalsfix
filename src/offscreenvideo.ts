@@ -55,7 +55,8 @@ function readVideos(): Video[] {
   return Array.from(document.querySelectorAll("video")).flatMap((v) => {
     const box = v.getBoundingClientRect();
     if (!v.currentSrc || !/^https?:/.test(v.currentSrc) || !box.width || !box.height) return [];
-    return [{ url: v.currentSrc, top: box.top + scrollY, ...(v.autoplay ? { starts: "autoplay" as const } : v.preload === "auto" && v.hasAttribute("preload") ? { starts: "preload" as const } : {}) }];
+    // "#t=0.1" at the end, used to show a first picture on iPhones, is not part of the request's address
+    return [{ url: v.currentSrc.replace(/#.*$/, ""), top: box.top + scrollY, ...(v.autoplay ? { starts: "autoplay" as const } : v.preload === "auto" && v.hasAttribute("preload") ? { starts: "preload" as const } : {}) }];
   });
 }
 

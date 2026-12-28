@@ -95,6 +95,8 @@ export function lazyAhead(pictures: Picture[], requests: PageRequest[], device: 
 function readPictures(): Picture[] {
   const out: Picture[] = [];
   const name = (e: Element) => e.tagName.toLowerCase() + (e.id ? `#${e.id}` : e.classList.length ? `.${e.classList[0]}` : "");
+  // requests have no "#only-dark" (Material for MkDocs) at the end of their address
+  const fileOf = (url: string) => new URL(url, document.baseURI).href.replace(/#.*$/, "");
   // lazy-loading scripts (lazysizes, vanilla-lazyload, lozad) keep the address in data-src until it is time
   const byScript = (e: Element) => e.hasAttribute("data-src") || e.hasAttribute("data-srcset") || e.hasAttribute("data-bg");
   for (const e of Array.from(document.body.querySelectorAll("*"))) {
@@ -105,7 +107,7 @@ function readPictures(): Picture[] {
     if (e instanceof HTMLImageElement) {
       // a lazy picture this load didn't fetch has no currentSrc yet: list every file it could turn into
       const files = e.currentSrc ? [e.currentSrc] : [e.src, ...e.srcset.split(/,\s+/).map((c) => c.trim().split(/\s+/)[0])];
-      for (const url of new Set(files.filter(Boolean).map((file) => new URL(file, document.baseURI).href))) {
+      for (const url of new Set(files.filter(Boolean).map(fileOf))) {
         out.push({ url, kind: "img", top, late: e.loading === "lazy" || byScript(e), element: name(e) });
       }
     }
@@ -113,7 +115,7 @@ function readPictures(): Picture[] {
       const value = getComputedStyle(e, part).backgroundImage;
       if (!value.includes("url(")) continue;
       for (const [, url] of value.matchAll(/url\("([^"]+)"\)/g)) {
-        if (!url.startsWith("data:")) out.push({ url, kind: "background", top, late: byScript(e), element: name(e) + (part ?? "") });
+        if (!url.startsWith("data:")) out.push({ url: fileOf(url), kind: "background", top, late: byScript(e), element: name(e) + (part ?? "") });
       }
     }
   }

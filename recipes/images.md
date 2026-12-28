@@ -40,6 +40,20 @@ renders it) in the code. Fix the biggest ones first.
   away on 4G, and from 3,000 px in Lighthouse, where it doesn't know the connection yet (measured on a test page with a
   picture every 100 px). A visitor who doesn't scroll saves more than the report shows.
 
+## Avatars and photos from another server
+Some servers send a picture in the size its address asks for, so there is no file to convert. Ask for twice the width it has
+on the page, for sharp screens:
+
+| From | Add to the address | Checked on one picture |
+| --- | --- | --- |
+| `avatars.githubusercontent.com` | `s=128` | 451 KB as it is, 12 KB with `s=64` |
+| `gravatar.com/avatar/...` | `s=128` | 435 KB with `s=800`, 6 KB with `s=64` |
+| `images.unsplash.com` | `w=800&auto=format` | 4.6 MB as it is, 22 KB with `w=400&q=80&auto=format` |
+
+Start with `?`, or with `&` when the address has a `?` already: `.../u/280420?v=4&s=128`. A list of contributors made from
+GitHub's API (`site.github.contributors` in Jekyll, `avatar_url` elsewhere) has these addresses in full size:
+`src="{{ contributor.avatar_url }}&s=128"`. Add `loading="lazy"` too.
+
 ## A picture that is a CSS background
 `lcp-background` gives the file, its size in pixels and the box it fills on the measured screen. `srcset` doesn't work
 in CSS, so make two files and let a media query choose. A phone's box is usually taller than the picture, and

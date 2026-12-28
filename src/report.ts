@@ -273,7 +273,7 @@ export function shortUrl(url: string): string {
 
 /** How to point at a finding's item: the element, with its file when several elements look alike. */
 export function itemText(item: FindingItem) {
-  if (item.note && item.element) return `${item.element}: ${item.note}${item.noSize ? " (no size on screen)" : ""}`;
+  if (item.note && item.element) return `${item.element}${item.url ? ` (${shortUrl(fileName(item.url))})` : ""}: ${item.note}${item.noSize ? " (no size on screen)" : ""}`;
   // a file with something to say about it, e.g. a blocking stylesheet from another server
   if (item.note && item.url) return `${shortUrl(item.url)} (${item.note})`;
   if (item.note) return item.note;

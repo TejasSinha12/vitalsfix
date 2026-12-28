@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Too big pictures from GitHub avatars, Gravatar and Unsplash say what to add to the address to get a smaller one: a list of contributors in
+  full size was 5.3 of the 5.6 MB of a real Jekyll site.
 - Addresses with a long fingerprint or session in them are shortened in the report (`main.min.dc7c996e….css`). The JSON has them in full.
 - Live pages made with Hugo, Jekyll or Eleventy get the fixes for it as well: their files show nothing, but the HTML names the builder.
 - Fixed: the steps for Sphinx's pydata theme and for an HTML5 UP template were shown to projects made with anything else, too.

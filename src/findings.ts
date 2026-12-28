@@ -1,4 +1,5 @@
 import type { LighthouseResult } from "./lighthouse.js";
+import { markPictureServers } from "./pictureservers.js";
 import { fontFormatFinding } from "./fontformat.js";
 import { iconFontFinding, iconScriptFinding, markIconScripts } from "./iconfont.js";
 import type { MissingFile } from "./missing.js";
@@ -850,6 +851,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markIconScripts(items);
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
+    if (ref.id === "image-delivery-insight") markPictureServers(items);
     const companyOnly = ref.id === "unused-javascript" && markCompanyScripts(items);
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     if (ref.id === "lcp-discovery-insight") markLcpServer(items, lcpBreakdownOf(lhr)?.snippet, pageUrl);

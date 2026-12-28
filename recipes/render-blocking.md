@@ -187,6 +187,32 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
      `<script src=` tag. Leave the scripts without `src` as they are. Copy the file again after an update of mdBook.
 
   Then try the search, the sidebar and the theme menu.
+- **Quarto:** every page loads its scripts (search, menus, copy buttons, Mermaid's 738 KB on pages with a diagram) in the `<head>`
+  without `defer`. Quarto runs a script of yours after each render, so save this as `speed.ts` next to `_quarto.yml`; it needs
+  nothing installed:
+  ```ts
+  for (const file of (Deno.env.get("QUARTO_PROJECT_OUTPUT_FILES") ?? "").split("\n")) {
+    if (!file.endsWith(".html")) continue;
+    const html = await Deno.readTextFile(file);
+    // Jupyter's interactive plots bring require.js, which breaks scripts that run after it: leave those pages alone
+    if (/\/require(\.min)?\.js"/.test(html)) continue;
+    const end = html.indexOf("</head>");
+    const head = html.slice(0, end)
+      // Quarto's own scripts wait for the page and still run in the same order
+      .replace(/<script (?=src="[^"]*(?:site_libs\/(?:quarto-|bootstrap|clipboard)|\/polyfill\.min\.js))(?![^>]*type="module")/g, "<script defer ")
+      // the icons' stylesheet doesn't hold back the text
+      .replace(/<link (?=[^>]*bootstrap-icons\.css)/g, `<link media="print" onload="this.media='all'" `);
+    await Deno.writeTextFile(file, head + html.slice(end));
+  }
+  ```
+  ```yaml
+  project:
+    type: website
+    post-render: speed.ts
+  ```
+  Pages with `require.js` (checked: with it, `defer` broke Quarto's own scripts) and other people's scripts stay as they are. Then
+  do the font step in the `fonts` recipe. On [Quarto's own docs](../examples/quarto-docs.md) both together took a page with a diagram from 46 to 85 and LCP
+  from 7.4 s to 2.0 s, and a new Quarto site from 89 to 98. Try the search, the light/dark button and a diagram after.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

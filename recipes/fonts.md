@@ -292,6 +292,20 @@ shift it explains was made by a web font arriving (see step 5).
   the look stays. On a copy of [the Rust book's first page](../examples/rust-book.md), `font-display: swap` alone made it a
   little worse (score 90-91 to 88-89: the text changes size when the fonts arrive), and the reader's own fonts took CLS from 0.167 to
   0.001 and the score to 97-98.
+- **Quarto:** 20 of its themes, `cosmo` (the default of a new site) among them, import a Google font at the top of the page's biggest
+  stylesheet, so the text waits for a second server. To keep the font and not wait for it, save `custom.scss`:
+  ```scss
+  /*-- scss:defaults --*/
+  $web-font-path: false;
+  ```
+  and `fonts.html`, with the address from the theme (this one is `cosmo`'s; it is in the built `bootstrap-<hash>.min.css`):
+  ```html
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;700&display=swap" media="print" onload="this.media='all'">
+  ```
+  and add both under `format: html:` in `_quarto.yml`: `theme: [cosmo, custom.scss]` and `include-in-header: fonts.html`. With a light
+  and a dark theme, add `custom.scss` to both. On a new site, after the scripts of the `render-blocking` recipe, this took LCP from 2.4 s to
+  2.1 s and the score from 95 to 97.
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

@@ -54,6 +54,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [Scrapy docs](examples/scrapy-docs.md) (Sphinx, Read the Docs theme) | Score 82 → 98, LCP 4.7 s → 1.8 s, 601 KB → 187 KB; a long page 75 → 98, LCP 7.1 s → 2.0 s; one word in the CSS, `font-display: swap`, did almost all of it |
 | [The Rust book](examples/rust-book.md) (mdBook) | Copies of two live pages: score 90 → 100 and 96 → 100, LCP 2.0 s → 1.1 s, 347 KB → 117 KB, with the reader's own fonts and deferred scripts |
 | [NumPy's, pandas' and scikit-learn's docs](examples/numpy-pandas-docs.md) (Sphinx, pydata theme) | Copies of the three live home pages: score 46 → 98, 37 → 90-97 and 66 → 97, NumPy's LCP 5.5 s → 1.8 s, by leaving out scripts nothing on the page uses, among them a 2.8 MB search index |
+| [Quarto docs](examples/quarto-docs.md) (Quarto) | Home 74-77 → 92, LCP 3.6-3.9 s → 2.0 s; a page with a diagram 46-47 → 85, LCP 7.4 s → 2.0 s; a new Quarto site 89 → 98; every text and picture in the same place |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -315,7 +316,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] More frameworks: React Router / Remix, Gatsby, Eleventy, VitePress, VuePress, Docusaurus, Hugo, Jekyll, Hexo, MkDocs / Zensical, Sphinx, mdBook, Quarto
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
-- [x] Before and after results on real open-source sites (twenty-four so far, see [Real results](#real-results))
+- [x] Before and after results on real open-source sites (twenty-five so far, see [Real results](#real-results))
 - [ ] More real results on bigger real-world sites
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).

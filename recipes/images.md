@@ -140,6 +140,16 @@ cwebp -q 75 banner.jpg -o banner.webp
   `cwebp -q 80 -resize 384 0 thumb.png -o thumb.webp`, then change the path in the front matter or `_config.yml`.
   On [beautiful-jekyll](../examples/beautiful-jekyll.md) a post thumbnail shown at 192 px was a 396 KB PNG; as a
   384 px WebP it is 15 KB, and the home page went from 82 to 94.
+- **Quarto:** pictures get no `loading="lazy"`, not even in closed tabs. A filter adds it to all of them. Save `lazy.lua`:
+  ```lua
+  function Image(el)
+    el.attributes.loading = el.attributes.loading or "lazy"
+    return el
+  end
+  ```
+  and add `filters: [lazy.lua]` to `_quarto.yml`. Write `![](hero.png){loading=eager}` for the big picture at the top of a page
+  (checked: the filter leaves it alone). On [Quarto's own docs](../examples/quarto-docs.md) lazy pictures took 422 KB off the
+  home page. Files are copied as they are: convert and resize them first.
 - **MkDocs / Zensical:** a Markdown picture (`![](img/a.png)`) becomes an `<img>` with no size and no lazy loading, and
   files are copied as they are. Turn on `attr_list` under `markdown_extensions` and write
   `![Help screen](img/help.webp){ loading=lazy width="2175" height="1837" }`, or write the `<img>` tag with `srcset` in the

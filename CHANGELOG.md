@@ -6,6 +6,8 @@ What changed in each version of vitalsfix. Newest first.
 
 - New framework: mdBook, found from its `book.toml` (also in `docs/`, `book/`, `guide/` or `doc/`) or from the files of a live page,
   with its build command. The audit warns when the page comes from `mdbook serve`.
+- New example: [the Rust book](examples/rust-book.md) (mdBook), 90 to 100 on a copy of its first page, and the steps in the
+  `render-blocking` recipe.
 - The `request-chains` recipe has a fix for Sphinx themes whose stylesheets import each other: on a copy of Flask's docs, first
   paint went from 1.36 s to 1.05 s.
 - Pictures without a width and height come last when nothing on the page moved, and the report says so. 13 of 15 live sites with this

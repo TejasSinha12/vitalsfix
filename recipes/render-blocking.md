@@ -163,6 +163,15 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   If `conf.py` already has a `setup`, add the `app.connect` line to it. On the home pages of
   [NumPy's and pandas' docs](../examples/numpy-pandas-docs.md) the score went from 46 to 98 and from 37 to 90-97. After it, search for
   something, and look at a page of each kind for missing icons.
+- **mdBook:** two changes that only work together. On copies of two pages of [the Rust book](../examples/rust-book.md) they took the score
+  from 90 to 100 and from 96 to 100, and LCP from 2.0-2.1 s to 1.1-1.3 s.
+  1. **Fonts:** save `theme/fonts/fonts.css` next to `book.toml` with only a comment in it (`/* system fonts */`; an empty file is
+     ignored). mdBook then leaves out its Open Sans and Source Code Pro, and readers see their own fonts. The text changes look, so
+     ask the site's owner.
+  2. **Scripts:** run `mdbook init --theme` in a scratch book, copy its `theme/index.hbs` to yours, and write `defer` in every
+     `<script src=` tag. Leave the scripts without `src` as they are. Copy the file again after an update of mdBook.
+
+  Then try the search, the sidebar and the theme menu.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

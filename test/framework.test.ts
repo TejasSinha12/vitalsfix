@@ -165,6 +165,16 @@ describe("productionServe", () => {
     });
   });
 
+  it("finds mdBook from book.toml, and serves the folder it builds to", () => {
+    const mdbook = { id: "mdbook", name: "mdBook", labels: ["mdBook", "plain HTML"] };
+    expect(detectFramework(project({ "book.toml": '[book]\ntitle = "Guide"\n' }))).toEqual(mdbook);
+    expect(detectFramework(project({ "docs/book.toml": "", "Cargo.toml": "" }))).toEqual(mdbook);
+    expect(detectFramework(project({ "docs/book.toml": "", "package.json": '{"dependencies":{"next":"16"}}' }))?.id).toBe("next");
+    const command = (files: Record<string, string>) => productionServe(frameworkById("mdBook")!, project(files))?.command;
+    expect(command({ "book.toml": "" })).toBe("mdbook build && npx serve book");
+    expect(command({ "docs/book.toml": '[build]\nbuild-dir = "out"\n' })).toBe("mdbook build docs && npx serve docs/out");
+  });
+
   it("finds Sphinx from conf.py, in the folders projects keep it in, and builds it to where `make html` does", () => {
     const sphinx = { id: "sphinx", name: "Sphinx", labels: ["Sphinx", "plain HTML"] };
     const conf = 'extensions = [\n    "sphinx.ext.autodoc",\n]\nhtml_theme = "sphinx_rtd_theme"\n';

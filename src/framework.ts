@@ -99,6 +99,13 @@ function sphinxFolder(dir: string): string | undefined {
   return SPHINX_FOLDERS.find((f) => /^\s*(extensions|html_theme|master_doc|root_doc)\s*(:[^=\n]+)?=/m.test(readText(join(dir, f, "conf.py"))));
 }
 
+const MDBOOK: Framework = { id: "mdbook", name: "mdBook", labels: ["mdBook", "plain HTML"] };
+
+/** Where projects keep mdBook's book.toml: a book of its own, or the docs of a Rust project. */
+const MDBOOK_FOLDERS = [".", "docs", "book", "guide", "doc"];
+
+const mdbookFolder = (dir: string): string | undefined => MDBOOK_FOLDERS.find((f) => existsSync(join(dir, f, "book.toml")));
+
 function readText(file: string): string {
   try {
     return readFileSync(file, "utf8");
@@ -130,17 +137,18 @@ export function frameworkById(given: string): Framework | null {
   if (id === "mkdocs") return MKDOCS;
   if (id === "zensical") return ZENSICAL;
   if (id === "sphinx") return SPHINX;
+  if (id === "mdbook") return MDBOOK;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "wordpress", "html"];
 
 /**
  * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
  * MkDocs or Zensical config (after package.json: a Next.js app can keep its docs in MkDocs), WordPress / plain HTML files,
- * or Sphinx's conf.py (last: a site of plain HTML can keep docs in Sphinx). Returns null when there is nothing to go on.
+ * Sphinx's conf.py or mdBook's book.toml (last: a site of plain HTML can keep docs in one of them). Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
   if (isHugo(dir)) return HUGO;
@@ -160,7 +168,7 @@ export function detectFramework(dir: string): Framework | null {
     return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
   }
   if (existsSync(join(dir, "index.html")) || builtHtmlFolder(dir)) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
-  return sphinxFolder(dir) ? SPHINX : null;
+  return sphinxFolder(dir) ? SPHINX : mdbookFolder(dir) ? MDBOOK : null;
 }
 
 /** Build folders that hold a static site's finished HTML. */
@@ -201,6 +209,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   zensical: { command: "zensical build && npx serve site", url: "http://localhost:3000" },
   // -b html writes page.html files, as Read the Docs and most hosts serve them
   sphinx: { command: "sphinx-build -b html docs docs/_build/html && npx serve docs/_build/html", url: "http://localhost:3000" },
+  // `mdbook serve` adds a live-reload script
+  mdbook: { command: "mdbook build && npx serve book", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 
@@ -239,6 +249,11 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     // the folders `make html` uses: _build/ next to conf.py, or build/ beside a separate source/ folder
     const out = /(^|\/)source$/.test(source) ? join(source, "..", "build", "html") : join(source, "_build", "html");
     return { ...serve, command: `sphinx-build -b html ${source} ${out} && npx serve ${out}` };
+  }
+  if (dir && framework.id === "mdbook") {
+    const folder = mdbookFolder(dir) ?? ".";
+    const out = join(folder, /^\s*build-dir\s*=\s*["']([^"']+)["']/m.exec(readText(join(dir, folder, "book.toml")))?.[1] ?? "book");
+    return { ...serve, command: `mdbook build${folder === "." ? "" : ` ${folder}`} && npx serve ${out}` };
   }
   if (framework.id === "vitepress" && dir && !existsSync(join(dir, ".vitepress")) && existsSync(join(dir, "docs", ".vitepress"))) {
     return { ...serve, command: "npx vitepress build docs && npx vitepress preview docs" };

@@ -1,7 +1,7 @@
 /**
  * What each site builder calls the files it writes, checked on live sites: astro.build, svelte.dev, docusaurus.io,
- * vitepress.dev, docs.scrapy.org, numpy.org, python-httpx.org, typer.tiangolo.com, gatsbyjs.com, nuxt.com, nextjs.org and
- * reactrouter.com. The first that fits wins. Hugo, Jekyll, Eleventy and Vite name files as the site's author likes, so
+ * vitepress.dev, docs.scrapy.org, numpy.org, python-httpx.org, typer.tiangolo.com, gatsbyjs.com, nuxt.com, nextjs.org,
+ * reactrouter.com and doc.rust-lang.org/book. The first that fits wins. Hugo, Jekyll, Eleventy and Vite name files as the site's author likes, so
  * their pages can't be told apart.
  */
 const MARKS: [id: string, file: RegExp][] = [
@@ -16,6 +16,8 @@ const MARKS: [id: string, file: RegExp][] = [
   ["zensical", /\/assets\/stylesheets\/(?:modern|classic)\/main\.[0-9a-f]{8}\.min\.css$/],
   ["mkdocs", /\/assets\/(?:stylesheets\/main|javascripts\/bundle)\.[0-9a-f]{8}\.min\.(?:css|js)$/],
   ["sphinx", /\/_static\/(?:pygments\.css|documentation_options\.js|doctools\.js)$/],
+  // the code colours of its Ayu theme, linked by every book: ayu-highlight.css, or ayu-highlight-3fdfc3ac.css
+  ["mdbook", /\/ayu-highlight(?:-[0-9a-f]{8})?\.css$/],
   ["wordpress", /\/wp-(?:content|includes)\//],
 ];
 

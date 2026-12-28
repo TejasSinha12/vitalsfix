@@ -15,6 +15,8 @@ const seen: [string, string, string[]][] = [
   ["sphinx", "https://numpy.org/doc/stable/", ["/doc/stable/_static/styles/theme.css?digest=55c26ed414f5f8a31ebb", "/doc/stable/_static/pygments.css?v=8f2a1f02"]],
   ["mkdocs", "https://www.python-httpx.org/", ["/assets/stylesheets/main.7e37652d.min.css"]],
   ["zensical", "https://typer.tiangolo.com/", ["/assets/javascripts/bundle.9e76c64c.min.js", "/assets/stylesheets/modern/main.e2cf241e.min.css"]],
+  ["mdbook", "https://doc.rust-lang.org/book/", ["/book/css/chrome-d279d366.css", "/book/ayu-highlight-3fdfc3ac.css"]],
+  ["mdbook", "https://docs.helix-editor.com/", ["/ayu-highlight.css"]],
   ["nuxt", "https://nuxt.com/", ["/_nuxt/entry.DH0j39h-.css"]],
   ["next", "https://nextjs.org/", ["/_next/static/immutable/chunks/2s84mgxyw3ok2.css"]],
   ["react-router", "https://reactrouter.com/", ["/assets/tailwind-Cgtbbhqy.css", "/assets/entry.client-BVIS7KF3.js"]],

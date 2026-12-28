@@ -74,6 +74,12 @@ describe("unusedPreloads", () => {
 });
 
 describe("unusedPreloadFinding", () => {
+  it("says which font it is, as Next.js names the file with letters and numbers only", () => {
+    const link = { url: at("/f36d61f2f30b50ce-s.p.woff2"), as: "font", crossorigin: true };
+    const unused = unusedPreloads([link], { faces: [{ urls: [link.url], status: "unloaded", name: "Lora, italic, 400 to 700" }], warnings: [] });
+    expect(unusedPreloadFinding(unused, [])!.items[0].note).toBe("no text on this page uses this font: Lora, italic, 400 to 700");
+  });
+
   it("lists the unused preloads, biggest first, with the reason and the measured size", () => {
     const finding = unusedPreloadFinding(
       [

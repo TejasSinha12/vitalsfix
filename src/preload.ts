@@ -36,6 +36,8 @@ export interface FontFaceUse {
   urls: string[];
   /** FontFace.status: "unloaded" means no text on the page needed it; "unknown" when no FontFace matched the rule */
   status: string;
+  /** what the font is called in the CSS, with its style and weight: "Lora, italic, 400 to 700" */
+  name?: string;
 }
 
 /** What Chrome saw after loading the page: its @font-face rules and the console's warnings about preloads. */
@@ -47,6 +49,8 @@ export interface PreloadUse {
 /** One preload the page didn't use, and why. */
 export interface UnusedPreload extends PreloadLink {
   reason: "no-text" | "crossorigin" | "not-used";
+  /** for a font: what the CSS calls it, as builds such as Next.js name the file f36d61f2f30b50ce-s.p.woff2 */
+  font?: string;
 }
 
 const NOT_USED = /^The resource (\S+) was preloaded using link preload but not used/;
@@ -67,7 +71,8 @@ export function unusedPreloads(links: PreloadLink[], use: PreloadUse): UnusedPre
   for (const link of links) {
     const faces = use.faces.filter((f) => f.urls.includes(link.url) && f.status !== "unknown");
     if (link.as === "font" && faces.length && faces.every((f) => f.status === "unloaded")) {
-      out.push({ ...link, reason: "no-text" });
+      const font = faces.find((f) => f.name)?.name;
+      out.push({ ...link, reason: "no-text", ...(font ? { font } : {}) });
     } else if (credentials.has(link.url)) {
       out.push({ ...link, reason: "crossorigin" });
     } else if (notUsed.has(link.url)) {
@@ -107,7 +112,10 @@ function readFontFaces(): FontFaceUse[] {
         const found = statuses.get(key(s.getPropertyValue("font-family"), s.getPropertyValue("font-style"),
           s.getPropertyValue("font-weight"), s.getPropertyValue("unicode-range")));
         const status = !found ? "unknown" : found.some((x) => x !== "unloaded") ? found.find((x) => x !== "unloaded")! : "unloaded";
-        out.push({ urls, status });
+        const style = norm(s.getPropertyValue("font-style"));
+        const w = weight(s.getPropertyValue("font-weight")).replace(/\s+/, " to ");
+        const name = [s.getPropertyValue("font-family").replace(/["']/g, "").trim(), ...(style && style !== "normal" ? [style] : []), w].join(", ");
+        out.push({ urls, status, name });
       } else if (rule instanceof CSSImportRule && rule.styleSheet) {
         try {
           visit(rule.styleSheet.cssRules, rule.styleSheet.href ?? base);
@@ -160,7 +168,7 @@ export function unusedPreloadFinding(unused: UnusedPreload[], requests: PageRequ
   const items: FindingItem[] = unused.map((p) => {
     const bytes = Math.max(0, ...requests.filter((r) => r.url === p.url).map((r) => r.transferSize ?? 0));
     total += bytes;
-    return { url: p.url, note: REASONS[p.reason], ...(bytes ? { bytes } : {}) };
+    return { url: p.url, note: REASONS[p.reason] + (p.font ? `: ${p.font}` : ""), ...(bytes ? { bytes } : {}) };
   });
   items.sort((a, b) => (b.bytes ?? 0) - (a.bytes ?? 0));
   const kb = Math.round(total / 1024);

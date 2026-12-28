@@ -244,10 +244,15 @@ export function itemLines(items: FindingItem[]): string[] {
   return [...counts].map(([line, n]) => (n > 1 ? `${line} (x${n})` : line));
 }
 
+/** Addresses that make a picture smaller on the way: Next.js, Vercel, Astro's server and Netlify name the real file in the query. */
+const RESIZER = /\/(?:_next\/image|_vercel\/image|_image|\.netlify\/images)\/?$/;
+
 /** The last part of a file's address, e.g. "hero.4f2a.png": enough to find it in the project. */
-function fileName(url: string) {
+export function fileName(url: string) {
   try {
-    const path = new URL(url).pathname;
+    const { pathname, searchParams } = new URL(url);
+    const real = RESIZER.test(pathname) ? (searchParams.get("url") ?? searchParams.get("href")) : null;
+    const path = real?.split(/[?#]/)[0] ?? pathname;
     return path.split("/").filter(Boolean).pop() ?? url;
   } catch {
     return url;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compare, type Report } from "../src/findings.js";
 import { comparisonMarkdown } from "../src/markdown.js";
-import { formatBytes, isNoise, itemLines, itemText, printComparison, printFoldersSummary, printReport, problemName, sharesMayMislead, shownLines } from "../src/report.js";
+import { fileName, formatBytes, isNoise, itemLines, itemText, printComparison, printFoldersSummary, printReport, problemName, sharesMayMislead, shownLines } from "../src/report.js";
 
 function printed(report: Report, print: (r: Report) => void = printReport): string {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -218,5 +218,16 @@ describe("formatBytes", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     printComparison(compare(before, after));
     expect(log.mock.calls.flat().join("\n")).toMatch(/10\.4 KB ->\s+11\.6 KB\s+.*\+1\.2 KB/);
+  });
+});
+
+describe("the name of a file", () => {
+  it("is the picture's own when the address makes it smaller on the way", () => {
+    expect(fileName("https://a.dev/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fhero.fbd2.png&w=3840&q=75")).toBe("hero.fbd2.png");
+    expect(fileName("https://a.dev/docs/_next/image/?url=https%3A%2F%2Fcdn.dev%2Fa%2Fcat.jpg%3Fv%3D2&w=64")).toBe("cat.jpg");
+    expect(fileName("https://a.dev/_image?href=%2F_astro%2Fhero.AbC.png&f=webp")).toBe("hero.AbC.png");
+    expect(fileName("https://a.dev/.netlify/images?url=%2Fhero.png&w=200")).toBe("hero.png");
+    expect(fileName("https://a.dev/_next/image")).toBe("image");
+    expect(fileName("https://a.dev/img/hero.png?url=x.png")).toBe("hero.png");
   });
 });

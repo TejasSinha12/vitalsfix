@@ -286,6 +286,18 @@ describe("checks the slow site doesn't have", () => {
     expect(toReport(result).findings[0].items).toEqual([{ note: "Script Evaluation", ms: 2210 }, { note: "Other", ms: 640 }]);
   });
 
+  it("puts old-browser code of other companies last, as only they can change it", () => {
+    const report = (check: string, ...urls: string[]) =>
+      toReport(withAudit(check, { type: "table", items: urls.map((url) => ({ url, wastedBytes: 10_466 })) })).findings.find((f) => f.check === check)!;
+    const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
+    expect(report("legacy-javascript-insight", beacon)).toMatchObject({ recipe: "third-parties", impact: 10, items: [{ note: COMPANY_SCRIPT_NOTE }] });
+    expect(report("unminified-javascript", "https://widget.surveymonkey.com/collect/website/js/a.js")).toMatchObject({ recipe: "third-parties", impact: 10 });
+    const both = report("legacy-javascript-insight", beacon, "https://example.com/main.js");
+    expect(both.recipe).toBe("modern-javascript");
+    expect(both.impact).toBeGreaterThan(10);
+    expect(both.items.map((i) => i.note)).toEqual([COMPANY_SCRIPT_NOTE, undefined]);
+  });
+
   it("doesn't tell anyone to cut unused code out of another company's script", () => {
     const report = (...urls: string[]) =>
       toReport(withAudit("unused-javascript", { type: "table", items: urls.map((url) => ({ url, wastedBytes: 79_000 })) })).findings.find((f) => f.check === "unused-javascript")!;

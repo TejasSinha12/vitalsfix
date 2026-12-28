@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Old-browser and unminified scripts of other companies are marked as theirs, and the finding goes last when nothing else is
+  listed. More of them are known: Cloudflare's and Plausible's analytics, hCaptcha, Google's search box.
 - An unused font preload names the font ("Lora, italic, 400 to 700"), not only its file.
 - fonts: how to stop Next.js from preloading a font on pages that don't use it (117 KB less in a test app).
 - The back/forward cache finding says why Chrome loads the page again, comes last (it doesn't change the score), and is left out when

@@ -566,16 +566,20 @@ function isClickOnly(url: string | undefined): boolean {
   }
 }
 
-/** Servers of analytics, tag managers, ads and chat: scripts a site owner can load later or remove, but not make smaller. */
-const COMPANY_SCRIPTS = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net|googlesyndication\.com|connect\.facebook\.net|hotjar\.com|clarity\.ms|segment\.com|hs-scripts\.com|hs-analytics\.net|intercom\.io|intercomcdn\.com|analytics\.tiktok\.com|snap\.licdn\.com)$/i;
+/** Servers of analytics, tag managers, ads, chat, search boxes and captchas: scripts a site owner can load later or remove, but not make smaller. */
+const COMPANY_SCRIPTS = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net|googlesyndication\.com|connect\.facebook\.net|hotjar\.com|clarity\.ms|segment\.com|hs-scripts\.com|hs-analytics\.net|intercom\.io|intercomcdn\.com|analytics\.tiktok\.com|snap\.licdn\.com|static\.cloudflareinsights\.com|plausible\.io|analytics\.ahrefs\.com|cdn\.firstpromoter\.com|hcaptcha\.com|challenges\.cloudflare\.com|www\.google\.com|cse\.google\.com|widget\.kapa\.ai|widget\.surveymonkey\.com|platform\.twitter\.com|cdn\.carbonads\.com)$/i;
 
 /** The note on unused code in such a script. */
 export const COMPANY_SCRIPT_NOTE = "another company's script: you can't make it smaller, only load it later or leave it out";
 
+/** Findings about how a script was built: when only other companies' scripts are listed, nobody but them can fix it. */
+const BUILT_BY_OWNER = new Set(["legacy-javascript-insight", "unminified-javascript"]);
+
 /**
  * Mark unused JavaScript that comes from another company. Removing unused code can't help there: Google's tag alone was
  * 77 KB of it on Hugo's, Docusaurus' and Beautiful Jekyll's sites. True when nothing else is listed, so that the
- * finding can point to the recipe on other companies' scripts.
+ * finding can point to the recipe on other companies' scripts. The same goes for old-browser code (Cloudflare's analytics
+ * was the only file listed on 4 of the 14 real sites with this finding) and code that isn't minified.
  */
 export function markCompanyScripts(items: FindingItem[]): boolean {
   let all = items.length > 0;
@@ -885,7 +889,8 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       markOtherServers(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
     }
     if (ref.id === "image-delivery-insight") markPictureServers(items);
-    const companyOnly = ref.id === "unused-javascript" && markCompanyScripts(items);
+    const companyOnly = (ref.id === "unused-javascript" || BUILT_BY_OWNER.has(ref.id)) && markCompanyScripts(items);
+    const theirs = companyOnly && BUILT_BY_OWNER.has(ref.id);
     const fontShift = ref.id === "cls-culprits-insight" && onlyFontShifts(items);
     if (ref.id === "lcp-discovery-insight") markLcpServer(items, lcpBreakdownOf(lhr)?.snippet, pageUrl);
     if (ref.id === "network-dependency-tree-insight") markRuntimeFetches(items, lhr.finalDisplayedUrl || lhr.requestedUrl || "");
@@ -907,7 +912,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : still ? NOTHING_MOVED_NOTE : lone ?? (audit.displayValue || undefined),
       savings,
-      impact: cheap || lone || still ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone || still || theirs ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

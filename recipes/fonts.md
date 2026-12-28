@@ -279,6 +279,12 @@ shift it explains was made by a web font arriving (see step 5).
   the cut fonts took the page from 601 KB to 260 KB. Theme icons (`fontawesome-webfont.woff2`, 75 KB) can be cut the same way (step 6), but keep
   U+F0C1: Sphinx writes the link sign next to each heading straight into the HTML, not as a class. Furo and Alabaster use the
   reader's own fonts and need none of this.
+- **mdBook:** it brings Open Sans and Source Code Pro with every language's characters, 40 to 59 KB a file, without
+  `font-display`. Save your own `theme/fonts/fonts.css` next to `book.toml` and mdBook uses it instead: with only a comment in it
+  (`/* system fonts */`; an empty file is ignored) readers see their own fonts, and with `@font-face` rules for cut files (step 10)
+  the look stays. On a copy of [the Rust book's first page](../examples/rust-book.md), `font-display: swap` alone made it a
+  little worse (score 90-91 to 88-89: the text changes size when the fonts arrive), and the reader's own fonts took CLS from 0.167 to
+  0.001 and the score to 97-98.
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

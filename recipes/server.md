@@ -74,6 +74,8 @@ there before changing links.)
   every file uncompressed (checked on 2025.08.25): measure the output of `sphinx-build -b html` with `npx serve docs/_build/html`.
   Open pages without a `/` at the end: `/topics/selectors/` makes the browser look for the CSS in the wrong folder, and the audit
   then says files are missing.
+- **mdBook:** the site is static files in `book/`, so the host decides compression and caching. Measure the output of
+  `mdbook build` with `npx serve book`, not `mdbook serve`, which adds a live-reload script to every page.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

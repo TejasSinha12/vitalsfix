@@ -4,7 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
-- New framework: Hexo. Its projects were taken for Jekyll ones, because both have a `_config.yml` with a theme.
+- New framework: Hexo. Its projects were taken for Jekyll ones, because both have a `_config.yml` with a theme. Steps for
+  its default theme, measured: 92 → 98-100.
 - page-weight: what a video costs before anyone sees it, measured, and how to start one only when it is in view.
 - Old-browser and unminified scripts of other companies are marked as theirs, and the finding goes last when nothing else is
   listed. More of them are known: Cloudflare's and Plausible's analytics, hCaptcha, Google's search box.

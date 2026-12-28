@@ -104,6 +104,19 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   Jekyll's own Sass (`assets/css/*.scss` with front matter) can bundle the site's CSS into one file. A `<script>`
   without `defer` in the body (a search widget in the nav) blocks everything after it: add `defer` and run its setup
   code on `DOMContentLoaded`.
+- **Hexo:** themes link an icon font from a CDN and add jQuery with a lightbox. On a new site with the default theme
+  (Landscape 1.1), three changes took the home page from 92 to 98-100, the first paint from 1.6 s to 1.3 s, LCP from 3.3 s
+  to 1.7-2.3 s and the page from 402 to 208 KB:
+  1. **The lightbox:** `fancybox: false` in `_config.landscape.yml`, when posts don't need pictures that open on a click.
+  2. **The banner**, 225 KB: save a smaller one as `source/css/images/banner.webp` (`cwebp -q 60` made it 53 KB) and set
+     `banner: "images/banner.webp"` in the same file. The first two took it to 98.
+  3. **The icon font:** save this as `scripts/late-icons.js` in the site's folder; Hexo runs it on every build. The icons
+     come a moment after the text:
+     ```js
+     hexo.extend.filter.register("after_render:html", (html) =>
+       html.replace(/<link rel="stylesheet" href="([^"]*(?:awesome|icons)[^"]*)">/g,
+         `<link rel="stylesheet" href="$1" media="print" onload="this.media='all'"><noscript>$&</noscript>`));
+     ```
 - **MkDocs:** Material links two stylesheets of its own, one from Google Fonts (see `vitalsfix recipe fonts`) and each file
   in `extra_css`; all block the page. This hook puts the ones on your site in the HTML. Save it as `inline_css.py` next to
   `mkdocs.yml` and add `hooks: [inline_css.py]` (Zensical 0.1.3 skips hooks without a word):

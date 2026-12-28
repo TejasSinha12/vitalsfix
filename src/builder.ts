@@ -2,7 +2,7 @@
  * What each site builder calls the files it writes, checked on live sites: astro.build, svelte.dev, docusaurus.io,
  * vitepress.dev, docs.scrapy.org, numpy.org, python-httpx.org, typer.tiangolo.com, gatsbyjs.com, nuxt.com, nextjs.org,
  * reactrouter.com and doc.rust-lang.org/book. The first that fits wins. Hugo, Jekyll, Eleventy and Vite name files as the site's author likes, so
- * their pages can't be told apart.
+ * their pages can only be told by what the HTML says (see GENERATORS).
  */
 const MARKS: [id: string, file: RegExp][] = [
   ["next", /\/_next\/static\//],
@@ -39,4 +39,30 @@ export function builderOf(page: string, urls: string[]): string | undefined {
     }
   });
   return MARKS.find(([, file]) => paths.some((path) => file.test(path)))?.[0];
+}
+
+/**
+ * How builders sign the pages they write, in <meta name="generator">, checked on gohugo.io, jekyllrb.com, 11ty.dev,
+ * getbootstrap.com, letsencrypt.org, pages.github.com and others. A page can have several: WordPress plugins sign too.
+ */
+const GENERATORS: [id: string, name: RegExp][] = [
+  ["hugo", /^hugo\b/i],
+  ["jekyll", /^jekyll\b/i],
+  ["eleventy", /^eleventy\b/i],
+  ["astro", /^(?:astro|starlight)\b/i],
+  ["docusaurus", /^docusaurus\b/i],
+  ["vitepress", /^vitepress\b/i],
+  ["gatsby", /^gatsby\b/i],
+  ["zensical", /^zensical\b/i],
+  ["mkdocs", /^mkdocs\b/i],
+  ["wordpress", /^wordpress\b/i],
+];
+
+/** The site builder a page's HTML names, for one whose files show none: an id of the frameworks the recipes know. */
+export function builderNamed(html: string): string | undefined {
+  if (/<!-- Book generated using mdBook -->/.test(html)) return "mdbook";
+  const names = [...html.matchAll(/<meta\b[^>]*>/gi)]
+    .filter(([tag]) => /\sname\s*=\s*["']?generator["'\s/>]/i.test(tag))
+    .map(([tag]) => /\scontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag)?.slice(1).find(Boolean)?.trim() ?? "");
+  return GENERATORS.find(([, name]) => names.some((n) => name.test(n)))?.[0];
 }

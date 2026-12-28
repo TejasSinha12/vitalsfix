@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { builderOf } from "../src/builder.js";
+import { builderNamed, builderOf } from "../src/builder.js";
 import { frameworkById } from "../src/framework.js";
 import { recipeCommand } from "../src/report.js";
 
@@ -34,6 +34,30 @@ describe("the site builder, from the files a page loads", () => {
   });
   it("is not that of a widget from another site", () => {
     expect(builderOf("https://example.com/", ["https://chat.example.net/_next/static/chunks/main.js"])).toBeUndefined();
+  });
+});
+
+describe("the site builder, from what the HTML says", () => {
+  it("is the one its generator tag names", () => {
+    // tags copied from the live pages on December 28, 2026
+    for (const [id, tag] of [
+      ["hugo", '<meta name="generator" content="Hugo 0.173.2">'],
+      ["hugo", '<meta name=generator content="Hugo 0.173.0">'],
+      ["jekyll", '<meta name="generator" content="Jekyll v3.10.0" />'],
+      ["eleventy", '<meta name="generator" content="Eleventy (Build Awesome) v4.0.0" />'],
+      ["astro", '<meta name="generator" content="Astro v7.4.8">'],
+      ["mkdocs", '<meta name=generator content="mkdocs-1.6.1, mkdocs-material-9.8.3">'],
+      ["wordpress", '<meta name="generator" content="Site Kit by Google 1.2" /><meta name="generator" content="WordPress 7.3-alpha-66114" />'],
+      ["hugo", "<meta content='Hugo 0.119.0' name='generator'>"],
+      ["mdbook", "<!-- Book generated using mdBook -->"],
+    ]) {
+      expect(builderNamed(`<head><title>x</title>${tag}</head>`), tag).toBe(id);
+      expect(frameworkById(id)?.id).toBe(id);
+    }
+  });
+  it("is not known from other tags or builders", () => {
+    for (const html of ['<meta name="generator" content="Hexo 8.1.2">', '<meta name="description" content="Hugo is a generator">', "<p>Jekyll v4</p>", '<meta name="generator">', '<meta name="generator" content="Hugolin 2">'])
+      expect(builderNamed(html), html).toBeUndefined();
   });
 });
 

@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Live pages made with Hugo, Jekyll or Eleventy get the fixes for it as well: their files show nothing, but the HTML names the builder.
 - Fixed: the steps for Sphinx's pydata theme and for an HTML5 UP template were shown to projects made with anything else, too.
 - New framework: mdBook, found from its `book.toml` (also in `docs/`, `book/`, `guide/` or `doc/`) or from the files of a live page,
   with its build command. The audit warns when the page comes from `mdbook serve`.

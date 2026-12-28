@@ -8,14 +8,14 @@ import { parseArgs } from "node:util";
 import { isBareLocalAddress, pageAddress, pageProblem } from "./address.js";
 import { checkBudget, parseBudget, type Budget } from "./budget.js";
 import { CHECKS, compare, runSpreadOf, toReport, type Report } from "./findings.js";
-import { builderOf } from "./builder.js";
+import { builderNamed, builderOf } from "./builder.js";
 import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Framework } from "./framework.js";
 import { defaultTargets, init } from "./init.js";
 import { measureRuns, medianRun } from "./lighthouse.js";
 import { compareLooks, lookLines, looksDifferent, pageLookLines, takeLook, type Look } from "./look.js";
 import { findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
-import { checkPageHtml } from "./rendering.js";
+import { checkPageHtml, fetchHtml } from "./rendering.js";
 import { readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "./pagelist.js";
 import { closest } from "./typo.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
@@ -150,8 +150,8 @@ async function audit(args: string[]) {
     const report = toReport(lhr, device);
     const spread = runSpreadOf(results);
     if (spread) report.runs = spread;
-    // the page's own files say more than the folder the audit is run in, which may be another project's
-    const own = values.framework ? framework : frameworkOfPage(url, requestsOf(lhr).map((r) => r.url), framework);
+    // the page's own files say more than the folder the audit is run in, which may be another project's; pages.github.com moves on to docs.github.com
+    const own = values.framework ? framework : await frameworkOfPage(report.url || url, requestsOf(lhr).map((r) => r.url), framework);
     if (own) {
       report.framework = own.name;
       if (detectFramework(process.cwd())?.id !== own.id) report.frameworkFlag = own.id;
@@ -257,9 +257,9 @@ function address(text: string): string {
   }
 }
 
-/** The framework a page's files show, else the folder's. MkDocs and Zensical write almost the same files, so there the folder knows best. */
-function frameworkOfPage(page: string, files: string[], folder: Framework | null): Framework | null {
-  const id = builderOf(page, files);
+/** The framework a page's files show or its HTML names, else the folder's. MkDocs and Zensical write almost the same files, so there the folder knows best. */
+async function frameworkOfPage(page: string, files: string[], folder: Framework | null): Promise<Framework | null> {
+  const id = builderOf(page, files) ?? builderNamed((await fetchHtml(page)) ?? "");
   const docs = ["mkdocs", "zensical"];
   if (!id || (folder && docs.includes(folder.id) && docs.includes(id))) return folder;
   return frameworkById(id) ?? folder;

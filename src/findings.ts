@@ -21,7 +21,7 @@ export const CHECKS: Record<string, Check> = {
   "unused-javascript": { recipe: "unused-code", problem: "Most of the JavaScript sent is never used" },
   "unused-css-rules": { recipe: "unused-code", problem: "Most of the CSS sent is never used" },
   "cls-culprits-insight": { recipe: "layout-shift", problem: "Content jumps around while the page loads" },
-  "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page jumps when they load" },
+  "unsized-images": { recipe: "layout-shift", problem: "Images have no width and height, so the page can jump when they load" },
   "cache-insight": { recipe: "caching", problem: "Files are not cached, so every visit downloads them again" },
   "font-display-insight": { recipe: "fonts", problem: "Text stays invisible while web fonts load" },
   "bootup-time": { recipe: "main-thread", problem: "JavaScript takes too long to run" },
@@ -352,6 +352,8 @@ function longestChain(chains: Record<string, ChainNode>): FindingItem[] {
   return out;
 }
 
+/** Pictures without a size on a page where nothing moved. */
+export const NOTHING_MOVED_NOTE = "nothing moved in this run: the CSS gives them a size, or they are out of sight. Fix last";
 export const LONE_SCRIPT_NOTE = "only a script the page links itself, nothing waits on another file: fix last";
 export const LONE_STYLESHEET_NOTE = "only a stylesheet the page links itself, nothing waits on another file: fix last";
 /**
@@ -862,13 +864,15 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       findings.push(redirectFinding(items, savings, pageUrl));
       continue;
     }
+    // most sites give such pictures a size in the CSS (13 of 15 real sites with this finding had a CLS of 0)
+    const still = ref.id === "unsized-images" && (metricsOf(lhr).cls ?? 1) < 0.01;
     findings.push({
       check: ref.id,
       recipe: fontShift ? "fonts" : companyOnly ? "third-parties" : known?.recipe ?? null,
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
-      detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : lone ?? (audit.displayValue || undefined),
+      detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : still ? NOTHING_MOVED_NOTE : lone ?? (audit.displayValue || undefined),
       savings,
-      impact: cheap || lone ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone || still ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

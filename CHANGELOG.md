@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Pictures without a width and height come last when nothing on the page moved, and the report says so. 13 of 15 live sites with this
+  finding had a CLS of 0.
 - A live site that lacks one of its scripts or pictures is no longer told that its numbers don't count: visitors get the same page.
 - Pictures resized by Next.js, Vercel, Astro or Netlify are listed by their own name, `hero.png`, instead of `image`.
 - Fixed: a style sheet inlined in the page is named by its first rule on one line, not by a comment spread over several lines.

@@ -6,7 +6,8 @@ CLS (Cumulative Layout Shift) under 0.1 is good, over 0.25 is poor.
 ## Find it
 The audit names the elements that moved and, when Chrome could tell, what made them move: "Unsized image element"
 (with the image), "Web font" (with the font file) or "Injected iframe". When every cause it found is a web font, the
-audit sends you to the `fonts` recipe instead. When the page jumps and Lighthouse can't fully say why, vitalsfix loads
+audit sends you to the `fonts` recipe instead. When it says "nothing moved in this run" about pictures without a size, the
+CSS already keeps their place, or they are below the screen: do the other findings first. When the page jumps and Lighthouse can't fully say why, vitalsfix loads
 it once more on slow 4G and names what a script did right before: "header moved 102 px down right after a script hid
 div#main". When that load explains nothing, it loads the page a second time and holds the script files back until
 something is on screen. The usual causes:

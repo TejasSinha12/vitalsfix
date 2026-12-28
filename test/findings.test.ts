@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASTRO_PREFETCH_NOTE, COMPANY_SCRIPT_NOTE, NOTEBOOK_WIDGETS_NOTE, SEARCH_INDEX_NOTE, markDocsScripts, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { ASTRO_PREFETCH_NOTE, COMPANY_SCRIPT_NOTE, NOTEBOOK_WIDGETS_NOTE, SEARCH_INDEX_NOTE, markDocsScripts, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, NOTHING_MOVED_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -221,6 +221,18 @@ describe("checks the slow site doesn't have", () => {
   it("leaves out the request-chain problem when the only chain is the manifest", () => {
     const report = toReport(chainAudit({ a: { url: "http://127.0.0.1:9000/manifest.json", navStartToEndTime: 20, isLongest: true, children: {} } }));
     expect(report.findings).toEqual([]);
+  });
+
+  it("puts pictures without a size last when nothing moved", () => {
+    const details = { type: "table", items: [{ url: "http://127.0.0.1:9000/logo.svg", node: { type: "node", selector: "a > img", snippet: "<img>" } }] };
+    const finding = (cls: number) => {
+      const lhr = withAudit("unsized-images", details);
+      lhr.audits["cumulative-layout-shift"] = { ...lhr.audits["cumulative-layout-shift"], numericValue: cls };
+      return toReport(lhr).findings.find((f) => f.check === "unsized-images")!;
+    };
+    expect(finding(0)).toMatchObject({ impact: 10, detail: NOTHING_MOVED_NOTE });
+    expect(finding(0.08).detail).toBeUndefined();
+    expect(finding(0.08).impact).toBeGreaterThan(10);
   });
 
   it("says when unused CSS is inlined in the page instead of showing it as an address", () => {

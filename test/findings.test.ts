@@ -234,6 +234,9 @@ describe("checks the slow site doesn't have", () => {
     const [inline, file] = report.findings[0].items;
     expect(inline.url).toBeUndefined();
     expect(inline.note).toMatch(/^CSS inlined in the page's <style> tag, sent again with every page: @font-face\{/);
+    const reset = "/* ----- CSS reset ----- */\n*,\n*::before {\n  box-sizing: border-box;\n} …";
+    const [long] = toReport(withAudit("unused-css-rules", { type: "table", items: [{ url: reset, totalBytes: 9000, wastedBytes: 8000 }] })).findings[0].items;
+    expect(long.note).toBe("CSS inlined in the page's <style> tag, sent again with every page: *, *::before { box-sizing: border-box; } …");
     expect(inline.wastedBytes).toBe(22342);
     expect(file.url).toBe("http://127.0.0.1:9000/styles.css");
   });

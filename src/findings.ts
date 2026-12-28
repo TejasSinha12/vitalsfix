@@ -454,6 +454,12 @@ function isInlineCss(url: string): boolean {
   return url.includes("{") && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url);
 }
 
+/** The first words of an inline style sheet on one line, without its comments: a reset starts with a long one. */
+function cssStart(css: string): string {
+  const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+  return flat(css.replace(/\/\*[\s\S]*?\*\//g, "")) || flat(css);
+}
+
 interface SubItem {
   failureReason?: string;
   animation?: string;
@@ -619,7 +625,7 @@ function itemsOf(details: unknown): FindingItem[] {
     const item: FindingItem = {};
     if (typeof row.url === "string") {
       // unused-css-rules names a <style> tag in the HTML by its first characters instead of a file address
-      if (isInlineCss(row.url)) item.note = `CSS inlined in the page's <style> tag, sent again with every page: ${row.url}`;
+      if (isInlineCss(row.url)) item.note = `CSS inlined in the page's <style> tag, sent again with every page: ${cssStart(row.url)}`;
       else item.url = row.url;
     }
     // forced-reflow rows point at the function that caused it

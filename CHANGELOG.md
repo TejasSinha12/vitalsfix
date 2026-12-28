@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a style sheet inlined in the page is named by its first rule on one line, not by a comment spread over several lines.
 - Fixed: the report wrote the address of an unused preload twice in one line.
 - The audit sees Font Awesome bundled into one script (Sphinx's pydata theme), and says when the same icons are downloaded as fonts as
   well, so the script can go.

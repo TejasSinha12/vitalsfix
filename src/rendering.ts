@@ -134,6 +134,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/<\/html>\s*<script type="module">[^<]*"Waiting for connection"[^<]*new WebSocket\(/, "Zensical dev server (zensical serve)"],
   // sphinx-autobuild adds a script after the page that reloads it: new WebSocket("ws://127.0.0.1:8000/websocket-reload")
   [/new WebSocket\("ws:\/\/[^"]*\/websocket-reload"\)/, "Sphinx dev server (sphinx-autobuild)"],
+  // mdbook serve adds a script whose address is put together from location.host + "/" + "__livereload"
+  [/location\.host \+ "\/" \+ "__livereload"/, "mdBook dev server (mdbook serve)"],
   [/\/livereload\.js\?/, "live-reload server (livereload.js)"],
 ];
 

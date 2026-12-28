@@ -219,6 +219,13 @@ describe("devServerOf", () => {
     expect(devServerOf(page("hugo-production"))).toBeUndefined();
   });
 
+  it("knows mdbook serve by the script its template adds", () => {
+    // from mdBook's own index.hbs, with the address src/cmd/serve.rs puts in
+    const script = `<script>\n const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';\n const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";\n const socket = new WebSocket(wsAddress);\n</script>`;
+    expect(devServerOf(`<html><body>Hi${script}</body></html>`)).toBe("mdBook dev server (mdbook serve)");
+    expect(devServerOf("<html><body><!-- Book generated using mdBook -->Hi</body></html>")).toBeUndefined();
+  });
+
   it("knows a real sphinx-autobuild page, and not the same page built", () => {
     // sphinx-quickstart (Sphinx 9.2.0), served by sphinx-autobuild 2025.08.25 and built
     expect(devServerOf(page("sphinx-dev"), "uvicorn")).toBe("Sphinx dev server (sphinx-autobuild)");

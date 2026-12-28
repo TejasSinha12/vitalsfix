@@ -18,6 +18,8 @@ const MARKS: [id: string, file: RegExp][] = [
   ["sphinx", /\/_static\/(?:pygments\.css|documentation_options\.js|doctools\.js)$/],
   // the code colours of its Ayu theme, linked by every book: ayu-highlight.css, or ayu-highlight-3fdfc3ac.css
   ["mdbook", /\/ayu-highlight(?:-[0-9a-f]{8})?\.css$/],
+  // the folder a website or book keeps its scripts in; a single document has <name>_files/libs/ instead
+  ["quarto", /\/(?:site_libs|[^/]+_files\/libs)\/quarto-html\//],
   ["wordpress", /\/wp-(?:content|includes)\//],
 ];
 
@@ -57,6 +59,7 @@ const GENERATORS: [id: string, name: RegExp][] = [
   ["gatsby", /^gatsby\b/i],
   ["zensical", /^zensical\b/i],
   ["mkdocs", /^mkdocs\b/i],
+  ["quarto", /^quarto\b/i],
   ["wordpress", /^wordpress\b/i],
 ];
 

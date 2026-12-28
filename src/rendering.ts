@@ -138,6 +138,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/new WebSocket\("ws:\/\/[^"]*\/websocket-reload"\)/, "Sphinx dev server (sphinx-autobuild)"],
   // mdbook serve adds a script whose address is put together from location.host + "/" + "__livereload"
   [/location\.host \+ "\/" \+ "__livereload"/, "mdBook dev server (mdbook serve)"],
+  // quarto preview adds its reload client after the page
+  [/<script[^>]*\ssrc="quarto-preview\.js"/, "Quarto dev server (quarto preview)"],
   [/\/livereload\.js\?/, "live-reload server (livereload.js)"],
 ];
 

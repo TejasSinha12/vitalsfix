@@ -219,6 +219,12 @@ describe("devServerOf", () => {
     expect(devServerOf(page("hugo-production"))).toBeUndefined();
   });
 
+  it("knows quarto preview by the reload client it adds", () => {
+    const script = '<script type="text/javascript" src="quarto-preview.js"></script>';
+    expect(devServerOf(`<html><body>Hi</body></html>\n${script}`)).toBe("Quarto dev server (quarto preview)");
+    expect(devServerOf('<html><head><meta name="generator" content="quarto-1.11.10"></head></html>')).toBeUndefined();
+  });
+
   it("knows mdbook serve by the script its template adds", () => {
     // from mdBook's own index.hbs, with the address src/cmd/serve.rs puts in
     const script = `<script>\n const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';\n const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";\n const socket = new WebSocket(wsAddress);\n</script>`;

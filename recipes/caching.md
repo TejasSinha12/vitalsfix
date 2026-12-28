@@ -66,6 +66,9 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
 - **Sphinx:** files in `_static/` keep their names, but pages link stylesheets and scripts with a version made from their
   content (`theme.css?v=9edc463e`): a year is safe for those. A file linked without `?v=` (the Read the Docs theme's `js/theme.js`):
   hours. Fonts and pictures have no such version on every theme: days, not a year.
+- **Quarto:** in `site_libs/`, only the theme and code color stylesheets have a hash in their name
+  (`bootstrap-<hash>.min.css`): a year is safe for those. The scripts, `bootstrap-icons.css` and your own pictures keep
+  their names: hours, or days for the ones that only change with a new Quarto version.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

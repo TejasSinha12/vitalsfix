@@ -173,6 +173,19 @@ describe("productionServe", () => {
     });
   });
 
+  it("finds Quarto from _quarto.yml, and serves the folder it renders to", () => {
+    const quarto = { id: "quarto", name: "Quarto", labels: ["Quarto", "plain HTML"] };
+    expect(detectFramework(project({ "_quarto.yml": "project:\n  type: website\n", "index.html": "" }))).toEqual(quarto);
+    // the docs of a Python package
+    expect(detectFramework(project({ "docs/_quarto.yml": "", "pyproject.toml": "" }))).toEqual(quarto);
+    // an app that keeps its docs in Quarto is still the app
+    expect(detectFramework(project({ "docs/_quarto.yml": "", "package.json": pkg({ next: "16" }) }))!.id).toBe("next");
+    const command = (files: Record<string, string>) => productionServe(frameworkById("Quarto")!, project(files))?.command;
+    expect(command({ "_quarto.yml": "project:\n  type: website\n" })).toBe("quarto render && npx serve _site");
+    expect(command({ "_quarto.yml": "project:\n  type: book\n" })).toBe("quarto render && npx serve _book");
+    expect(command({ "docs/_quarto.yml": "project:\n  type: website\n  output-dir: ../public # for the host\n" })).toBe("quarto render docs && npx serve public");
+  });
+
   it("finds mdBook from book.toml, and serves the folder it builds to", () => {
     const mdbook = { id: "mdbook", name: "mdBook", labels: ["mdBook", "plain HTML"] };
     expect(detectFramework(project({ "book.toml": '[book]\ntitle = "Guide"\n' }))).toEqual(mdbook);

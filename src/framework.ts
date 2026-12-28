@@ -121,6 +121,23 @@ function readText(file: string): string {
   }
 }
 
+const QUARTO: Framework = { id: "quarto", name: "Quarto", labels: ["Quarto", "plain HTML"] };
+
+/** Where projects keep Quarto's _quarto.yml: a site of its own, or the docs of a Python or R package. */
+const QUARTO_FOLDERS = [".", "docs", "website", "site", "doc"];
+
+/** The folder with Quarto's _quarto.yml, or undefined. */
+function quartoFolder(dir: string): string | undefined {
+  return QUARTO_FOLDERS.find((f) => ["_quarto.yml", "_quarto.yaml"].some((n) => existsSync(join(dir, f, n))));
+}
+
+/** The folder Quarto writes the site to: output-dir if it is set, else _site for a website and _book for a book. */
+function quartoOutput(dir: string): string {
+  const config = readText(join(dir, "_quarto.yml")) || readText(join(dir, "_quarto.yaml"));
+  const set = /^\s*output-dir\s*:\s*["']?([^"'#\s]+)/m.exec(config)?.[1].replace(/\/$/, "");
+  return set ?? (/^\s*type\s*:\s*["']?book\b/m.test(config) ? "_book" : "_site");
+}
+
 const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
 
 function readJson(file: string): Record<string, unknown> | null {
@@ -145,17 +162,18 @@ export function frameworkById(given: string): Framework | null {
   if (id === "zensical") return ZENSICAL;
   if (id === "sphinx") return SPHINX;
   if (id === "mdbook") return MDBOOK;
+  if (id === "quarto") return QUARTO;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "quarto", "wordpress", "html"];
 
 /**
  * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
  * MkDocs or Zensical config (after package.json: a Next.js app can keep its docs in MkDocs), WordPress / plain HTML files,
- * Sphinx's conf.py or mdBook's book.toml (last: a site of plain HTML can keep docs in one of them). Returns null when there is nothing to go on.
+ * Sphinx's conf.py, mdBook's book.toml or Quarto's _quarto.yml (last: a site of plain HTML can keep docs in one of them). Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
   if (isHugo(dir)) return HUGO;
@@ -168,6 +186,8 @@ export function detectFramework(dir: string): Framework | null {
     // a plain Vite app is described by its UI library in recipes ("Vite / React / Vue"); meta-frameworks by name
     if (found) return { id: found.id, name: found.name, labels: found.id === "vite" ? [...found.labels, ...ui] : found.labels };
   }
+  // in the project folder itself it is the site; Quarto's output can put an index.html next to it (output-dir: .)
+  if (quartoFolder(dir) === ".") return QUARTO;
   const docs = pythonDocs(dir);
   if (docs) return docs;
   if (existsSync(join(dir, "wp-config.php")) || existsSync(join(dir, "wp-content")) ||
@@ -175,7 +195,7 @@ export function detectFramework(dir: string): Framework | null {
     return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
   }
   if (existsSync(join(dir, "index.html")) || builtHtmlFolder(dir)) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
-  return sphinxFolder(dir) ? SPHINX : mdbookFolder(dir) ? MDBOOK : null;
+  return sphinxFolder(dir) ? SPHINX : mdbookFolder(dir) ? MDBOOK : quartoFolder(dir) ? QUARTO : null;
 }
 
 /** Build folders that hold a static site's finished HTML. */
@@ -222,6 +242,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   sphinx: { command: "sphinx-build -b html docs docs/_build/html && npx serve docs/_build/html", url: "http://localhost:3000" },
   // `mdbook serve` adds a live-reload script
   mdbook: { command: "mdbook build && npx serve book", url: "http://localhost:3000" },
+  // `quarto preview` adds a live-reload script and compresses nothing (checked on 1.11.10)
+  quarto: { command: "quarto render && npx serve _site", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 
@@ -269,6 +291,10 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     const folder = mdbookFolder(dir) ?? ".";
     const out = join(folder, /^\s*build-dir\s*=\s*["']([^"']+)["']/m.exec(readText(join(dir, folder, "book.toml")))?.[1] ?? "book");
     return { ...serve, command: `mdbook build${folder === "." ? "" : ` ${folder}`} && npx serve ${out}` };
+  }
+  if (dir && framework.id === "quarto") {
+    const folder = quartoFolder(dir) ?? ".";
+    return { ...serve, command: `quarto render${folder === "." ? "" : ` ${folder}`} && npx serve ${join(folder, quartoOutput(join(dir, folder)))}` };
   }
   if (framework.id === "vuepress" && dir) {
     // the folder with .vuepress/ in it: docs/ in its guide, but src/, website/ and the project itself are used too

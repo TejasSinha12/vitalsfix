@@ -17,6 +17,8 @@ const seen: [string, string, string[]][] = [
   ["zensical", "https://typer.tiangolo.com/", ["/assets/javascripts/bundle.9e76c64c.min.js", "/assets/stylesheets/modern/main.e2cf241e.min.css"]],
   ["mdbook", "https://doc.rust-lang.org/book/", ["/book/css/chrome-d279d366.css", "/book/ayu-highlight-3fdfc3ac.css"]],
   ["mdbook", "https://docs.helix-editor.com/", ["/ayu-highlight.css"]],
+  ["quarto", "https://quarto.org/docs/guide/", ["/site_libs/quarto-nav/quarto-nav.js", "/site_libs/quarto-html/popper.min.js"]],
+  ["quarto", "https://example.org/report.html", ["/report_files/libs/quarto-html/quarto.js"]],
   ["nuxt", "https://nuxt.com/", ["/_nuxt/entry.DH0j39h-.css"]],
   ["next", "https://nextjs.org/", ["/_next/static/immutable/chunks/2s84mgxyw3ok2.css"]],
   ["react-router", "https://reactrouter.com/", ["/assets/tailwind-Cgtbbhqy.css", "/assets/entry.client-BVIS7KF3.js"]],
@@ -53,6 +55,7 @@ describe("the site builder, from what the HTML says", () => {
       ["wordpress", '<meta name="generator" content="Site Kit by Google 1.2" /><meta name="generator" content="WordPress 7.3-alpha-66114" />'],
       ["hugo", "<meta content='Hugo 0.119.0' name='generator'>"],
       ["mdbook", "<!-- Book generated using mdBook -->"],
+      ["quarto", '<meta name="generator" content="quarto-1.11.10">'],
     ]) {
       expect(builderNamed(`<head><title>x</title>${tag}</head>`), tag).toBe(id);
       expect(frameworkById(id)?.id).toBe(id);

@@ -80,6 +80,9 @@ there before changing links.)
   then says files are missing.
 - **mdBook:** the site is static files in `book/`, so the host decides compression and caching. Measure the output of
   `mdbook build` with `npx serve book`, not `mdbook serve`, which adds a live-reload script to every page.
+- **Quarto:** the site is static files in `_site/` (`_book/` for a book), so the host decides compression and caching.
+  Measure the output of `quarto render` with `npx serve _site`, not `quarto preview`, which sends every file uncompressed
+  (the main stylesheet is 490 KB there, 66 KB compressed) and with `no-store`.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

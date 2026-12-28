@@ -79,7 +79,7 @@ describe("recipeFor", () => {
 
   it("has a framework's name as a label of its own in every bullet that is for one", () => {
     // "**Sphinx with the pydata theme**" was no label at all, so every project was shown it
-    const names = ["Next.js", "Nuxt", "Astro", "SvelteKit", "Gatsby", "Docusaurus", "VitePress", "Eleventy", "Vite", "Hugo", "Jekyll", "MkDocs", "Zensical", "Sphinx", "mdBook", "WordPress", "plain HTML"];
+    const names = ["Next.js", "Nuxt", "Astro", "SvelteKit", "Gatsby", "Docusaurus", "VitePress", "Eleventy", "Vite", "Hugo", "Jekyll", "MkDocs", "Zensical", "Sphinx", "mdBook", "Quarto", "WordPress", "plain HTML"];
     for (const file of readdirSync("recipes")) {
       const section = /^## By framework\s*$([\s\S]*?)(?=^## )/m.exec(readFileSync(`recipes/${file}`, "utf8"))?.[1] ?? "";
       for (const line of section.split("\n").filter((l) => l.startsWith("- "))) {

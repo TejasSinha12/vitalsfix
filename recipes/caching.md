@@ -15,6 +15,9 @@ Cache-Control: public, max-age=31536000, immutable
 Files without a hash (images in `/public`, `/favicon.ico`) get a shorter time, e.g. `max-age=86400`. HTML pages
 usually stay short or `no-cache`, so updates show right away.
 
+**A file from another server** is cached as long as that server says, whatever your site sends. The audit marks those.
+Copy the ones you can to your site (a font, a library from a CDN, a picture); leave other companies' scripts as they are.
+
 ## By framework
 - **Next.js:** `next start` already caches `/_next/static/` for a year. Files in `public/` are not hashed: set
   `headers()` in next.config for folders you version by hand.

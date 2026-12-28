@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The caching finding marks files on other servers, whose caching your own settings can't change, and comes last when there are no others.
 - Too big pictures from GitHub avatars, Gravatar and Unsplash say what to add to the address to get a smaller one: a list of contributors in
   full size was 5.3 of the 5.6 MB of a real Jekyll site.
 - Addresses with a long fingerprint or session in them are shortened in the report (`main.min.dc7c996e….css`). The JSON has them in full.

@@ -505,6 +505,27 @@ export function markOtherServers(items: FindingItem[], pageUrl: string): void {
   }
 }
 
+/** The notes on a file without caching that the site's own settings can't reach (see markCacheOwners). */
+export const CACHED_ELSEWHERE_NOTE = "on another server, which decides this: a copy on your own site follows your settings";
+export const COMPANY_CACHE_NOTE = "another company's script: only they can change this";
+
+/**
+ * Mark files whose caching is set on another server than the page's: a header added on the site does nothing for them.
+ * On 12 of 28 real sites with this finding, every file shown was one of those. True when all are, so that it goes last.
+ */
+export function markCacheOwners(items: FindingItem[], pageUrl: string): boolean {
+  const site = (url: string) => serverOf(url)?.replace(/^www\./, "");
+  const page = site(pageUrl);
+  if (!page) return false;
+  let all = items.length > 0;
+  for (const item of items) {
+    const server = item.url ? site(item.url) : undefined;
+    if (!server || server === page) all = false;
+    else item.note ??= COMPANY_SCRIPTS.test(server) ? COMPANY_CACHE_NOTE : CACHED_ELSEWHERE_NOTE;
+  }
+  return all;
+}
+
 /** Image services that already send each visitor a fitting size: a copy on the site would be a step back. */
 const IMAGE_SERVICES = /(^|\.)(cloudinary\.com|imgix\.net|imagekit\.io|images\.unsplash\.com|cdn\.shopify\.com|cdn\.sanity\.io|images\.ctfassets\.net|wp\.com)$/;
 
@@ -859,7 +880,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     const lone = ref.id === "network-dependency-tree-insight" ? loneFileNote(items) : undefined;
     const redirected = ref.id === "network-dependency-tree-insight" && !Object.keys(savings).length && onlyRedirectedScript(items);
     if (ref.id === "cache-insight") {
-      findings.push({ check: ref.id, recipe: "caching", problem: known.problem, detail: REPEAT_VISITS, savings: {}, impact: 120, items });
+      findings.push({ check: ref.id, recipe: "caching", problem: known.problem, detail: REPEAT_VISITS, savings: {}, impact: markCacheOwners(items, pageUrl) ? 5 : 120, items });
       continue;
     }
     if (ref.id === "document-latency-insight" && onlyRedirects(audit.details)) {

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ASTRO_PREFETCH_NOTE, COMPANY_SCRIPT_NOTE, NOTEBOOK_WIDGETS_NOTE, SEARCH_INDEX_NOTE, markDocsScripts, CHECKS, CLICK_ONLY_NOTE, DATA_API_NOTE, ICON_API_NOTE, markRuntimeFetches, HINT_RECIPES, LONE_SCRIPT_NOTE, NOTHING_MOVED_NOTE, LONE_STYLESHEET_NOTE, LIGHTBOX_CHAIN_NOTE, OTHER_SERVER_NOTE, REDIRECT_NOTE, REPEAT_VISITS, REPO_STATS_NOTE, byTimeLost, compare, isManifest, loneFileNote, markClickOnly, markLcpServer, markOtherServers, toReport, type Report, mismatchesOf } from "../src/findings.js";
+import { CACHED_ELSEWHERE_NOTE, COMPANY_CACHE_NOTE, markCacheOwners } from "../src/findings.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const lhr = JSON.parse(readFileSync(new URL("./fixtures/slow-site.lhr.json", import.meta.url), "utf8")) as LighthouseResult;
@@ -364,8 +365,8 @@ describe("checks the slow site doesn't have", () => {
     markOtherServers(own, "https://example.com/blog/");
     expect(own.map((i) => (i as { note?: string }).note)).toEqual([undefined, OTHER_SERVER_NOTE]);
     // other checks keep their files unmarked
-    const cache = withAudit("cache-insight", { type: "table", items: [{ url: "https://cdn.example/a.css", wastedBytes: 9000 }] }, { LCP: 100 });
-    expect(toReport(cache).findings[0].items[0].note).toBeUndefined();
+    const css = withAudit("unused-css-rules", { type: "table", items: [{ url: "https://cdn.example/a.css", wastedBytes: 9000 }] }, { LCP: 100 });
+    expect(toReport(css).findings[0].items[0].note).toBeUndefined();
   });
 
   // HTTPX's docs, as measured: the home page is the README, with its logo linked at GitHub (Lighthouse cuts the address)
@@ -726,5 +727,21 @@ describe("comparing two reports the wrong way round", () => {
     const [early, late] = [at("2026-12-25T10:00:00.000Z"), at("2026-12-25T11:00:00.000Z")];
     expect(mismatchesOf(late, early)).toEqual(["the second report is older than the first: the order is vitalsfix compare before after"]);
     expect(mismatchesOf(early, late)).toEqual([]);
+  });
+});
+
+describe("files whose caching another server decides", () => {
+  const urls = ["https://avatars.githubusercontent.com/u/1", "https://www.google-analytics.com/analytics.js"];
+  it("are marked, and put the finding last when there are no others", () => {
+    const items = urls.map((url) => ({ url }));
+    expect(markCacheOwners(items, "https://www.a.dev/")).toBe(true);
+    expect(items).toEqual([{ url: urls[0], note: CACHED_ELSEWHERE_NOTE }, { url: urls[1], note: COMPANY_CACHE_NOTE }]);
+  });
+  it("leave the site's own files alone, with www or without", () => {
+    const items = [{ url: "https://a.dev/logo.png" }, { url: urls[0] }];
+    expect(markCacheOwners(items, "https://www.a.dev/")).toBe(false);
+    expect(items[0]).toEqual({ url: "https://a.dev/logo.png" });
+    expect(markCacheOwners([], "https://a.dev/")).toBe(false);
+    expect(markCacheOwners([{ url: "http://127.0.0.1:4711/a.js" }], "http://localhost:4711/")).toBe(false);
   });
 });

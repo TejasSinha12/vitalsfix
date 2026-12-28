@@ -216,6 +216,14 @@ describe("productionServe", () => {
     expect(productionServe(frameworkById("docusaurus")!)).toEqual({ command: "npm run build && npx serve build", url: "http://localhost:3000" });
   });
 
+  it("finds VuePress before Vue apps, and builds it from the folder its .vuepress/ is in", () => {
+    const files = { "package.json": pkg({ vue: "3" }, { vuepress: "2.0.0-rc.33", "@vuepress/bundler-vite": "2.0.0-rc.33", vite: "8" }) };
+    const vuepress = { id: "vuepress", name: "VuePress", labels: ["VuePress", "Vue"] };
+    expect(detectFramework(project(files))).toEqual(vuepress);
+    expect(productionServe(vuepress, project({ ...files, "docs/.vuepress/config.ts": "" }))!.command).toBe("npx vuepress build docs && npx serve docs/.vuepress/dist");
+    expect(productionServe(vuepress, project({ ...files, ".vuepress/config.js": "" }))!.command).toBe("npx vuepress build . && npx serve .vuepress/dist");
+  });
+
   it("builds VitePress from the project or from its docs/ folder", () => {
     const vitepress = frameworkById("vitepress")!;
     expect(productionServe(vitepress)).toEqual({ command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" });

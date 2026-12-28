@@ -66,6 +66,8 @@ stylesheet followed by a font with `font-display: swap`: the text is on screen b
   from a `clientLoader` (HTML, then JavaScript, then the data): fetch it in `loader` so it arrives with the HTML.
 - **Plain HTML / WordPress:** look for `@import` in the theme's CSS (HTML5 UP's templates start `main.css` with two,
   Font Awesome and Google Fonts) and for `<script>` tags that inject more scripts.
+- **VuePress:** page scripts are already preloaded. Chains come from `@import` in `.vuepress/styles/`, and from components
+  that fetch data in `mounted`: read that data at build time in the config or a plugin instead.
 - **VitePress:** page scripts are already preloaded with `modulepreload`. Chains come from `@import` or font URLs
   in the theme's CSS, and from components that fetch data in `onMounted`; load that data at build time with a
   data loader (`*.data.ts`) instead.

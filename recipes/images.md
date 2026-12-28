@@ -112,6 +112,10 @@ cwebp -q 75 banner.jpg -o banner.webp
 - **Docusaurus:** Markdown images already get `width`, `height` and `loading="lazy"` (checked), so only their files
   need work: convert them to WebP or AVIF at the width they are shown. For author photos from GitHub, add
   `?size=96` to `image_url` in `authors.yml` (283 KB -> 19 KB for one photo on the starter).
+- **VuePress:** files in `.vuepress/public/` are copied as they are, so make them small yourself. The default theme shows the
+  home page's `heroImage` at most 320 px wide. On a new site with VuePress's own logo as the hero, a 154 KB PNG of 600 px, one
+  WebP for the hero (`cwebp -q 80 -resize 640 0`) and one of 80 px for the navbar `logo` made the page 124 KB lighter
+  (337 to 213 KB), with LCP from 2.7-3.2 s to 2.2-3.0 s. A preload of the hero in `head` on top changed nothing.
 - **Hugo:** put images in the page bundle (next to `index.md`) or `assets/`, not `static/`, so Hugo can process
   them. For Markdown images, a render hook `layouts/_markup/render-image.html` (Hugo 0.146+; older sites:
   `layouts/_default/_markup/render-image.html`) can print each one as WebP with its size:

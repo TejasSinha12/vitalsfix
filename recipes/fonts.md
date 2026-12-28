@@ -239,6 +239,9 @@ shift it explains was made by a web font arriving (see step 5).
   linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
 - **Plain HTML / Google Fonts link:** add `&display=swap` to the URL (then check CLS, see step 1) and `preconnect` to `fonts.gstatic.com`, or self-host with
   Fontsource.
+- **VuePress:** the default theme of 2.x bundles Inter, split by language and with `font-display: swap`, so only the 73 KB
+  Latin file loads on an English page. Add fonts of your own with `@font-face` in `.vuepress/styles/index.css` (default theme), not with a
+  Google Fonts link in `head`.
 - **VitePress:** the default theme bundles Inter and preloads it. To use another font, import
   `vitepress/theme-without-fonts` in `.vitepress/theme/index.ts` instead of `vitepress/theme`, self-host yours with
   Fontsource and set `--vp-font-family-base`. Fonts added with `head` or `transformHead` load on every page: add

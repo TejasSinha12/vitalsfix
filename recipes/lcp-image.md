@@ -62,6 +62,8 @@ The audit names the LCP element and lists which of these failed:
 - **Docusaurus:** images in Markdown get `loading="lazy"` automatically (checked), which is wrong for an image at the
   top of a page. Write that one as JSX in MDX:
   `<img src={require('./hero.webp').default} width="1000" height="334" fetchPriority="high" alt="..." />`.
+- **VuePress:** the home page's `heroImage` is in the prerendered HTML, so it is found early. Make the file smaller: see
+  VuePress in `vitalsfix recipe images`.
 - **Hexo:** the default theme's banner is a CSS background, so it is found late. Make the file small first: see Hexo in
   `vitalsfix recipe render-blocking`.
 - **Hugo:** a Markdown render hook or theme partial that adds `loading="lazy"` to every image also lazy-loads the

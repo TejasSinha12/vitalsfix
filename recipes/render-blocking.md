@@ -89,6 +89,8 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   CSS too: HTML5 UP's templates get Google Fonts and Font Awesome that way, so both wait for `main.css` first. Link
   Font Awesome's CSS in the HTML and put the fonts on the site. On Dimension that took the first paint from 1.6-1.7 s
   to 0.9-1.4 s.
+- **VuePress:** its scripts are deferred and its CSS is one file. Other blocking tags come from `head` in the config: give
+  scripts there `defer: true`.
 - **VitePress:** its scripts are deferred modules and its CSS is one file. Blocking tags come from `head` in
   `.vitepress/config` or from `transformHead`. VitePress also links `/vp-icons.css` (the social link icons, about
   5 KB) in every page; it is small, so leave it.

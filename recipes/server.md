@@ -64,6 +64,8 @@ there before changing links.)
   `npx serve build` or your host instead.
 - **Hugo:** the site is static files in `public/`, so the host decides compression and caching. `hugo server` is
   a dev server with live reload: measure `hugo --gc --minify` served from `public/` (for example `npx serve public`).
+- **VuePress:** the site is static files in `.vuepress/dist` inside the docs folder, so the host decides compression and
+  caching. Measure the output of `vuepress build docs` with `npx serve docs/.vuepress/dist`, not `vuepress dev`.
 - **Hexo:** the site is static files in `public/`, so the host decides compression and caching. Measure
   `npx hexo generate` with `npx serve public`; `hexo server` sends files uncompressed unless `server.compress` is on.
 - **Jekyll:** the site is static files in `_site/`, so the host decides compression and caching. `jekyll serve` runs

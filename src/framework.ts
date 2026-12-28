@@ -29,6 +29,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   // a static docs site: every page is prerendered to HTML at build time, then Vue takes over. Not given the Vite
   // labels, whose bullets are written for single-page apps that draw everything with JavaScript
   { id: "vitepress", name: "VitePress", packages: ["vitepress"], labels: ["VitePress", "Vue"] },
+  // the older of the two: 1.x runs on Webpack, 2.x on Vite, Webpack or Rspack, and all prerender every page
+  { id: "vuepress", name: "VuePress", packages: ["vuepress", "vuepress-vite", "vuepress-webpack"], labels: ["VuePress", "Vue"] },
   { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
   // a client-rendered React app like a Vite one, so the React fixes apply; builds to build/, not dist/
   { id: "cra", name: "Create React App", packages: ["react-scripts"], labels: ["Create React App", "React"] },
@@ -204,6 +206,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   // than any real host's; `serve` compresses
   docusaurus: { command: "npm run build && npx serve build", url: "http://localhost:3000" },
   vitepress: { command: "npx vitepress build && npx vitepress preview", url: "http://localhost:4173" },
+  // VuePress has no preview command, and `vuepress dev` is a dev server
+  vuepress: { command: "npx vuepress build docs && npx serve docs/.vuepress/dist", url: "http://localhost:3000" },
   // `hugo server` is a dev server (live reload, no minifying); --minify is what most Hugo hosts' build commands use
   hugo: { command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" },
   // `jekyll serve` is WEBrick: no compression and no-store on every file (checked on Jekyll 4.4). JEKYLL_ENV=production
@@ -265,6 +269,11 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     const folder = mdbookFolder(dir) ?? ".";
     const out = join(folder, /^\s*build-dir\s*=\s*["']([^"']+)["']/m.exec(readText(join(dir, folder, "book.toml")))?.[1] ?? "book");
     return { ...serve, command: `mdbook build${folder === "." ? "" : ` ${folder}`} && npx serve ${out}` };
+  }
+  if (framework.id === "vuepress" && dir) {
+    // the folder with .vuepress/ in it: docs/ in its guide, but src/, website/ and the project itself are used too
+    const source = ["docs", "src", "website", "site", "."].find((name) => existsSync(join(dir, name, ".vuepress"))) ?? "docs";
+    return { ...serve, command: `npx vuepress build ${source} && npx serve ${join(source, ".vuepress/dist")}` };
   }
   if (framework.id === "vitepress" && dir && !existsSync(join(dir, ".vitepress")) && existsSync(join(dir, "docs", ".vitepress"))) {
     return { ...serve, command: "npx vitepress build docs && npx vitepress preview docs" };

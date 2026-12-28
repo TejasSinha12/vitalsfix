@@ -43,6 +43,8 @@ describe("the site builder, from what the HTML says", () => {
     for (const [id, tag] of [
       ["hugo", '<meta name="generator" content="Hugo 0.173.2">'],
       ["hugo", '<meta name=generator content="Hugo 0.173.0">'],
+      ["vuepress", '<meta name="generator" content="VuePress 2.0.0-rc.33" />'],
+      ["vuepress", '<meta name="generator" content="VuePress 1.9.10">'],
       ["hexo", '<meta name="generator" content="Hexo 8.1.2">'],
       ["jekyll", '<meta name="generator" content="Jekyll v3.10.0" />'],
       ["eleventy", '<meta name="generator" content="Eleventy (Build Awesome) v4.0.0" />'],

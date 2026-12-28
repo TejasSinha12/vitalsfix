@@ -42,6 +42,8 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
   `?ver=` query change URL on update, so they can be cached long.
 - **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it
   (`styles.v2.css`) and cache for a year.
+- **VuePress:** hashed files are in `/assets/` of `.vuepress/dist`: give `/assets/*` a one-year `immutable` header on your
+  host. Files from `.vuepress/public/` keep their names, so give those a short time.
 - **VitePress:** hashed files are in `/assets/` of `.vitepress/dist`: give `/assets/*` a one-year `immutable`
   header on your host. `vitepress preview` already does (checked), so a caching problem measured there means files
   outside `/assets/`, like images in `public/`, which keep their names.

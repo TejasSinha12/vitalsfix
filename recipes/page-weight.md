@@ -87,6 +87,10 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   turn off plugins that add scripts and styles to every page.
 - **Plain HTML:** convert images with `npx sharp-cli` or Squoosh, add `width`/`height` and `loading="lazy"` below the
   fold, and use `<video>` instead of GIFs.
+- **VuePress:** 1.x puts a `rel="prefetch"` link to the script of every page of the site in every page. Turn that off with
+  `shouldPrefetch: () => false` in `.vuepress/config.js`. On a copy of a page of VuePress 1's own docs, 121 links fewer took
+  the download from 887 to 509 KB; the score stayed the same. 2.x prefetches only the pages a page links to, and
+  `shouldPrefetch: false` stops that too.
 - **VitePress:** images in `public/` are copied as they are; images linked from Markdown with a relative path are
   hashed but not compressed, so convert them before committing. Check `transformHead` and `head` for
   `rel="prefetch"` links: each one downloads a file while the page loads. On a real VitePress site, removing four

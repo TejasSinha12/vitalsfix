@@ -53,6 +53,7 @@ const GENERATORS: [id: string, name: RegExp][] = [
   ["astro", /^(?:astro|starlight)\b/i],
   ["docusaurus", /^docusaurus\b/i],
   ["vitepress", /^vitepress\b/i],
+  ["vuepress", /^vuepress\b/i],
   ["gatsby", /^gatsby\b/i],
   ["zensical", /^zensical\b/i],
   ["mkdocs", /^mkdocs\b/i],

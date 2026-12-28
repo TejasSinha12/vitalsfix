@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: `audit` and `look` followed the computer's dark mode, so a page with a dark version gave other numbers on a Mac in dark
+  mode than in CI, and a before and an after could be about two different versions. Pages are now always measured in light mode.
 - New framework: Quarto, found from its `_quarto.yml` (also in `docs/` or `website/`) or from the files of a live page, with its
   build command for websites and books. The audit warns when the page comes from `quarto preview`.
 - New check: pictures that are downloaded although the CSS hides them (`hidden-images`), such as those in closed tabs or for the

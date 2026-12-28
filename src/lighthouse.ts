@@ -26,7 +26,12 @@ export interface RunOptions {
   desktop?: boolean;
 }
 
-const CHROME_FLAGS = ["--headless=new", "--no-first-run", "--disable-extensions"];
+/**
+ * preferredColorScheme=1 is light. Without it headless Chrome takes the computer's own setting: on a Mac in dark mode
+ * Quarto's docs were measured with their dark pictures, so a report from the evening (macOS can switch by itself) or
+ * from a CI server was about another page than one from the morning.
+ */
+const CHROME_FLAGS = ["--headless=new", "--no-first-run", "--disable-extensions", "--blink-settings=preferredColorScheme=1"];
 
 /**
  * Start headless Chrome, trying a second time if the first start fails. On a busy machine or CI runner Chrome can

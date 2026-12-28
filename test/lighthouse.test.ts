@@ -1,5 +1,6 @@
 import type { LaunchedChrome, Options } from "chrome-launcher";
 import { describe, expect, it } from "vitest";
+import { withPage } from "../src/browser.js";
 import { LoadError, launchChrome, measureRuns, type LighthouseResult } from "../src/lighthouse.js";
 
 const fakeChrome = { port: 9222 } as LaunchedChrome;
@@ -25,6 +26,11 @@ describe("launchChrome", () => {
     expect(seen?.maxConnectionRetries).toBeGreaterThan(50);
     expect(seen?.chromeFlags).toContain("--headless=new");
   });
+
+  it("shows pages in their light version, whatever the computer is set to", async () => {
+    const scheme = await withPage({}, (page) => page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+    expect(scheme).toBe(false);
+  }, 60_000);
 
   it("gives up with a clear message after the last try", async () => {
     await expect(launchChrome(async () => Promise.reject(new Error("no Chrome")), 2)).rejects.toThrow(

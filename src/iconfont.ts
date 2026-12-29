@@ -18,10 +18,17 @@ const ICON_SETS: [RegExp, string][] = [
   [/\/(?:icomoon|fontello)\.[a-z0-9]+$/i, "custom icon font (IcoMoon or Fontello)"],
 ];
 
+/**
+ * The hash bundlers put in a file's name: fa-solid-900-MIABT3M5.woff2 (Angular, Vite), fa-solid-900.7a5aa5ab.woff2 (webpack,
+ * Next.js) or fa-solid-900.BV3CbEM2.woff2 (Astro).
+ */
+const BUILD_HASH = [/[-.][\w-]{8}(?=\.[a-z0-9]+$)/i, /\.[0-9a-f]{8,32}(?=\.[a-z0-9]+$)/];
+
 /** The icon set a font request belongs to, or undefined for a text font. */
 export function iconSetOf(url: string): string | undefined {
   const path = url.split(/[?#]/)[0];
-  return ICON_SETS.find(([pattern]) => pattern.test(path))?.[1];
+  const names = [path, ...BUILD_HASH.map((hash) => path.replace(hash, ""))];
+  return ICON_SETS.find(([pattern]) => names.some((name) => pattern.test(name)))?.[1];
 }
 
 /** Below this many bytes of icon fonts, cutting them down isn't worth a build step. */

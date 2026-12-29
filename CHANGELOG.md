@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: icon fonts whose file name got a hash from the build (`fa-solid-900-MIABT3M5.woff2`: Angular, Vite, Next.js, webpack, Astro) were
+  taken for text fonts, with the advice to cut them to the characters of the page's text, which would remove the icons.
 - New framework: Angular, found from its package or from the files of a live page, with its own steps in every recipe. The build
   command follows `angular.json`: files for a prerendered or client-rendered project, Angular's own server when pages are made
   there. The audit warns when the page comes from `ng serve`.

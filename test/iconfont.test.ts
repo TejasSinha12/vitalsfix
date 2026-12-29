@@ -22,6 +22,15 @@ describe("iconSetOf", () => {
     expect(iconSetOf("/fonts/remixicon.woff2")).toBe("Remix Icon");
   });
 
+  it("knows them under the names bundlers give them", () => {
+    // the first from a real Angular 21 build, which reported it as a text font with 1,001 characters
+    for (const file of ["/media/fa-solid-900-MIABT3M5.woff2", "/assets/fa-solid-900-BV3C-EM2.woff2", "/_next/static/media/fa-solid-900.7a5aa5ab.woff2", "/static/media/fa-solid-900.7a5aa5ab625155aafeff.woff2"]) {
+      expect(iconSetOf(file), file).toBe("Font Awesome");
+    }
+    expect(iconSetOf("/assets/bootstrap-icons-mSm7cUeB.woff2")).toBe("Bootstrap Icons");
+    expect(iconSetOf("/assets/lora-latin-400-normal-DhXgKo_F.woff2")).toBeUndefined();
+  });
+
   it("leaves text fonts alone", () => {
     expect(iconSetOf("/assets/fonts/lora-latin-400-normal.woff2")).toBeUndefined();
     expect(iconSetOf("/fonts/Fa-Display.woff2")).toBeUndefined();

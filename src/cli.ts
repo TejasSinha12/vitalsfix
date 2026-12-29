@@ -399,7 +399,7 @@ async function look(args: string[]) {
 
 const DARK_AND_LIGHT = "One of these looks was saved in dark mode and one in light mode, so every color differs. Note both in the same mode (with or without --dark)";
 
-const NOT_CHECKED = "Not checked: how sharp the pictures are, gradients, and menus or pop-ups that open. See those in the browser.";
+const NOT_CHECKED = "Not checked: how sharp the pictures are, and menus or pop-ups that open. See those in the browser.";
 
 async function readLook(file: string): Promise<Look> {
   try {

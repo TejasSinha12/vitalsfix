@@ -8,11 +8,18 @@ import { withPage } from "./browser.js";
  * noted too: CSS removed as "unused" often takes a color with it and moves nothing.
  */
 
+/** A gradient's kind ("linear-gradient") and its colors in order. Angles and stops are left out: minifiers rewrite them. */
+export interface Gradient {
+  kind: string;
+  colors: number[][];
+}
+
 /** Text color, background color and font weight. Colors are [red, green, blue, opacity], each 0 to 255. */
 export interface Style {
   color?: number[];
   background: number[];
   weight?: string;
+  gradients?: Gradient[];
 }
 
 /** A piece of text, a picture or an element with an id: [x, y, width, height] in CSS pixels, by a name for it. */
@@ -20,6 +27,8 @@ export interface Look {
   url: string;
   /** Set when the page's dark version was looked at (--dark). */
   dark?: true;
+  /** Set when gradients were noted: looks saved by an older version have none, which doesn't mean the page had none. */
+  gradients?: true;
   screens: { screen: "phone" | "desktop"; height: number; boxes: Record<string, [number, number, number, number]>; broken: string[]; styles?: Record<string, Style> }[];
 }
 
@@ -58,10 +67,18 @@ function sameColor(a: number[], b: number[]) {
   return a.every((v, i) => Math.abs(v - b[i]) <= COLOR_TOLERANCE);
 }
 
-function styleChange(a: Style, b: Style): string {
+const gradientText = (list: Gradient[]) => list.map((g) => `${g.kind} ${g.colors.map(hex).join(" ")}`).join(" and ") || "none";
+
+function sameGradients(a: Gradient[], b: Gradient[]) {
+  return a.length === b.length && a.every((g, i) => g.kind === b[i].kind && g.colors.length === b[i].colors.length && g.colors.every((c, n) => sameColor(c, b[i].colors[n])));
+}
+
+function styleChange(a: Style, b: Style, gradients: boolean): string {
   const out: string[] = [];
   if (a.color && b.color && !sameColor(a.color, b.color)) out.push(`text ${hex(a.color)} -> ${hex(b.color)}`);
   if (!sameColor(a.background, b.background)) out.push(`background ${hex(a.background)} -> ${hex(b.background)}`);
+  const [was, now] = [a.gradients ?? [], b.gradients ?? []];
+  if (gradients && !sameGradients(was, now)) out.push(`${was.length ? "" : "gradient "}${gradientText(was)} -> ${gradientText(now)}`);
   if (a.weight && b.weight && a.weight !== b.weight) out.push(`weight ${a.weight} -> ${b.weight}`);
   return out.join(", ");
 }
@@ -99,7 +116,7 @@ export function compareLooks(before: Look, after: Look): ScreenDiff[] {
       }
       // looks saved by an older version have no styles
       const [style, styleNow] = [was.styles?.[name], now.styles?.[renamed.get(name) ?? name]];
-      const change = style && styleNow ? styleChange(style, styleNow) : "";
+      const change = style && styleNow ? styleChange(style, styleNow, Boolean(before.gradients && after.gradients)) : "";
       if (change) diff.restyled.push({ name, change });
       const off = (i: number) => Math.abs(a[i] - b[i]) > TOLERANCE;
       if (off(2) || off(3)) diff.resized.push({ name, before: a, after: b });
@@ -175,6 +192,14 @@ function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken
     }
     return c;
   };
+  // computed colors are always written as a function: rgb(), oklch(), color(srgb ...)
+  const gradientsOf = (css: string) => {
+    const starts = [...css.matchAll(/(?:repeating-)?(?:linear|radial|conic)-gradient/g)];
+    return starts.map((m, i) => ({
+      kind: m[0],
+      colors: (css.slice(m.index, starts[i + 1]?.index).match(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/g) ?? []).map(rgba),
+    }));
+  };
   const add = (name: string, e: Element) => {
     const r = e.getBoundingClientRect();
     const css = getComputedStyle(e);
@@ -183,12 +208,15 @@ function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken
     seen.set(name, n);
     const key = n > 1 ? `${name} (${n})` : name;
     // an element known only by its id may hold no text of its own, so only its background counts
-    styles[key] = { background: rgba(css.backgroundColor), ...(name.startsWith('"') ? { color: rgba(css.color), weight: css.fontWeight } : {}) };
+    const gradients = gradientsOf(css.backgroundImage);
+    styles[key] = { background: rgba(css.backgroundColor), ...(name.startsWith('"') ? { color: rgba(css.color), weight: css.fontWeight } : {}), ...(gradients.length ? { gradients } : {}) };
     boxes[key] = [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round) as [number, number, number, number];
   };
   for (const e of Array.from(document.body.querySelectorAll("*"))) {
     if (e.closest("svg") || e.matches("script, style, noscript, template")) continue;
     if (e.id) add(`#${e.id}`, e);
+    // a hero or a card often has neither an id nor text of its own
+    else if (getComputedStyle(e).backgroundImage.includes("-gradient(")) add(`<${e.localName}> with a gradient`, e);
     if (e instanceof HTMLImageElement) {
       // the file's name without its ending, size or build hash: hero.jpg and hero-800.webp are the same picture
       const file = (e.currentSrc || e.src).split(/[?#]/)[0].split("/").pop() ?? "";
@@ -244,5 +272,5 @@ export async function takeLook(url: string, dark = false): Promise<Look> {
     await settle(page);
     return { screen, ...(await steadyBoxes(page)) };
   });
-  return { url, ...(dark ? { dark: true as const } : {}), screens: await Promise.all([at("phone"), at("desktop")]) };
+  return { url, gradients: true, ...(dark ? { dark: true as const } : {}), screens: await Promise.all([at("phone"), at("desktop")]) };
 }

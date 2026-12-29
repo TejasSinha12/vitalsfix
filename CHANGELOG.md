@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `look` compares gradients too: their kind and colors, also on elements without text, such as the box behind a hero.
 - New option `--dark` for `audit` and `look`: the version of a page for visitors in dark mode, which can have other pictures and
   stylesheets. Without it pages are measured in light mode, as before. `compare` and `look` say when one side is dark and the other light.
 - The audit says when first paint and LCP can be too good because JavaScript draws the page, and `compare` when only one of two

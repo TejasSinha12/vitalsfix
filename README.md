@@ -189,9 +189,8 @@ npx vitalsfix look http://localhost:3000        # saved to .vitalsfix/look.json
 npx vitalsfix look .vitalsfix/look.json http://localhost:3000
 ```
 
-It loads the page at a phone's and a desktop's size, scrolls through it, and says what moved, what changed size, color or
-text weight, what is gone and which pictures no longer load. It can't see gradients, blurry pictures, or a menu that is
-closed.
+It loads the page at a phone's and a desktop's size, scrolls through it, and says what moved, what changed size, color,
+gradient or text weight, what is gone and which pictures no longer load. It can't see blurry pictures, or a menu that is closed.
 
 Add `--dark` for a page with a dark version: CSS that only dark mode uses is easily removed as "unused". It is compared in the mode it
 was saved in.

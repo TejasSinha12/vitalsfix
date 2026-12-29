@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
-import { compareLooks, lookLines, looksDifferent, type Look } from "../src/look.js";
+import { compareLooks, lookLines, looksDifferent, takeLook, type Look } from "../src/look.js";
 
 type Boxes = Look["screens"][number]["boxes"];
 const page = (boxes: Boxes, height = 4257, broken: string[] = []): Look => ({ url: "http://127.0.0.1:5300/", screens: [{ screen: "desktop", height, boxes, broken }] });
@@ -53,6 +53,35 @@ describe("compareLooks", () => {
     expect(compareLooks(white, styled([254, 255, 253, 255])).map(looksDifferent)).toEqual([false]);
     expect(compareLooks(before, white).map(looksDifferent)).toEqual([false]);
   });
+});
+
+describe("gradients", () => {
+  const css = (style: string) => `<!doctype html><style>${style}</style><header><h1>Hello there</h1></header><p id="n">Text here</p>`;
+  let html = "";
+  const at = async (style: string) => {
+    html = css(style);
+    const server = createServer((_req, res) => void res.writeHead(200, { "content-type": "text/html" }).end(html));
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      return await takeLook(`http://127.0.0.1:${(server.address() as { port: number }).port}/`);
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  };
+
+  it("says when one lost its colors or is gone, and takes a rewritten one for the same", async () => {
+    const before = await at("header { background: linear-gradient(to bottom, #fff 0%, hsl(0 100% 50%) 100%) } #n { background: radial-gradient(red, blue) }");
+    expect(before.screens[0].styles!["<header> with a gradient"].gradients).toEqual([{ kind: "linear-gradient", colors: [[255, 255, 255, 255], [255, 0, 0, 255]] }]);
+    // as a minifier writes it
+    const same = await at("header{background:linear-gradient(#fff,red)}#n{background:radial-gradient(red,#00f)}");
+    expect(compareLooks(before, same).map(looksDifferent)).toEqual([false, false]);
+    const lost = lookLines(compareLooks(before, await at("header { background: linear-gradient(#fff, #000) }")));
+    expect(lost.join("\n")).toContain("<header> with a gradient linear-gradient #ffffff #ff0000 -> linear-gradient #ffffff #000000, #n radial-gradient #ff0000 #0000ff -> none");
+    expect(lookLines(compareLooks(before, await at(""))).join("\n")).toContain("not found any more: <header> with a gradient");
+    // a look saved before gradients were noted
+    const old = { ...before, gradients: undefined };
+    expect(compareLooks(old, await at("header { background: linear-gradient(#fff, red) } #n { background: linear-gradient(red, blue) }")).map(looksDifferent)).toEqual([false, false]);
+  }, 90_000);
 });
 
 describe("vitalsfix look", () => {

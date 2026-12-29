@@ -160,7 +160,7 @@ speed-up you didn't measure.
 - `npx vitalsfix look .vitalsfix/look.json <url>` (several pages: `look .vitalsfix/look <url>`): it says which texts and pictures moved, changed size or are gone, on a
   phone and a desktop. A fix that changes the look isn't done: start with the topmost "other size" line, since what is
   below it only moved along. Keep a change only when the user asked for it. "Other color or
-  weight" usually means CSS was removed that the page needs. It can't see gradients, blurry pictures or closed menus. If the site has a dark
+  weight" usually means CSS was removed that the page needs. It can't see blurry pictures or closed menus. If the site has a dark
   version, note and compare that too, with `--dark` and another `--out`.
 - If it says **slower than before** (exit code 1), undo that change and try a different approach or move on.
 - If it says the page **shows much sooner but jumps more**, don't undo yet: the change probably uncovered a jump. Fix

@@ -55,6 +55,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [The Rust book](examples/rust-book.md) (mdBook) | Copies of two live pages: score 90 → 100 and 96 → 100, LCP 2.0 s → 1.1 s, 347 KB → 117 KB, with the reader's own fonts and deferred scripts |
 | [NumPy's, pandas' and scikit-learn's docs](examples/numpy-pandas-docs.md) (Sphinx, pydata theme) | Copies of the three live home pages: score 46 → 98, 37 → 90-97 and 66 → 97, NumPy's LCP 5.5 s → 1.8 s, by leaving out scripts nothing on the page uses, among them a 2.8 MB search index |
 | [Quarto docs](examples/quarto-docs.md) (Quarto) | Home 74-77 → 92, LCP 3.6-3.9 s → 2.0 s; a page with a diagram 46-47 → 85, LCP 7.4 s → 2.0 s; a new Quarto site 89 → 98; every text and picture in the same place |
+| [A portfolio drawn by JavaScript](examples/angular-portfolio.md) (Angular) | First paint 3.1 s → 0.7 s on a slowed connection, score 88 → 100 (home) and 95 (about, 2.9 MB → 458 KB), by prerendering; Lighthouse's calculated times said it got slower |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.
@@ -136,7 +137,7 @@ show, all found on real sites first:
 - **Content that JavaScript draws.** It checks whether the LCP element is in the HTML the server sends. If not, the
   page is client-rendered, and image and CSS fixes won't help much until that changes.
 - **Times that are too good to be true.** Lighthouse loads a page at full speed and calculates what a slow phone would see. On
-  an Angular portfolio drawn by JavaScript that gave a first paint of 0.6 s; with the
+  an [Angular portfolio](examples/angular-portfolio.md) drawn by JavaScript that gave a first paint of 0.6 s; with the
   connection slowed for real it was 3.1 s. vitalsfix says when this can happen, and `--throttled` measures it.
 - **A dev server.** Measuring `npm run dev` gives meaningless numbers. vitalsfix recognises the dev servers of
   Next.js, Angular, Vite, Astro, Nuxt, SvelteKit, React Router, Gatsby, Docusaurus, VitePress, VuePress, Eleventy, Hugo, Jekyll, Hexo, MkDocs, Sphinx, mdBook, Quarto and more,

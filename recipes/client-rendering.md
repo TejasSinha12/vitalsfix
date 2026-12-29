@@ -71,7 +71,10 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
   route without a parameter (`RenderMode.Prerender` in `app.routes.server.ts`) and hydration. For a host that only takes files, set
   `"outputMode": "static"` in angular.json. When the build stops with "The operation was aborted due to timeout", a component starts
   a timer that never ends (a typing effect, a slideshow, `setInterval`): start it in `afterNextRender(() => ...)`, which only runs in
-  the browser.
+  the browser, and keep what it changes in a signal (the callback runs outside Angular's zone, so with `zone.js` a plain field
+  no longer updates the page: checked on 21). With routes loaded by `loadComponent`, add `withEnabledBlockingInitialNavigation()`
+  to `provideRouter`: without it Angular emptied the finished page until the route's file had arrived (CLS 0.097, 0 with it). On an
+  [Angular portfolio](../examples/angular-portfolio.md) prerendering took the first paint from 3.1 s to 0.7 s.
 
 ## Don't
 - Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the

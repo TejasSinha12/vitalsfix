@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New example: [an Angular portfolio](examples/angular-portfolio.md) drawn by JavaScript, first paint 3.1 s to 0.7 s by prerendering, with the
+  two problems that came with it (a timer that stops the build, a page that jumps) in the recipes.
 - `look` compares gradients too: their kind and colors, also on elements without text, such as the box behind a hero.
 - New option `--dark` for `audit` and `look`: the version of a page for visitors in dark mode, which can have other pictures and
   stylesheets. Without it pages are measured in light mode, as before. `compare` and `look` say when one side is dark and the other light.

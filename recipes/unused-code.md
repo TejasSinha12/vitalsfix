@@ -56,7 +56,8 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
   `hugo_stats.json`, and point the CSS tool at that file. Load page-specific JavaScript only on the page types that
   use it (`{{ if eq .Section "docs" }}`), with `js.Build` per entry.
 - **Angular:** routes written with `component:` are all in the main script. `loadComponent: () => import('./about/about').then((m) =>
-  m.About)` gives each its own file, and `@defer` does the same for a part of a page. A component's CSS file that
+  m.About)` gives each its own file (on a prerendered or server-rendered site with `withEnabledBlockingInitialNavigation()` in
+  `provideRouter`, or the page is emptied while that file loads), and `@defer` does the same for a part of a page. A component's CSS file that
   `@import`s the global stylesheet carries a copy of all of it: use `styles` in angular.json for that.
 
 ## Don't

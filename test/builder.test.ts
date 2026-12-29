@@ -21,6 +21,8 @@ const seen: [string, string, string[]][] = [
   ["quarto", "https://example.org/report.html", ["/report_files/libs/quarto-html/quarto.js"]],
   ["nuxt", "https://nuxt.com/", ["/_nuxt/entry.DH0j39h-.css"]],
   ["next", "https://nextjs.org/", ["/_next/static/immutable/chunks/2s84mgxyw3ok2.css"]],
+  ["angular", "https://angular.dev/", ["/styles-3DPZ5TDV.css", "/main-6S2EXADB.js"]],
+  ["angular", "https://rxjs.dev/", ["/polyfills.bc9d8207f7e2cd6f.js", "/main.c7428e100951acee.js"]],
   ["react-router", "https://reactrouter.com/", ["/assets/tailwind-Cgtbbhqy.css", "/assets/entry.client-BVIS7KF3.js"]],
 ];
 
@@ -56,13 +58,14 @@ describe("the site builder, from what the HTML says", () => {
       ["hugo", "<meta content='Hugo 0.119.0' name='generator'>"],
       ["mdbook", "<!-- Book generated using mdBook -->"],
       ["quarto", '<meta name="generator" content="quarto-1.11.10">'],
+      ["angular", '<app-root ng-version="22.3.0" ng-server-context="ssg">'],
     ]) {
       expect(builderNamed(`<head><title>x</title>${tag}</head>`), tag).toBe(id);
       expect(frameworkById(id)?.id).toBe(id);
     }
   });
   it("is not known from other tags or builders", () => {
-    for (const html of ['<meta name="generator" content="Pelican">', '<meta name="description" content="Hugo is a generator">', "<p>Jekyll v4</p>", '<meta name="generator">', '<meta name="generator" content="Hugolin 2">'])
+    for (const html of ['<meta name="generator" content="Pelican">', '<meta name="description" content="Hugo is a generator">', "<p>Jekyll v4</p>", '<p>It writes ng-version="22" there</p>', '<meta name="generator">', '<meta name="generator" content="Hugolin 2">'])
       expect(builderNamed(html), html).toBeUndefined();
   });
 });

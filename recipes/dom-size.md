@@ -30,6 +30,8 @@ browser: `document.querySelectorAll("*").length` in the console. Usual causes:
 - **Astro / SvelteKit / Vite / plain HTML:** `content-visibility: auto` on long sections, and render menus or
   modals only when opened (`{#if open}` in Svelte).
 - **WordPress:** page builders nest deeply; a lighter theme or the block editor makes far fewer elements.
+- **Angular:** put long sections below the first screen in `@defer (on viewport)`, `@if` instead of hiding with CSS, and long lists
+  in `<cdk-virtual-scroll-viewport>`.
 
 ## Don't
 - Don't hide content from search engines that the user wants indexed: pagination with real links is safer than

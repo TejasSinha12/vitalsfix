@@ -213,6 +213,9 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   Pages with `require.js` (checked: with it, `defer` broke Quarto's own scripts) and other people's scripts stay as they are. Then
   do the font step in the `fonts` recipe. On [Quarto's own docs](../examples/quarto-docs.md) both together took a page with a diagram from 46 to 85 and LCP
   from 7.4 s to 2.0 s, and a new Quarto site from 89 to 98. Try the search, the light/dark button and a diagram after.
+- **Angular:** `ng build` puts the CSS of the first screen in the page and loads the rest without blocking, but only for its own
+  stylesheets. A `<link rel="stylesheet">` to another server in `src/index.html` still blocks: install the package
+  (`npm i @fortawesome/fontawesome-free`) and list its CSS under `styles` in angular.json instead.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

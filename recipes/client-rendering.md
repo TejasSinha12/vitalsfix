@@ -63,6 +63,11 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
   or is filled in `onMounted`, is missing from that HTML: keep the hero and the first screen out of them.
 - **Docusaurus:** every page is prerendered to HTML at build time, then React takes over. What sits in
   `<BrowserOnly>`, or only appears after a `useEffect`, is missing from that HTML: keep the first screen out of them.
+- **Angular:** without `@angular/ssr` the server sends an empty `<app-root>`. `ng add @angular/ssr` adds prerendering for every
+  route without a parameter (`RenderMode.Prerender` in `app.routes.server.ts`) and hydration. For a host that only takes files, set
+  `"outputMode": "static"` in angular.json. When the build stops with "The operation was aborted due to timeout", a component starts
+  a timer that never ends (a typing effect, a slideshow, `setInterval`): start it in `afterNextRender(() => ...)`, which only runs in
+  the browser.
 
 ## Don't
 - Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the

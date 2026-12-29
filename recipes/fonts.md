@@ -306,6 +306,9 @@ shift it explains was made by a web font arriving (see step 5).
   and add both under `format: html:` in `_quarto.yml`: `theme: [cosmo, custom.scss]` and `include-in-header: fonts.html`. With a light
   and a dark theme, add `custom.scss` to both. On a new site, after the scripts of the `render-blocking` recipe, this took LCP from 2.4 s to
   2.1 s and the score from 95 to 97.
+- **Angular:** `ng build` copies the CSS of Google Fonts `<link>`s in `src/index.html` into the page, so no request to
+  `fonts.googleapis.com` is left; the font files still come from Google. For an icon font, use SVG icons instead
+  (`MatIconRegistry.addSvgIcon` with Angular Material).
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

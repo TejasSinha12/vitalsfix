@@ -54,6 +54,8 @@ something is on screen. The usual causes:
 - **MkDocs / Zensical:** Markdown pictures get no size. With `attr_list` under `markdown_extensions`, write
   `![](img/a.webp){ width="800" height="450" }`; the theme already has `height: auto`. A logo in an HTML block needs
   `width` and `height` too, also an SVG.
+- **Angular:** `NgOptimizedImage` (`ngSrc`) doesn't accept a picture without `width` and `height` (or `fill`). Give `@defer` blocks a
+  `@placeholder` as tall as what replaces it.
 
 ## Check
 Re-audit. CLS should be under 0.1 and the culprits gone.

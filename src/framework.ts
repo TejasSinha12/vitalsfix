@@ -31,6 +31,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "vitepress", name: "VitePress", packages: ["vitepress"], labels: ["VitePress", "Vue"] },
   // the older of the two: 1.x runs on Webpack, 2.x on Vite, Webpack or Rspack, and all prerender every page
   { id: "vuepress", name: "VuePress", packages: ["vuepress", "vuepress-vite", "vuepress-webpack"], labels: ["VuePress", "Vue"] },
+  // before Vite, which some Angular projects have for their tests. AngularJS (1.x) is the package "angular"
+  { id: "angular", name: "Angular", packages: ["@angular/core"], labels: ["Angular"] },
   { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
   // a client-rendered React app like a Vite one, so the React fixes apply; builds to build/, not dist/
   { id: "cra", name: "Create React App", packages: ["react-scripts"], labels: ["Create React App", "React"] },
@@ -138,6 +140,36 @@ function quartoOutput(dir: string): string {
   return set ?? (/^\s*type\s*:\s*["']?book\b/m.test(config) ? "_book" : "_site");
 }
 
+interface AngularBuild {
+  builder?: string;
+  options?: { outputPath?: string | { base?: string; browser?: string }; outputMode?: string; server?: unknown; ssr?: unknown };
+}
+
+/**
+ * How to serve what `ng build` writes, from angular.json's first application. Its folder is dist/<name>/browser since
+ * Angular 17 and dist/<name> with the older builder. With a server entry point the pages come from Node, except when
+ * every route is prerendered: then they are files. With neither, one index.html answers every address (`serve -s`).
+ * Null without an angular.json: Nx and Analog projects have none, and build elsewhere.
+ */
+function angularServe(dir: string): { command: string; url: string } | null {
+  const projects = readJson(join(dir, "angular.json"))?.projects as Record<string, { projectType?: string; architect?: { build?: AngularBuild }; targets?: { build?: AngularBuild } }> | undefined;
+  const app = Object.entries(projects ?? {}).find(([, p]) => p.projectType !== "library");
+  if (!app) return null;
+  const [name, project] = app;
+  const build = project.architect?.build ?? project.targets?.build ?? {};
+  const { outputPath = join("dist", name), outputMode, server, ssr } = build.options ?? {};
+  const base = typeof outputPath === "string" ? outputPath : outputPath.base ?? join("dist", name);
+  const inBrowser = typeof outputPath === "string" ? "browser" : outputPath.browser ?? "browser";
+  const folder = /:browser(-esbuild)?$/.test(build.builder ?? "") ? base : join(base, inBrowser);
+  const files = { command: `npm run build && npx serve ${folder}`, url: "http://localhost:3000" };
+  if (!server) return { ...files, command: files.command.replace("npx serve", "npx serve -s") };
+  if (outputMode === "static") return files;
+  const routes = readText(join(dir, "src", "app", "app.routes.server.ts"));
+  if (!ssr || (/RenderMode\.Prerender/.test(routes) && !/RenderMode\.(Server|Client)/.test(routes))) return files;
+  // without NG_ALLOWED_HOSTS it answers "URL with hostname "localhost" is not allowed" (checked on Angular 22.3)
+  return { command: `npm run build && NG_ALLOWED_HOSTS=localhost node ${join(base, "server", "server.mjs")}`, url: "http://localhost:4000" };
+}
+
 const UI_LIBRARIES: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte" };
 
 function readJson(file: string): Record<string, unknown> | null {
@@ -218,6 +250,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   astro: { command: "npm run build && npx astro preview", url: "http://localhost:4321" },
   sveltekit: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
   vite: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
+  // the folder has the project's name in it: see angularServe
+  angular: { command: "npm run build && npx serve -s dist/<project>/browser", url: "http://localhost:3000" },
   cra: { command: "npm run build && npx serve -s build", url: "http://localhost:3000" },
   gatsby: { command: "npm run build && npx gatsby serve", url: "http://localhost:9000" },
   "react-router": { command: "npm run build && npm start", url: "http://localhost:3000" },
@@ -277,6 +311,7 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
   if (dir && (framework.id === "mkdocs" || framework.id === "zensical")) {
     return { ...serve, command: serve.command.replace(/site$/, siteDir(dir)) };
   }
+  if (dir && framework.id === "angular") return angularServe(dir);
   if (dir && framework.id === "hexo") {
     const out = /^public_dir\s*:\s*["']?([^"'#\s]+)/m.exec(readText(join(dir, "_config.yml")))?.[1];
     return out ? { ...serve, command: serve.command.replace(/public$/, out) } : serve;

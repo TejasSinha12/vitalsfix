@@ -219,6 +219,15 @@ describe("devServerOf", () => {
     expect(devServerOf(page("hugo-production"))).toBeUndefined();
   });
 
+  it("knows ng serve, with and without server rendering", () => {
+    // from `ng new` and `ng new --ssr` (Angular 22.3), shortened
+    const head = '<head>\n  <script type="module" src="/@vite/client"></script>\n\n  <base href="/"><link rel="stylesheet" href="styles.css"></head>';
+    for (const app of ["<app-root></app-root>", '<app-root ng-version="22.3.4" ng-server-context="ssg"><h1>Hello</h1></app-root>']) {
+      expect(devServerOf(`<html>${head}\n<body>\n  ${app}\n<script src="main.js" type="module"></script></body></html>`)).toBe("Angular dev server (ng serve)");
+      expect(devServerOf(`<html><head></head><body>${app}<script src="main-XIJRH37K.js" type="module"></script></body></html>`)).toBeUndefined();
+    }
+  });
+
   it("knows quarto preview by the reload client it adds", () => {
     const script = '<script type="text/javascript" src="quarto-preview.js"></script>';
     expect(devServerOf(`<html><body>Hi</body></html>\n${script}`)).toBe("Quarto dev server (quarto preview)");

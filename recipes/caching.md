@@ -69,6 +69,11 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
 - **Quarto:** in `site_libs/`, only the theme and code color stylesheets have a hash in their name
   (`bootstrap-<hash>.min.css`): a year is safe for those. The scripts, `bootstrap-icons.css` and your own pictures keep
   their names: hours, or days for the ones that only change with a new Quarto version.
+- **Angular:** `ng build` puts hashed files (`main-6S2EXADB.js`, `styles-3DPZ5TDV.css`) next to `index.html`, not in a folder of
+  their own, so write the one-year rule for `/*.js`, `/*.css` and `/media/*` (fonts and pictures from your CSS). Files
+  from `public/` or `assets/` keep their names: hours, not a year. The `server.ts` of `ng add @angular/ssr` gives everything in
+  `browser/` a year, those included (checked on 22.3): a replaced `logo.svg` stays old for people who have been there. Give it
+  a new name, or lower `maxAge` for such files.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

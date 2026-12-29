@@ -53,6 +53,8 @@ while the whole page scrolls.
 - **WordPress:** the animation usually comes from the theme or a slider / page-builder plugin: change its effect to
   fade or slide (transform), or turn off "entrance animations" in the builder.
 - **Plain HTML:** change the `@keyframes` / `transition` in your CSS as above.
+- **Angular:** `animate.enter` / `animate.leave` (Angular 20.2 and later) put your own CSS classes on an element: animate
+  `transform` and `opacity` in them. The older `@angular/animations` package also adds its script to the page.
 
 ## Don't
 - Don't add `will-change` to many elements: each one uses memory. Only add it to one element that is about to animate.

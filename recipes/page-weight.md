@@ -107,6 +107,8 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 - **Jekyll:** images are copied as they are, so a big PNG in `assets/img/` is sent whole. On
   [beautiful-jekyll](../examples/beautiful-jekyll.md) one post thumbnail was 396 KB of the home page's 913 KB; as a
   384 px WebP the page is 524 KB.
+- **Angular:** `ng build` prints the size of every file; `ng build --stats-json` writes what is in them (open `stats.json` on
+  [esbuild.github.io/analyze](https://esbuild.github.io/analyze/)). Keep `budgets` in angular.json, so a build that grows fails.
 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.

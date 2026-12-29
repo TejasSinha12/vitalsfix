@@ -105,6 +105,8 @@ stylesheet followed by a font with `font-display: swap`: the text is on screen b
   address in `extra_css` in `mkdocs.yml` instead. Do it together with the theme's Google Fonts (`vitalsfix recipe fonts`): on
   Typer's docs, two `@import`s made into links changed nothing (first paint 1.9 s before and after, 3 runs, twice), because
   the theme's own Google stylesheet held the page back just as long.
+- **Angular:** the scripts a lazy route needs are found only after the main script has run. Prerendered pages
+  (`ng add @angular/ssr`) have a `modulepreload` for each of them in the HTML (checked on 21).
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.

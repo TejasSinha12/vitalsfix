@@ -83,6 +83,10 @@ there before changing links.)
 - **Quarto:** the site is static files in `_site/` (`_book/` for a book), so the host decides compression and caching.
   Measure the output of `quarto render` with `npx serve _site`, not `quarto preview`, which sends every file uncompressed
   (the main stylesheet is 490 KB there, 66 KB compressed) and with `no-store`.
+- **Angular:** a prerendered or client-rendered site is static files in `dist/<project>/browser`, so the host compresses them. The
+  `server.ts` of `ng add @angular/ssr` sends everything uncompressed (checked on 22.3): `npm i compression`, then
+  `app.use(compression())` before `express.static`. "URL with hostname ... is not allowed" means your address is missing from
+  `security.allowedHosts` in angular.json, or from the `NG_ALLOWED_HOSTS` variable.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

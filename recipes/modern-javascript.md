@@ -60,6 +60,8 @@ bundler handles it).
 - **Jekyll:** Sass files that Jekyll builds (a `.scss` file with front matter, like minima's `assets/main.scss`)
   come out unminified unless `_config.yml` has `sass:` with `style: compressed` (minima's CSS: 9.8 KB to 7.2 KB,
   checked on Jekyll 4.4). Jekyll doesn't bundle or minify JavaScript: minify scripts before they go in `assets/`.
+- **Angular:** the browsers `ng build` writes for are in `.browserslistrc` (none in a new project: modern ones only). Delete old
+  entries such as `IE 11` or `> 0.5%`.
 
 ## Don't
 - Don't drop support for browsers the user's visitors use. If unsure, ask, or keep a legacy build.

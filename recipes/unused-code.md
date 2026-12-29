@@ -55,6 +55,9 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
 - **Hugo:** with Tailwind or PurgeCSS, turn on `build.buildStats` so Hugo writes the classes it used to
   `hugo_stats.json`, and point the CSS tool at that file. Load page-specific JavaScript only on the page types that
   use it (`{{ if eq .Section "docs" }}`), with `js.Build` per entry.
+- **Angular:** routes written with `component:` are all in the main script. `loadComponent: () => import('./about/about').then((m) =>
+  m.About)` gives each its own file, and `@defer` does the same for a part of a page. A component's CSS file that
+  `@import`s the global stylesheet carries a copy of all of it: use `styles` in angular.json for that.
 
 ## Don't
 - Don't delete code you haven't confirmed is unused on every page and in every state (logged in, mobile menu open,

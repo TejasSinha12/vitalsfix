@@ -173,6 +173,31 @@ describe("productionServe", () => {
     });
   });
 
+  it("finds Angular from its package, also next to Vite, and not AngularJS", () => {
+    const angular = { id: "angular", name: "Angular", labels: ["Angular"] };
+    expect(detectFramework(project({ "package.json": pkg({ "@angular/core": "^22.3.0" }, { vitest: "5", vite: "8" }) }))).toEqual(angular);
+    expect(frameworkById("Angular")).toEqual(angular);
+    expect(detectFramework(project({ "package.json": pkg({ angular: "1.8" }), "index.html": "" }))!.id).toBe("html");
+  });
+
+  it("serves the folder an Angular project builds to, or its own server", () => {
+    const serve = (options: object, more: Record<string, string> = {}, builder = "@angular/build:application") =>
+      productionServe(frameworkById("angular")!, project({ "angular.json": JSON.stringify({ projects: { ui: { projectType: "library" }, shop: { projectType: "application", architect: { build: { builder, options } } } } }), ...more }));
+    // what `ng new` writes, without and with --ssr (Angular 22.3)
+    expect(serve({ browser: "src/main.ts" })).toEqual({ command: "npm run build && npx serve -s dist/shop/browser", url: "http://localhost:3000" });
+    const ssr = { server: "src/main.server.ts", outputMode: "server", ssr: { entry: "src/server.ts" } };
+    const routes = (mode: string) => ({ "src/app/app.routes.server.ts": `export const serverRoutes = [{ path: '**', renderMode: RenderMode.${mode} }];` });
+    expect(serve(ssr, routes("Prerender"))!.command).toBe("npm run build && npx serve dist/shop/browser");
+    expect(serve(ssr, routes("Server"))).toEqual({ command: "npm run build && NG_ALLOWED_HOSTS=localhost node dist/shop/server/server.mjs", url: "http://localhost:4000" });
+    expect(serve({ ...ssr, outputMode: "static", ssr: true })!.command).toBe("npm run build && npx serve dist/shop/browser");
+    // the older builder has no browser/ folder; outputPath can be a folder or two
+    expect(serve({ outputPath: "dist/old" }, {}, "@angular-devkit/build-angular:browser")!.command).toBe("npm run build && npx serve -s dist/old");
+    expect(serve({ outputPath: { base: "docs", browser: "" } })!.command).toBe("npm run build && npx serve -s docs");
+    expect(serve({}, { "pnpm-lock.yaml": "" })!.command).toBe("pnpm run build && npx serve -s dist/shop/browser");
+    // Nx has a project.json per app instead
+    expect(productionServe(frameworkById("angular")!, project({ "nx.json": "{}" }))).toBeNull();
+  });
+
   it("finds Quarto from _quarto.yml, and serves the folder it renders to", () => {
     const quarto = { id: "quarto", name: "Quarto", labels: ["Quarto", "plain HTML"] };
     expect(detectFramework(project({ "_quarto.yml": "project:\n  type: website\n", "index.html": "" }))).toEqual(quarto);

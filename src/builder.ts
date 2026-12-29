@@ -1,7 +1,7 @@
 /**
  * What each site builder calls the files it writes, checked on live sites: astro.build, svelte.dev, docusaurus.io,
  * vitepress.dev, docs.scrapy.org, numpy.org, python-httpx.org, typer.tiangolo.com, gatsbyjs.com, nuxt.com, nextjs.org,
- * reactrouter.com and doc.rust-lang.org/book. The first that fits wins. Hugo, Jekyll, Eleventy and Vite name files as the site's author likes, so
+ * reactrouter.com, doc.rust-lang.org/book, angular.dev, material.angular.dev and rxjs.dev. The first that fits wins. Hugo, Jekyll, Eleventy and Vite name files as the site's author likes, so
  * their pages can only be told by what the HTML says (see GENERATORS).
  */
 const MARKS: [id: string, file: RegExp][] = [
@@ -13,6 +13,8 @@ const MARKS: [id: string, file: RegExp][] = [
   ["docusaurus", /\/assets\/js\/runtime~main\.[0-9a-f]{8,}\.js$/],
   ["vitepress", /\/assets\/chunks\/(?:framework|theme)\.[\w-]{8,}\.js$|\/assets\/.+\.md\.[\w-]{8,}(?:\.lean)?\.js$/],
   ["react-router", /\/assets\/(?:entry\.client|manifest)-[\w-]{8}\.js$/],
+  // main-6S2EXADB.js since Angular 17 (esbuild writes its hash in A-Z and 2-7), polyfills.bc9d8207f7e2cd6f.js before
+  ["angular", /\/main-[A-Z2-7]{8}\.js$|\/polyfills\.[0-9a-f]{16,20}\.js$/],
   ["zensical", /\/assets\/stylesheets\/(?:modern|classic)\/main\.[0-9a-f]{8}\.min\.css$/],
   ["mkdocs", /\/assets\/(?:stylesheets\/main|javascripts\/bundle)\.[0-9a-f]{8}\.min\.(?:css|js)$/],
   ["sphinx", /\/_static\/(?:pygments\.css|documentation_options\.js|doctools\.js)$/],
@@ -66,6 +68,8 @@ const GENERATORS: [id: string, name: RegExp][] = [
 /** The site builder a page's HTML names, for one whose files show none: an id of the frameworks the recipes know. */
 export function builderNamed(html: string): string | undefined {
   if (/<!-- Book generated using mdBook -->/.test(html)) return "mdbook";
+  // written on the root element of every page Angular rendered on a server or while building
+  if (/<[a-z][\w-]*\s[^>]*\bng-version="/i.test(html)) return "angular";
   const names = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .filter(([tag]) => /\sname\s*=\s*["']?generator["'\s/>]/i.test(tag))
     .map(([tag]) => /\scontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag)?.slice(1).find(Boolean)?.trim() ?? "");

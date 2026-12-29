@@ -95,7 +95,7 @@ function realLoadMs(lcp: NonNullable<Report["lcp"]>) {
  * True when the simulated LCP is more than 3 times the real one, so the longest phase is only a hint.
  */
 export function sharesMayMislead(report: Report) {
-  if (!report.lcp || report.metrics.lcp === undefined) return false;
+  if (!report.lcp || report.metrics.lcp === undefined || report.throttled) return false;
   const real = realLoadMs(report.lcp);
   return real > 0 && report.metrics.lcp > real * 3;
 }
@@ -162,7 +162,7 @@ export function recipeCommand(recipe: string, report: Pick<Report, "frameworkFla
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
-  const about = [report.device, report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
+  const about = [report.device, report.throttled ? "throttled" : "", report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
   if (report.devServer) lines.push(yellow(`This page comes from a ${report.devServer}. Dev servers are slow on purpose, so these numbers don't count:`), yellow(`build the site and measure the production server instead (vitalsfix init prints the command).`));

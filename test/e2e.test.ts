@@ -42,6 +42,24 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("end to end on the slow test sit
   }, 120_000);
 });
 
+describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that JavaScript draws, measured with a slowed connection", () => {
+  it("counts the wait for the script, which takes over a second on slow 4G", async () => {
+    // random letters, so 250 KB stay 250 KB: 1.4 s at the 1,475 kbit/s Chrome is slowed to
+    const letters = Array.from({ length: 250_000 }, (_, i) => String.fromCharCode(97 + ((i * 7919 + (i >> 3)) % 26))).join("");
+    const server = createServer((req, res) => {
+      if (req.url === "/app.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end(`"${letters}";document.body.innerHTML = "<h1>Drawn by JavaScript</h1>"`);
+      res.writeHead(200, { "content-type": "text/html" }).end('<!doctype html><title>x</title><body><script type="module" src="/app.js"></script>');
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      const report = toReport(await measure(`http://127.0.0.1:${(server.address() as { port: number }).port}/`, { throttled: true }));
+      expect(report.metrics.fcp).toBeGreaterThan(1400);
+    } finally {
+      server.close();
+    }
+  }, 120_000);
+});
+
 describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that can't be measured among others", () => {
   it("doesn't throw away the other pages' reports", async () => {
     let asked = 0;

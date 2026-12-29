@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New option `audit --throttled`: slows Chrome's connection and processor down for real. Lighthouse normally loads the page at full
+  speed and calculates the rest, which can leave out the wait for scripts that draw the page. `compare` says when only one of
+  two reports was measured this way.
 - Fixed: icon fonts whose file name got a hash from the build (`fa-solid-900-MIABT3M5.woff2`: Angular, Vite, Next.js, webpack, Astro) were
   taken for text fonts, with the advice to cut them to the characters of the page's text, which would remove the icons.
 - New framework: Angular, found from its package or from the files of a live page, with its own steps in every recipe. The build

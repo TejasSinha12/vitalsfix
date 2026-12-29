@@ -729,6 +729,8 @@ describe("mismatchesOf", () => {
   });
 
   it("is part of every comparison", () => {
+    expect(mismatchesOf(r(), r({ throttled: true }))).toEqual(["measured without --throttled before and with --throttled after"]);
+    expect(mismatchesOf(r({ throttled: true }), r({ throttled: true }))).toEqual([]);
     expect(compare(r(), r({ device: "desktop", score: 99 })).mismatches).toEqual(["measured as mobile before and desktop after"]);
   });
 });

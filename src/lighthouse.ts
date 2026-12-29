@@ -24,6 +24,12 @@ export interface LighthouseResult {
 export interface RunOptions {
   /** Measure as a desktop instead of a phone (Lighthouse's default is a mid-range phone on 4G). */
   desktop?: boolean;
+  /**
+   * Slow Chrome's connection and processor down for real. Lighthouse's default loads the page at full speed and calculates
+   * what a slow phone would have seen, which can leave out the wait for scripts that draw the page: an Angular portfolio
+   * got a first paint of 0.6 s that way and 3.1 s with a slowed connection.
+   */
+  throttled?: boolean;
 }
 
 /**
@@ -79,7 +85,7 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
   try {
     const result = await lighthouse(
       url,
-      { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance"] },
+      { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance"], ...(options.throttled ? { throttlingMethod: "devtools" as const } : {}) },
       options.desktop ? desktopConfig : undefined,
     );
     if (!result) throw new Error("Lighthouse returned no result for " + url);

@@ -171,7 +171,7 @@ npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json
 | Command | What it does |
 |---|---|
 | `init` | Set up Claude Code, Cursor or Codex in this project |
-| `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--out file`, `--json`, `--markdown`, `--budget`, `--pages file`, `--sitemap url` |
+| `audit <url> [more urls]` | Measure pages and list what makes them slow. `--runs 3` for a median, `--desktop`, `--throttled` (slow the connection for real), `--out file`, `--json`, `--markdown`, `--budget`, `--pages file`, `--sitemap url` |
 | `compare <before> [after]` | Score and Core Web Vitals changes, fixed and new problems. Without `after`, the last audit is used. Two folders are compared page by page. Exits 1 if it got slower |
 | `look <url>`, then `look <before> <after>` | Did the fix change how the page looks? Compares the place, size and color of every text and picture on a phone and a desktop. Exits 1 if something changed |
 | `recipe [name]` | How to fix a problem, for your framework. `--framework <id>` to choose, `--all` for every framework |

@@ -42,6 +42,8 @@ Usage
       --limit <n>      at most n pages from --sitemap (default 10)
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone
+      --throttled      slow the connection down for real instead of calculating the times (slower, and closer to
+                       what visitors see on pages that JavaScript draws)
       --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json). With several
                        pages, a folder: one report per page, named after its path (home.json, blog.json)
       --json           print JSON instead of the summary
@@ -95,6 +97,7 @@ async function audit(args: string[]) {
     options: {
       runs: { type: "string" },
       desktop: { type: "boolean" },
+      throttled: { type: "boolean" },
       out: { type: "string" },
       json: { type: "boolean" },
       markdown: { type: "boolean" },
@@ -135,10 +138,10 @@ async function audit(args: string[]) {
   const failed: { url: string; message: string }[] = [];
   for (const [i, url] of urls.entries()) {
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
-    if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""})${page}...`);
+    if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""}${values.throttled ? ", throttled" : ""})${page}...`);
     let results: Awaited<ReturnType<typeof measureRuns>>;
     try {
-      results = await measureRuns(url, runs, { desktop: values.desktop });
+      results = await measureRuns(url, runs, { desktop: values.desktop, throttled: values.throttled });
     } catch (error) {
       // one page of ten that can't be measured shouldn't throw away the other nine
       if (urls.length === 1) throw error;
@@ -148,6 +151,7 @@ async function audit(args: string[]) {
     }
     const lhr = medianRun(results);
     const report = toReport(lhr, device);
+    if (values.throttled) report.throttled = true;
     const spread = runSpreadOf(results);
     if (spread) report.runs = spread;
     // the page's own files say more than the folder the audit is run in, which may be another project's; pages.github.com moves on to docs.github.com

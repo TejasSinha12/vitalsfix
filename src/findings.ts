@@ -184,6 +184,8 @@ export interface Report {
   url: string;
   measuredAt: string;
   device: "mobile" | "desktop";
+  /** Set when the connection and processor were slowed for real (--throttled) instead of the times being calculated. */
+  throttled?: true;
   /** The project's framework when vitalsfix could tell, e.g. "Next.js", so recipes can show its fixes. */
   framework?: string;
   /** Its id, when `vitalsfix recipe` can't find it out in this folder: `--framework` belongs in the command. */
@@ -969,6 +971,8 @@ export interface Comparison {
 export function mismatchesOf(before: Report, after: Report): string[] {
   const out: string[] = [];
   if (before.device !== after.device) out.push(`measured as ${before.device} before and ${after.device} after`);
+  const way = (r: Report) => (r.throttled ? "with --throttled" : "without --throttled");
+  if (!before.throttled !== !after.throttled) out.push(`measured ${way(before)} before and ${way(after)} after`);
   const path = (url: string) => {
     try {
       const u = new URL(url);

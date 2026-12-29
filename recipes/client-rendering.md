@@ -12,6 +12,10 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
 - `vitalsfix audit` fetches the page's HTML (before any JavaScript runs) and looks for the LCP element in it: the
   image's file name, or the first words of its text.
 - Check by hand: `curl -s http://localhost:3000/ | grep -c "your headline"` prints 0 when the text is not there.
+- Measure with `--throttled`, before and after. Lighthouse normally calculates its times, and for a page that JavaScript
+  draws they can leave out the wait for the scripts: three such apps got a first paint of 0.6-0.8 s calculated and
+  1.7-3.1 s with a slowed connection. Prerendering the slowest of them then looked like a step back (LCP 0.6 s to 3.0 s
+  calculated) while a visitor's wait went from 3.1 s to 0.7 s.
 
 ## Fix, in this order
 1. **Make the first screen static HTML.** Prerender (build the page to HTML at build time) or server-render it, so

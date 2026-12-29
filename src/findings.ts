@@ -958,6 +958,8 @@ export interface Comparison {
    * that was there before, so undoing it is the wrong advice (see uncoveredShift).
    */
   uncoveredShift?: { faster: "fcp" | "lcp" | "speedIndex"; before: number; after: number; clsBefore: number; clsAfter: number };
+  /** Set when the page is no longer drawn by JavaScript: a lower calculated score doesn't show that it got slower. */
+  nowInHtml?: true;
   /** Set when the page after the fix has more lazy pictures that only Lighthouse downloads (see Report.lazyAhead). */
   lazyAhead?: LazyAhead;
   /** Ways the two reports were measured differently, which make the comparison unfair (empty when they match). */
@@ -973,6 +975,11 @@ export function mismatchesOf(before: Report, after: Report): string[] {
   if (before.device !== after.device) out.push(`measured as ${before.device} before and ${after.device} after`);
   const way = (r: Report) => (r.throttled ? "with --throttled" : "without --throttled");
   if (!before.throttled !== !after.throttled) out.push(`measured ${way(before)} before and ${way(after)} after`);
+  // prerendering an Angular portfolio: 0.6 to 0.8 s as Lighthouse calculates it, 3.1 to 0.7 s with a slowed connection
+  if (nowInHtml(before, after) || nowInHtml(after, before)) {
+    const [drawn, sent] = before.lcp!.inHtml ? ["after", "before"] : ["before", "after"];
+    out.push(`JavaScript draws the page in the ${drawn} report and the server sends it in the ${sent} one: calculated times can leave out the wait for the scripts, so measure both with --throttled`);
+  }
   const path = (url: string) => {
     try {
       const u = new URL(url);
@@ -1013,6 +1020,15 @@ function spreadText(min: number, max: number) {
 export const NOISE = 3;
 
 /**
+ * Whether first paint and LCP can be too good: Lighthouse calculated them, and JavaScript draws the page. Three such apps
+ * (Vite with React, Angular's starter, an Angular portfolio) had a first paint of 0.6 to 0.8 s calculated and 1.7 to 3.1 s
+ * with a slowed connection.
+ */
+export const mayLeaveOutScripts = (r: Report): boolean => r.lcp?.inHtml === false && !r.throttled;
+
+export const LEFT_OUT_NOTE = "First paint and LCP are calculated here and can leave that wait out: measure with --throttled to see it";
+
+/**
  * Whether a page shows much sooner but jumps much more than before. Layout shift counts only what moves on screen, so
  * showing a page earlier makes movements count that ran unseen until then. On HTML5 UP's Dimension, no longer hiding
  * the page until it had loaded took the speed index from 4.3 to 1.7 s and CLS from 0.19 to 0.77, and the score from 81
@@ -1028,6 +1044,9 @@ export function uncoveredShift(before: Report, after: Report): Comparison["uncov
   if (!gains.length) return undefined;
   return { ...gains.reduce((a, b) => (b.before - b.after > a.before - a.after ? b : a)), clsBefore, clsAfter };
 }
+
+/** Whether JavaScript drew the page in the first report and the server sends it in the second, with calculated times. */
+const nowInHtml = (first: Report, second: Report) => mayLeaveOutScripts(first) && !second.throttled && second.lcp?.inHtml === true;
 
 export function compare(before: Report, after: Report): Comparison {
   const metrics: MetricChange[] = (Object.keys(METRIC_IDS) as (keyof Metrics)[]).map((m) => {
@@ -1046,6 +1065,7 @@ export function compare(before: Report, after: Report): Comparison {
     added: [...now].filter((c) => !was.has(c)),
     regressed: after.score < before.score - NOISE,
     ...(uncovered ? { uncoveredShift: uncovered } : {}),
+    ...(nowInHtml(before, after) ? { nowInHtml: true as const } : {}),
     ...(after.lazyAhead && after.lazyAhead.bytes > (before.lazyAhead?.bytes ?? 0) ? { lazyAhead: after.lazyAhead } : {}),
     mismatches: mismatchesOf(before, after),
   };

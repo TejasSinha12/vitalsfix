@@ -6,6 +6,7 @@ import type { LighthouseResult } from "../src/lighthouse.js";
 import { checkPageHtml, devServerOf, lcpInHtml, textOf } from "../src/rendering.js";
 // @ts-expect-error plain JS test helper
 import { serve } from "./fixtures/serve.mjs";
+import { reportMarkdown } from "../src/markdown.js";
 import { printReport } from "../src/report.js";
 
 const SPA = `<!doctype html><html><head><title>App</title><script defer src="/static/js/main.82be21ed.js"></script></head>
@@ -94,6 +95,9 @@ describe("the audit output", () => {
     const text = log.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(text).toContain("not in the HTML the server sends");
     expect(text).toContain("vitalsfix recipe client-rendering");
+    expect(text).toContain("measure with --throttled to see it");
+    expect(reportMarkdown(report)).toContain("JavaScript draws this page. First paint and LCP are calculated here");
+    expect(reportMarkdown({ ...report, throttled: true })).not.toContain("calculated here");
     // the slow site's LCP time is mostly "drawing": for a client-rendered element that is the app's JavaScript
     expect(text).toContain("mostly drawing (Element render delay): vitalsfix recipe client-rendering");
     expect(text.match(/recipe client-rendering/g)).toHaveLength(1);
@@ -106,6 +110,7 @@ describe("the audit output", () => {
     printReport(report);
     const text = log.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(text).not.toContain("client-rendering");
+    expect(text).not.toContain("--throttled");
     expect(text).toContain("vitalsfix recipe render-blocking");
   });
 });

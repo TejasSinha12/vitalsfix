@@ -1,5 +1,5 @@
 import type { BudgetMiss } from "./budget.js";
-import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report } from "./findings.js";
+import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts } from "./findings.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
 
@@ -154,6 +154,8 @@ export function lazyAheadText(ahead: LazyAhead | undefined): string | undefined 
   return `The page weight counts ${formatBytes(ahead.bytes)} for ${what} far down the page. Lighthouse downloads ${ahead.count > 1 ? "them" : "it"}, a visitor on 4G only after scrolling.`;
 }
 
+export const NOW_IN_HTML_TEXT = "The server now sends what JavaScript drew before, so keep the change until you have measured both with --throttled.";
+
 /** The command that shows a fix, with the page's framework when this folder doesn't show it. */
 export function recipeCommand(recipe: string, report: Pick<Report, "frameworkFlag">): string {
   return `vitalsfix recipe ${recipe}${report.frameworkFlag ? ` --framework ${report.frameworkFlag}` : ""}`;
@@ -188,6 +190,7 @@ export function printReport(report: Report) {
     const recipe = lcp.inHtml === false && lcp.biggest === "drawing" ? "client-rendering" : lcp.recipe;
     if (lcp.inHtml === false) {
       lines.push(yellow(`                       not in the HTML the server sends: JavaScript draws it, so it waits for the scripts`));
+      if (mayLeaveOutScripts(report)) lines.push(yellow(`                       ${LEFT_OUT_NOTE}`));
       if (lcpIsSlow(report) && recipe !== "client-rendering") lines.push(dim(`                       put it in the HTML (prerender or server-render): ${recipeCommand("client-rendering", report)}`));
     }
     lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
@@ -322,6 +325,7 @@ export function printComparison(c: Comparison) {
   if (c.added.length) lines.push("", red("New problems:"), ...c.added.map((id) => red(`  - ${problemName(id)}`)));
   const uncovered = uncoveredText(c);
   if (uncovered) lines.push("", ...(c.regressed ? [red("Lower score than before.")] : []), yellow(uncovered), "");
+  else if (c.regressed && c.nowInHtml) lines.push("", red("Lower score than before."), yellow(NOW_IN_HTML_TEXT), "");
   else lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
   console.log(lines.join("\n"));
 }
@@ -372,9 +376,11 @@ export function printFoldersSummary(pages: (Comparison & { page: string })[], on
   if (onlyBefore.length) lines.push(dim(`  Only in the first folder: ${onlyBefore.join(", ")}`));
   if (onlyAfter.length) lines.push(dim(`  Only in the second folder: ${onlyAfter.join(", ")}`));
   const lower = pages.filter((p) => p.regressed);
-  const slower = lower.filter((p) => !p.uncoveredShift).map((p) => p.page);
+  const slower = lower.filter((p) => !p.uncoveredShift && !p.nowInHtml).map((p) => p.page);
   const uncovered = lower.filter((p) => p.uncoveredShift).map((p) => p.page);
   lines.push("");
+  const inHtml = lower.filter((p) => p.nowInHtml && !p.uncoveredShift).map((p) => p.page);
+  if (inHtml.length) lines.push(yellow(`Lower score than before: ${inHtml.join(", ")}. ${NOW_IN_HTML_TEXT}`));
   if (slower.length) lines.push(red(`Slower than before: ${slower.join(", ")}. Undo the last change.`));
   if (uncovered.length) lines.push(yellow(`Shows sooner but jumps more: ${uncovered.join(", ")}. Fix the jump before you undo anything (vitalsfix recipe layout-shift).`));
   if (!lower.length) lines.push(green("No page got slower."));

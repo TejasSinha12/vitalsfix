@@ -41,7 +41,9 @@ speed-up you didn't measure.
   drawing) and which recipe shortens the longest part. Start there, unless it warns that the shares come from the
   real load on this machine and the simulated LCP is far slower: then start with the biggest problems in the list.
 - If it says the LCP element is **not in the HTML the server sends**, JavaScript draws it (a single-page app). Image
-  and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first.
+  and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first. Measure such a page with
+  `--throttled`, before and after: Lighthouse's calculated times can leave out the wait for the scripts, and then
+  prerendering looks like a step back.
 - **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already
   loads (it downloads them twice). Keep a prefetch for the next page only if `compare` shows it doesn't slow this one.
 - **Old font formats** (`old-font-format`): convert each TTF/OTF/WOFF to WOFF2 (the fonts recipe has the command), keep

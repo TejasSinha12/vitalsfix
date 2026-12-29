@@ -6,7 +6,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
 2. Take the biggest problem, read its fix: `npx vitalsfix recipe <name>` (run from the project folder, it shows the
    fixes for the detected framework), and make one small change. For a slow LCP, start with the recipe the audit names
    under "LCP time goes to"; if it says the LCP element is not in the HTML the server sends, start with
-   `npx vitalsfix recipe client-rendering`. If it warns the shares come from the real load and the simulated LCP is far
+   `npx vitalsfix recipe client-rendering`, and measure with `--throttled` before and after (the calculated times can
+   leave out the wait for the scripts). If it warns the shares come from the real load and the simulated LCP is far
    slower, start with the biggest problems in the list instead. If the layout-shift finding says every cause is a
    "Web font", give the fallback font the web font's sizes (fonts recipe, step 5) rather than dropping
    `font-display: swap`. A blocking file marked "from another server" (a CDN's Bootstrap or Google Fonts) can be

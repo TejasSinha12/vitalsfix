@@ -731,6 +731,11 @@ describe("mismatchesOf", () => {
   it("is part of every comparison", () => {
     expect(mismatchesOf(r(), r({ throttled: true }))).toEqual(["measured without --throttled before and with --throttled after"]);
     expect(mismatchesOf(r({ throttled: true }), r({ throttled: true }))).toEqual([]);
+    const lcp = (inHtml: boolean) => ({ lcp: { phases: [], biggest: "drawing", recipe: "render-blocking", inHtml } }) as unknown as Partial<Report>;
+    expect(mismatchesOf(r(lcp(false)), r(lcp(true)))[0]).toMatch(/^JavaScript draws the page in the before report .* measure both with --throttled$/);
+    expect(mismatchesOf(r(lcp(true)), r(lcp(false)))[0]).toContain("draws the page in the after report");
+    expect(mismatchesOf(r(lcp(false)), r(lcp(false)))).toEqual([]);
+    expect(mismatchesOf(r({ ...lcp(false), throttled: true }), r({ ...lcp(true), throttled: true }))).toEqual([]);
     expect(compare(r(), r({ device: "desktop", score: 99 })).mismatches).toEqual(["measured as mobile before and desktop after"]);
   });
 });

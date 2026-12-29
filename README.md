@@ -135,6 +135,9 @@ show, all found on real sites first:
   drawing while a 4 MB image was the real problem.
 - **Content that JavaScript draws.** It checks whether the LCP element is in the HTML the server sends. If not, the
   page is client-rendered, and image and CSS fixes won't help much until that changes.
+- **Times that are too good to be true.** Lighthouse loads a page at full speed and calculates what a slow phone would see. On
+  an Angular portfolio drawn by JavaScript that gave a first paint of 0.6 s; with the
+  connection slowed for real it was 3.1 s. vitalsfix says when this can happen, and `--throttled` measures it.
 - **A dev server.** Measuring `npm run dev` gives meaningless numbers. vitalsfix recognises the dev servers of
   Next.js, Angular, Vite, Astro, Nuxt, SvelteKit, React Router, Gatsby, Docusaurus, VitePress, VuePress, Eleventy, Hugo, Jekyll, Hexo, MkDocs, Sphinx, mdBook, Quarto and more,
   and says so.

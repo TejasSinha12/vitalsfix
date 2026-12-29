@@ -90,6 +90,25 @@ describe("printComparison", () => {
     expect(comparisonMarkdown(both[0])).toContain("⚠️ **Lower score than before.** The page shows much sooner");
   });
 
+  it("doesn't say undo when the server now sends what JavaScript drew", () => {
+    // an Angular portfolio before and after prerendering, measured on 2026-12-29: 3.1 s and 0.7 s with a slowed connection
+    const lcp = (inHtml: boolean) => ({ element: "h1.home-title", phases: [{ phase: "drawing", label: "Element render delay", ms: 60, share: 100 }], biggest: "drawing", recipe: "render-blocking", inHtml }) as unknown as Report["lcp"];
+    const drawn = { ...base, score: 100, metrics: { fcp: 603, lcp: 603 }, lcp: lcp(false) };
+    const sent = { ...base, score: 94, metrics: { fcp: 775, lcp: 3020 }, lcp: lcp(true) };
+    const text = printed(drawn, (b) => printComparison(compare(b, sent)));
+    expect(text).toContain("Lower score than before.");
+    expect(text).toContain("keep the change until you have measured both with --throttled");
+    expect(text).not.toContain("Undo");
+    expect(comparisonMarkdown(compare(drawn, sent))).toContain("⚠️ **Lower score than before.** The server now sends");
+    vi.restoreAllMocks();
+    expect(printed(drawn, () => printFoldersSummary([{ page: "home", ...compare(drawn, sent) }], [], []))).not.toContain("Undo");
+    // measured the right way, or the other way round, a slower page is still slower
+    for (const [a, b] of [[{ ...drawn, throttled: true as const }, { ...sent, throttled: true as const }], [{ ...sent, score: 100 }, { ...drawn, score: 90 }]]) {
+      vi.restoreAllMocks();
+      expect(printed(a, () => printComparison(compare(a, b)))).toContain("Undo the last change.");
+    }
+  });
+
   it("still says undo when only the jump is new, or the page got slower", () => {
     const jump = { ...hidden, score: 70, metrics: { ...hidden.metrics, cls: 0.766 } };
     expect(printed(hidden, (b) => printComparison(compare(b, jump)))).toContain("Slower than before. Undo the last change.");

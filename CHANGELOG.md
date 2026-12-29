@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit says when first paint and LCP can be too good because JavaScript draws the page, and `compare` when only one of two
+  reports is of such a page: prerendering could look like a step back.
 - New option `audit --throttled`: slows Chrome's connection and processor down for real. Lighthouse normally loads the page at full
   speed and calculates the rest, which can leave out the wait for scripts that draw the page. `compare` says when only one of
   two reports was measured this way.

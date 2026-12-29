@@ -1,3 +1,4 @@
+import type { PageOptions } from "./lighthouse.js";
 import { withPage } from "./browser.js";
 import type { Finding, FindingItem } from "./findings.js";
 import type { PageRequest } from "./prefetch.js";
@@ -139,7 +140,7 @@ function readFontFaces(): FontFaceUse[] {
  * Load the page once more in headless Chrome, at the size Lighthouse used, and see which preloads it used. Chrome
  * warns about an unused preload 3 seconds after the page's load event, so this waits 3.5 seconds after it.
  */
-export async function inspectPreloads(url: string, options: { desktop?: boolean } = {}): Promise<PreloadUse> {
+export async function inspectPreloads(url: string, options: PageOptions = {}): Promise<PreloadUse> {
   return withPage(options, async (page) => {
     const warnings: string[] = [];
     page.on("console", (message) => {

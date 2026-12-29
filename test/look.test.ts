@@ -56,6 +56,26 @@ describe("compareLooks", () => {
 });
 
 describe("vitalsfix look", () => {
+  it("notes the dark version when asked, and compares it with the dark version", async () => {
+    let color = "#eee";
+    const server = createServer((_req, res) => void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><style>@media (prefers-color-scheme: dark) { h1 { color: ${color} } }</style><h1>Hello there</h1>`));
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const cwd = mkdtempSync(join(tmpdir(), "vitalsfix-dark-"));
+    const look = (...args: string[]) => new Promise<{ code: unknown; stdout: string }>((done) => execFile("node", [new URL("../dist/cli.js", import.meta.url).pathname, "look", ...args], { cwd, encoding: "utf8" }, (error, stdout) => done({ code: error?.code ?? 0, stdout })));
+    try {
+      const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+      await Promise.all([look(url, "--dark", "--out", "dark.json"), look(url, "--out", "light.json")]);
+      expect(JSON.parse(readFileSync(join(cwd, "dark.json"), "utf8")).dark).toBe(true);
+      color = "#111";
+      const [dark, light] = await Promise.all([look("dark.json", url), look("light.json", url)]);
+      expect(dark).toMatchObject({ code: 1, stdout: expect.stringContaining('"Hello there" text #eeeeee -> #111111') });
+      expect(light.code).toBe(0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  }, 90_000);
+
   it("notes a page, then finds the picture that got smaller, with exit code 1", async () => {
     const svg = (width: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width / 2}"/>`;
     let fixed = false;

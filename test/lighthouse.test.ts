@@ -27,9 +27,11 @@ describe("launchChrome", () => {
     expect(seen?.chromeFlags).toContain("--headless=new");
   });
 
-  it("shows pages in their light version, whatever the computer is set to", async () => {
+  it("shows pages in their light version, whatever the computer is set to, unless the dark one is asked for", async () => {
     const scheme = await withPage({}, (page) => page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
     expect(scheme).toBe(false);
+    const asked = await withPage({ dark: true }, (page) => page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches));
+    expect(asked).toBe(true);
   }, 60_000);
 
   it("gives up with a clear message after the last try", async () => {

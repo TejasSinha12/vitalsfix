@@ -1,5 +1,5 @@
 import type { Page } from "puppeteer-core";
-import { launchChrome } from "./lighthouse.js";
+import { launchChrome, type PageOptions } from "./lighthouse.js";
 
 /** The screen Lighthouse measures with, so an extra load sees the same layout. */
 export function screenOf(options: { desktop?: boolean }) {
@@ -7,9 +7,9 @@ export function screenOf(options: { desktop?: boolean }) {
 }
 
 /** Run `work` on a new tab of a fresh headless Chrome, at the size Lighthouse uses, and close Chrome after it. */
-export async function withPage<T>(options: { desktop?: boolean }, work: (page: Page) => Promise<T>): Promise<T> {
+export async function withPage<T>(options: PageOptions, work: (page: Page) => Promise<T>): Promise<T> {
   const { default: puppeteer } = await import("puppeteer-core");
-  const chrome = await launchChrome();
+  const chrome = await launchChrome(undefined, undefined, options.dark);
   try {
     const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${chrome.port}` });
     try {

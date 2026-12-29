@@ -731,6 +731,7 @@ describe("mismatchesOf", () => {
   it("is part of every comparison", () => {
     expect(mismatchesOf(r(), r({ throttled: true }))).toEqual(["measured without --throttled before and with --throttled after"]);
     expect(mismatchesOf(r({ throttled: true }), r({ throttled: true }))).toEqual([]);
+    expect(mismatchesOf(r({ dark: true }), r())).toEqual(["measured in dark mode before and in light mode after"]);
     const lcp = (inHtml: boolean) => ({ lcp: { phases: [], biggest: "drawing", recipe: "render-blocking", inHtml } }) as unknown as Partial<Report>;
     expect(mismatchesOf(r(lcp(false)), r(lcp(true)))[0]).toMatch(/^JavaScript draws the page in the before report .* measure both with --throttled$/);
     expect(mismatchesOf(r(lcp(true)), r(lcp(false)))[0]).toContain("draws the page in the after report");

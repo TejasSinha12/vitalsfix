@@ -1,3 +1,4 @@
+import type { PageOptions } from "./lighthouse.js";
 import type { HTTPRequest, Page } from "puppeteer-core";
 import { withPage } from "./browser.js";
 import type { Report } from "./findings.js";
@@ -204,7 +205,7 @@ async function holdScripts(page: Page): Promise<void> {
  * The causes of the page's shifts: from one extra load, and when that names none, from a second one that holds the
  * scripts back until the page has painted.
  */
-export async function findShiftCauses(url: string, options: { desktop?: boolean } = {}, trace = traceShifts): Promise<ShiftCause[]> {
+export async function findShiftCauses(url: string, options: PageOptions = {}, trace = traceShifts): Promise<ShiftCause[]> {
   const causes = shiftCauses(await trace(url, options));
   return causes.length ? causes : shiftCauses(await trace(url, { ...options, holdScripts: true }));
 }
@@ -217,7 +218,7 @@ export async function findShiftCauses(url: string, options: { desktop?: boolean 
  *
  * With `holdScripts`, script files wait until the page has painted (see holdScripts).
  */
-export async function traceShifts(url: string, options: { desktop?: boolean; holdScripts?: boolean } = {}): Promise<ShiftTrace> {
+export async function traceShifts(url: string, options: PageOptions & { holdScripts?: boolean } = {}): Promise<ShiftTrace> {
   return withPage(options, async (page) => {
     // Lighthouse's own numbers for a connection slowed in Chrome: slow 4G for a phone, a fast wired one for a desktop.
     // With its simulated 4G (150 ms) the scripts sometimes beat the first paint and nothing visible moved: 1 of 4

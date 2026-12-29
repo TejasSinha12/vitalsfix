@@ -21,9 +21,15 @@ export interface LighthouseResult {
   audits: Record<string, LighthouseAudit>;
 }
 
-export interface RunOptions {
-  /** Measure as a desktop instead of a phone (Lighthouse's default is a mid-range phone on 4G). */
+/** Which version of a page to load. */
+export interface PageOptions {
+  /** As a desktop instead of a phone (Lighthouse's default is a mid-range phone on 4G). */
   desktop?: boolean;
+  /** As a visitor whose device is in dark mode sees it. */
+  dark?: boolean;
+}
+
+export interface RunOptions extends PageOptions {
   /**
    * Slow Chrome's connection and processor down for real. Lighthouse's default loads the page at full speed and calculates
    * what a slow phone would have seen, which can leave out the wait for scripts that draw the page: an Angular portfolio
@@ -33,11 +39,11 @@ export interface RunOptions {
 }
 
 /**
- * preferredColorScheme=1 is light. Without it headless Chrome takes the computer's own setting: on a Mac in dark mode
+ * preferredColorScheme is 0 for dark and 1 for light, the default here. Without it headless Chrome takes the computer's own setting: on a Mac in dark mode
  * Quarto's docs were measured with their dark pictures, so a report from the evening (macOS can switch by itself) or
  * from a CI server was about another page than one from the morning.
  */
-const CHROME_FLAGS = ["--headless=new", "--no-first-run", "--disable-extensions", "--blink-settings=preferredColorScheme=1"];
+const CHROME_FLAGS = ["--headless=new", "--no-first-run", "--disable-extensions"];
 
 /**
  * Start headless Chrome, trying a second time if the first start fails. On a busy machine or CI runner Chrome can
@@ -47,11 +53,12 @@ const CHROME_FLAGS = ["--headless=new", "--no-first-run", "--disable-extensions"
 export async function launchChrome(
   launch: (opts: chromeLauncher.Options) => Promise<chromeLauncher.LaunchedChrome> = chromeLauncher.launch,
   attempts = 2,
+  dark = false,
 ): Promise<chromeLauncher.LaunchedChrome> {
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
-      return await launch({ chromeFlags: CHROME_FLAGS, maxConnectionRetries: 120 });
+      return await launch({ chromeFlags: [...CHROME_FLAGS, `--blink-settings=preferredColorScheme=${dark ? 0 : 1}`], maxConnectionRetries: 120 });
     } catch (error) {
       lastError = error;
     }
@@ -81,7 +88,7 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
     import("lighthouse"),
     import("lighthouse/core/config/desktop-config.js"),
   ]);
-  const chrome = await launchChrome();
+  const chrome = await launchChrome(undefined, undefined, options.dark);
   try {
     const result = await lighthouse(
       url,

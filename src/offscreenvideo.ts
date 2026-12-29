@@ -1,3 +1,4 @@
+import type { PageOptions } from "./lighthouse.js";
 import { screenOf, withPage } from "./browser.js";
 import { DOWNLOAD_SPEED, type Finding } from "./findings.js";
 import type { PageRequest } from "./prefetch.js";
@@ -61,7 +62,7 @@ function readVideos(): Video[] {
 }
 
 /** Load the page once more in headless Chrome, at the size Lighthouse used, and see where its videos are. */
-export async function findVideos(url: string, options: { desktop?: boolean } = {}): Promise<Video[]> {
+export async function findVideos(url: string, options: PageOptions = {}): Promise<Video[]> {
   return withPage(options, async (page) => {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
     // frameworks put the video in after their scripts ran; the video itself can take minutes, so its end isn't waited for

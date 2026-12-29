@@ -164,7 +164,7 @@ export function recipeCommand(recipe: string, report: Pick<Report, "frameworkFla
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
-  const about = [report.device, report.throttled ? "throttled" : "", report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
+  const about = [report.device, report.throttled ? "throttled" : "", report.dark ? "dark mode" : "", report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
   if (report.devServer) lines.push(yellow(`This page comes from a ${report.devServer}. Dev servers are slow on purpose, so these numbers don't count:`), yellow(`build the site and measure the production server instead (vitalsfix init prints the command).`));

@@ -1,3 +1,4 @@
+import type { PageOptions } from "./lighthouse.js";
 import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyles } from "./fontnames.js";
 import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
@@ -180,7 +181,7 @@ export function devServerOf(html: string, server?: string): string | undefined {
  * (see unusedPreloads). A page with heavy pictures is also loaded once more to see which of them are below the first
  * screen (see offscreenFinding) or hidden (see hiddenPictureFinding), and so is one with videos (see offscreenVideoFinding).
  */
-export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: { desktop?: boolean } = {}): Promise<void> {
+export async function checkPageHtml(report: Report, url: string, requests: PageRequest[] = [], options: PageOptions = {}): Promise<void> {
   const page = await fetchPage(url);
   if (page === undefined) return;
   const { html } = page;

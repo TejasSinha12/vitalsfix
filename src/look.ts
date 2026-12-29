@@ -18,6 +18,8 @@ export interface Style {
 /** A piece of text, a picture or an element with an id: [x, y, width, height] in CSS pixels, by a name for it. */
 export interface Look {
   url: string;
+  /** Set when the page's dark version was looked at (--dark). */
+  dark?: true;
   screens: { screen: "phone" | "desktop"; height: number; boxes: Record<string, [number, number, number, number]>; broken: string[]; styles?: Record<string, Style> }[];
 }
 
@@ -235,12 +237,12 @@ async function steadyBoxes(page: Page): Promise<ReturnType<typeof readBoxes>> {
   return last;
 }
 
-/** Load a page at a phone's and a desktop's size and note where everything is. */
-export async function takeLook(url: string): Promise<Look> {
-  const at = (screen: "phone" | "desktop") => withPage({ desktop: screen === "desktop" }, async (page) => {
+/** Load a page at a phone's and a desktop's size, in its light or dark version, and note where everything is. */
+export async function takeLook(url: string, dark = false): Promise<Look> {
+  const at = (screen: "phone" | "desktop") => withPage({ desktop: screen === "desktop", dark }, async (page) => {
     await page.goto(url, { waitUntil: "load", timeout: 60_000 });
     await settle(page);
     return { screen, ...(await steadyBoxes(page)) };
   });
-  return { url, screens: await Promise.all([at("phone"), at("desktop")]) };
+  return { url, ...(dark ? { dark: true as const } : {}), screens: await Promise.all([at("phone"), at("desktop")]) };
 }

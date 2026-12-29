@@ -1,3 +1,4 @@
+import type { PageOptions } from "./lighthouse.js";
 import { screenOf, withPage } from "./browser.js";
 import { DOWNLOAD_SPEED, type Finding, type FindingItem, type LazyAhead } from "./findings.js";
 import type { PageRequest } from "./prefetch.js";
@@ -130,7 +131,7 @@ function readPictures(): Picture[] {
 }
 
 /** Load the page once more in headless Chrome, at the size Lighthouse used, and see where its pictures are. */
-export async function findPictures(url: string, options: { desktop?: boolean } = {}): Promise<Picture[]> {
+export async function findPictures(url: string, options: PageOptions = {}): Promise<Picture[]> {
   return withPage(options, async (page) => {
     await page.goto(url, { waitUntil: "load", timeout: 30_000 });
     return page.evaluate(readPictures);

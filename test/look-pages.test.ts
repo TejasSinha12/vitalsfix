@@ -44,6 +44,24 @@ describe("vitalsfix look with several pages", () => {
     }
   });
 
+  it("doesn't compare a dark look with a light one", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "vitalsfix-looks-"));
+    try {
+      writeFileSync(join(cwd, "light.json"), JSON.stringify(at(10)));
+      writeFileSync(join(cwd, "dark.json"), JSON.stringify({ ...at(10), dark: true }));
+      expect(await cli(cwd, "light.json", "dark.json")).toMatchObject({ code: 2, stdout: "", stderr: expect.stringContaining("saved in dark mode and one in light mode") });
+      expect(await cli(cwd, "light.json", "http://127.0.0.1:9/", "--dark")).toMatchObject({ code: 2, stderr: expect.stringContaining("Note both in the same mode") });
+      expect(await cli(cwd, "dark.json", "dark.json")).toMatchObject({ code: 0 });
+      for (const [folder, dark] of [["a", true], ["b", false]] as const) {
+        mkdirSync(join(cwd, folder));
+        writeFileSync(join(cwd, folder, "home.json"), JSON.stringify({ ...at(10), ...(dark ? { dark } : {}) }));
+      }
+      expect(await cli(cwd, "a", "b")).toMatchObject({ code: 2, stderr: expect.stringContaining("Note both in the same mode") });
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   it("notes the sitemap's pages, then finds the one that changed on a build at another address", async () => {
     let fixed = false;
     const serve = async () => {

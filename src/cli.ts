@@ -42,6 +42,7 @@ Usage
       --limit <n>      at most n pages from --sitemap (default 10)
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone
+      --dark           measure the version for visitors whose device is in dark mode (default: light)
       --throttled      slow the connection down for real instead of calculating the times (slower, and closer to
                        what visitors see on pages that JavaScript draws)
       --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json). With several
@@ -61,6 +62,7 @@ Usage
                                         (saved to .vitalsfix/look.json unless --out says where)
   vitalsfix look <before> <after>       Say what moved, changed size or color, or is gone (exit code 1 if anything). Each one is
                                         a saved look or an address
+      --dark           note the version for visitors in dark mode. Comparing uses the version that was saved
       --pages / --sitemap / --limit   note several pages, chosen as in audit, in the folder .vitalsfix/look (or
                        --out). Compare them all with: vitalsfix look .vitalsfix/look <url>
       --json / --markdown   print JSON instead of the summary, or Markdown when comparing
@@ -98,6 +100,7 @@ async function audit(args: string[]) {
       runs: { type: "string" },
       desktop: { type: "boolean" },
       throttled: { type: "boolean" },
+      dark: { type: "boolean" },
       out: { type: "string" },
       json: { type: "boolean" },
       markdown: { type: "boolean" },
@@ -138,10 +141,10 @@ async function audit(args: string[]) {
   const failed: { url: string; message: string }[] = [];
   for (const [i, url] of urls.entries()) {
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
-    if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""}${values.throttled ? ", throttled" : ""})${page}...`);
+    if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""}${values.throttled ? ", throttled" : ""}${values.dark ? ", dark mode" : ""})${page}...`);
     let results: Awaited<ReturnType<typeof measureRuns>>;
     try {
-      results = await measureRuns(url, runs, { desktop: values.desktop, throttled: values.throttled });
+      results = await measureRuns(url, runs, { desktop: values.desktop, throttled: values.throttled, dark: values.dark });
     } catch (error) {
       // one page of ten that can't be measured shouldn't throw away the other nine
       if (urls.length === 1) throw error;
@@ -152,6 +155,7 @@ async function audit(args: string[]) {
     const lhr = medianRun(results);
     const report = toReport(lhr, device);
     if (values.throttled) report.throttled = true;
+    if (values.dark) report.dark = true;
     const spread = runSpreadOf(results);
     if (spread) report.runs = spread;
     // the page's own files say more than the folder the audit is run in, which may be another project's; pages.github.com moves on to docs.github.com
@@ -160,7 +164,7 @@ async function audit(args: string[]) {
       report.framework = own.name;
       if (detectFramework(process.cwd())?.id !== own.id) report.frameworkFlag = own.id;
     }
-    await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop });
+    await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop, dark: values.dark });
     reports.push(report);
   }
   if (!reports.length) throw new UsageError("None of the pages could be measured.");
@@ -341,7 +345,7 @@ async function look(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { out: { type: "string" }, json: { type: "boolean" }, markdown: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" } },
+    options: { out: { type: "string" }, json: { type: "boolean" }, markdown: { type: "boolean" }, dark: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" } },
   });
   if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
   const listed = values.pages !== undefined || values.sitemap !== undefined;
@@ -350,7 +354,7 @@ async function look(args: string[]) {
     if (positionals.length > 1 || (positionals[0] && (await isFolder(positionals[0])))) {
       throw new UsageError("--pages and --sitemap are for noting pages. To compare, give the folder and the address: vitalsfix look .vitalsfix/look http://localhost:3000");
     }
-    return lookAtPages(await pagesToAudit(positionals.map(address), { ...values, sitemap: values.sitemap && address(values.sitemap) }, "noting"), values.out, values.json);
+    return lookAtPages(await pagesToAudit(positionals.map(address), { ...values, sitemap: values.sitemap && address(values.sitemap) }, "noting"), values.out, values.json, values.dark);
   }
   if (positionals.length < 1 || positionals.length > 2) {
     throw new UsageError("Give a page to note, or two to compare: vitalsfix look .vitalsfix/look.json http://localhost:3000\nFor several pages: vitalsfix look --sitemap http://localhost:3000, or --pages pages.txt");
@@ -358,16 +362,21 @@ async function look(args: string[]) {
   if (positionals.length === 2 && values.out) throw new UsageError("--out is for noting one page, not for comparing two");
   if (await isFolder(positionals[0])) {
     if (positionals.length === 1) throw new UsageError(`Give the address to compare with too: vitalsfix look ${positionals[0]} http://localhost:3000`);
-    return compareLookFolder(positionals[0], positionals[1], values.json, values.markdown);
+    return compareLookFolder(positionals[0], positionals[1], values.json, values.markdown, values.dark);
   }
   if (positionals[1] && (await isFolder(positionals[1]))) throw new UsageError("Compare two pages, or a folder with a folder or an address, not a page with a folder");
+  const isSaved = (from: string) => !/^https?:/i.test(from) && (/\.json$/i.test(from) || existsSync(from));
+  // a page is compared with a saved look in the version that was saved
+  const saved = await Promise.all(positionals.filter(isSaved).map(readLook));
+  const dark = values.dark ?? saved.some((l) => l.dark);
+  if (saved.some((l) => !l.dark !== !dark)) throw new UsageError(DARK_AND_LIGHT);
   const read = async (from: string): Promise<Look> => {
     // a saved look can have any name: --out takes one without .json too
-    if (!/^https?:/i.test(from) && (/\.json$/i.test(from) || existsSync(from))) return readLook(from);
+    if (isSaved(from)) return readLook(from);
     const url = address(from);
     await mustAnswer(url);
-    if (!values.json) console.error(`Looking at ${url} (phone and desktop)...`);
-    return takeLook(url);
+    if (!values.json) console.error(`Looking at ${url} (phone and desktop${dark ? ", dark mode" : ""})...`);
+    return takeLook(url, dark);
   };
   const before = await read(positionals[0]);
   if (positionals.length === 1) {
@@ -387,6 +396,8 @@ async function look(args: string[]) {
   console.log(lookLines(diffs).join("\n"));
   console.log(dim(NOT_CHECKED));
 }
+
+const DARK_AND_LIGHT = "One of these looks was saved in dark mode and one in light mode, so every color differs. Note both in the same mode (with or without --dark)";
 
 const NOT_CHECKED = "Not checked: how sharp the pictures are, gradients, and menus or pop-ups that open. See those in the browser.";
 
@@ -410,7 +421,7 @@ async function mustAnswer(url: string) {
  * Look at pages, two at a time: nothing is timed here, so they can't disturb each other as in an audit. One that fails
  * is named and left out, and the exit code is 2.
  */
-async function lookAll(urls: string[], json?: boolean): Promise<(Look | undefined)[]> {
+async function lookAll(urls: string[], json?: boolean, dark?: boolean): Promise<(Look | undefined)[]> {
   const looks: (Look | undefined)[] = urls.map(() => undefined);
   const waiting = [...urls.entries()];
   const lookAt = async ([i, url]: [number, string]) => {
@@ -418,7 +429,7 @@ async function lookAll(urls: string[], json?: boolean): Promise<(Look | undefine
     try {
       const problem = await pageProblem(url);
       if (problem) throw new Error(problem.message);
-      looks[i] = await takeLook(url);
+      looks[i] = await takeLook(url, dark);
     } catch (error) {
       console.error(`Could not look at ${url}: ${(error as Error).message}`);
       process.exitCode = 2;
@@ -432,10 +443,10 @@ async function lookAll(urls: string[], json?: boolean): Promise<(Look | undefine
 }
 
 /** Note several pages, one file per page, in a folder that can be compared with the site later. */
-async function lookAtPages(urls: string[], out = join(".vitalsfix", "look"), json?: boolean) {
+async function lookAtPages(urls: string[], out = join(".vitalsfix", "look"), json?: boolean, dark?: boolean) {
   if (existsSync(out) && !(await isFolder(out))) throw new UsageError(`${out} is a file. For several pages, --out is a folder (one look per page)`);
   await mustAnswer(urls[0]);
-  const looks = await lookAll(urls, json);
+  const looks = await lookAll(urls, json, dark);
   const slugs = uniqueSlugs(urls);
   const saved = looks.flatMap((look, i) => (look ? [{ page: slugs[i], look }] : []));
   if (!saved.length) throw new UsageError("None of the pages could be looked at.");
@@ -450,22 +461,25 @@ async function lookAtPages(urls: string[], out = join(".vitalsfix", "look"), jso
 }
 
 /** A folder of saved looks against another folder, or against the same pages at an address. */
-async function compareLookFolder(before: string, after: string, json?: boolean, markdown?: boolean) {
+async function compareLookFolder(before: string, after: string, json?: boolean, markdown?: boolean, asked?: boolean) {
   const names = async (dir: string) => (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
   const files = await names(before);
   if (!files.length) throw new UsageError(`${before} has no saved looks. Save them with: vitalsfix look --sitemap <url> --out ${before}`);
   const was: Look[] = [];
   for (const file of files) was.push(await readLook(join(before, file)));
+  const dark = asked ?? was.some((look) => look.dark);
+  if (was.some((look) => !look.dark !== !dark)) throw new UsageError(DARK_AND_LIGHT);
   let now: (Look | undefined)[];
   if (await isFolder(after)) {
     const there = await names(after);
     now = [];
     for (const file of files) now.push(there.includes(file) ? await readLook(join(after, file)) : undefined);
     if (now.every((look) => !look)) throw new UsageError(`${before} and ${after} have no looks with the same name to compare`);
+    if (now.some((look) => look && !look.dark !== !dark)) throw new UsageError(DARK_AND_LIGHT);
   } else {
     const origin = address(after);
     await mustAnswer(origin);
-    now = await lookAll(was.map((look) => toOrigin(look.url, origin)), json);
+    now = await lookAll(was.map((look) => toOrigin(look.url, origin)), json, dark);
   }
   const pages = was.flatMap((look, i) => (now[i] ? [{ page: files[i].slice(0, -5), diffs: compareLooks(look, now[i]) }] : []));
   const missing = files.filter((_, i) => !now[i]).map((f) => f.slice(0, -5));

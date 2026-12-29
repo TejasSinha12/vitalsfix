@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New option `--dark` for `audit` and `look`: the version of a page for visitors in dark mode, which can have other pictures and
+  stylesheets. Without it pages are measured in light mode, as before. `compare` and `look` say when one side is dark and the other light.
 - The audit says when first paint and LCP can be too good because JavaScript draws the page, and `compare` when only one of two
   reports is of such a page: prerendering could look like a step back.
 - New option `audit --throttled`: slows Chrome's connection and processor down for real. Lighthouse normally loads the page at full

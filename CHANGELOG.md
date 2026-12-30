@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New example: [a personal site and blog](examples/tanstack-start-blog.md) made with TanStack Start. One tag made React draw an article twice.
 - Fixed: a page that was still loading at Lighthouse's time limit was reported as "Score 0/100". The audit now says that there is no
   score and why, `compare` doesn't call such a report slower or faster, and `--runs` prefers the runs that have a score.
 - The audit says when the largest text was on the screen already and the app only drew it a second time: Chrome then reports an LCP of

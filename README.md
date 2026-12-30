@@ -56,6 +56,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 | [NumPy's, pandas' and scikit-learn's docs](examples/numpy-pandas-docs.md) (Sphinx, pydata theme) | Copies of the three live home pages: score 46 → 98, 37 → 90-97 and 66 → 97, NumPy's LCP 5.5 s → 1.8 s, by leaving out scripts nothing on the page uses, among them a 2.8 MB search index |
 | [Quarto docs](examples/quarto-docs.md) (Quarto) | Home 74-77 → 92, LCP 3.6-3.9 s → 2.0 s; a page with a diagram 46-47 → 85, LCP 7.4 s → 2.0 s; a new Quarto site 89 → 98; every text and picture in the same place |
 | [A portfolio drawn by JavaScript](examples/angular-portfolio.md) (Angular) | First paint 3.1 s → 0.7 s on a slowed connection, score 88 → 100 (home) and 95 (about, 2.9 MB → 458 KB), by prerendering; Lighthouse's calculated times said it got slower |
+| [A personal site and blog](examples/tanstack-start-blog.md) (TanStack Start) | An article 95 → 100, LCP 3.0 s → 0.9 s, by changing one tag that made React draw the page twice; home page 2.7 MB → 831 KB |
 | [Hugo docs](examples/hugo-docs.md) (gohugo.io, 792 pages) | Already 100; home page 463 KB → 341 KB with WOFF2 fonts and one preload less |
 
 > vitalsfix is new and improves every day. Open an issue for any slow pattern it misses.

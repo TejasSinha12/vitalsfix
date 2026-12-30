@@ -3,6 +3,7 @@ import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyles } from "./fontnames.js";
 import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
+import { addMisplaced } from "./hydration.js";
 import { missingFiles } from "./missing.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
 import { hidingFonts, hidingFontsFinding, rankFontChain } from "./fontdisplay.js";
@@ -220,6 +221,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
       // the extra load failed: Lighthouse's own causes are still listed
     }
   }
+  addMisplaced(report.findings, html);
   markScrollDriven(report, scrollDrivenAnimations(css));
   addMislabelledFonts(report.findings, mislabelledFonts(fonts));
   const preloads = preloadLinks(html, url);

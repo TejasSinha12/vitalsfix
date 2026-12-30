@@ -27,6 +27,23 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
    first-screen bundle went from 338 KB to 95 KB (gzip) and LCP from 2.6 s to 0.75 s (score 82 -> 87, 3 runs each).
    See `vitalsfix recipe unused-code` and `vitalsfix recipe main-thread`.
 
+## When the HTML is there, but the app throws it away
+The audit says *React throws away the HTML the server sent and draws the page again* (`hydration-mismatch`). The app started, its first
+render was not the same as the HTML, and React drew everything around that place again. The page looks right, so nobody
+notices, but the largest element now comes from JavaScript. On an article of a
+[TanStack Start site](https://github.com/karngyan/karngyan.com) one component wrote a `<p>` around text that Markdown had already put in a
+`<p>`. With a `<div>` there instead, LCP went from 3.0 s to 0.9 s and the score from 95 to 100 (two rounds of 3 runs each).
+- **HTML that can't stay as written.** A `<p>` can't hold a `<p>`, `<div>`, `<ul>`, `<pre>`, `<table>` or heading, an `<a>` can't
+  hold an `<a>`, and a `<tr>` needs a `<tbody>` around it: the browser moves such elements out. The audit names the first one it
+  finds. In MDX, text on lines of its own inside a component becomes a `<p>`, so the component around it needs a `<div>`.
+- **Something that differs between server and browser:** dates and numbers in the visitor's language or time zone, `Date.now()`,
+  `Math.random()`, `typeof window` checks, `localStorage`. Draw the server's version first and change it in `useEffect`
+  (`onMounted` in Vue).
+- Run the dev server and open the page: the console then shows the two versions next to each other.
+- `suppressHydrationWarning` is for one text that has to differ, such as a time. It doesn't repair wrongly nested HTML.
+
+Vue corrects the parts that differ and keeps the rest, so there it costs less.
+
 ## By framework
 - **Next.js:** pages are server-rendered or prerendered by default. If the LCP element is missing from the HTML, the
   component that draws it has `"use client"` and waits for data or state in `useEffect`, or is loaded with

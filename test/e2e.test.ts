@@ -26,6 +26,8 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("end to end on the slow test sit
     const lhr = await measure(url);
     const report = toReport(lhr);
     expect(report.score).toBeLessThan(90);
+    // measured in the same run, for hydration.ts
+    expect(lhr.audits["errors-in-console"]).toBeDefined();
     const checks = report.findings.map((f) => f.check);
     expect(checks).toContain("image-delivery-insight");
     expect(checks).toContain("render-blocking-insight");

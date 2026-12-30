@@ -44,6 +44,9 @@ speed-up you didn't measure.
   and CSS fixes won't help much; read `npx vitalsfix recipe client-rendering` first. Measure such a page with
   `--throttled`, before and after: Lighthouse's calculated times can leave out the wait for the scripts, and then
   prerendering looks like a step back.
+- **HTML thrown away** (`hydration-mismatch`): fix this before anything about images or CSS. The finding names a wrongly
+  nested element when there is one (a `<p>` or `<div>` inside a `<p>`): change the outer tag in the component that writes it. Otherwise
+  look for what differs between server and browser (dates, `typeof window`, `localStorage`). See `npx vitalsfix recipe client-rendering`.
 - **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already
   loads (it downloads them twice). Keep a prefetch for the next page only if `compare` shows it doesn't slow this one.
 - **Old font formats** (`old-font-format`): convert each TTF/OTF/WOFF to WOFF2 (the fonts recipe has the command), keep

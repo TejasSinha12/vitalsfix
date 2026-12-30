@@ -136,6 +136,8 @@ show, all found on real sites first:
   drawing while a 4 MB image was the real problem.
 - **Content that JavaScript draws.** It checks whether the LCP element is in the HTML the server sends. If not, the
   page is client-rendered, and image and CSS fixes won't help much until that changes.
+- **HTML that React throws away.** One `<p>` inside another and React draws the whole page again, though it looks the same.
+  On a real article that was the difference between an LCP of 3.0 s and 0.9 s. vitalsfix says so and names the element.
 - **Times that are too good to be true.** Lighthouse loads a page at full speed and calculates what a slow phone would see. On
   an [Angular portfolio](examples/angular-portfolio.md) drawn by JavaScript that gave a first paint of 0.6 s; with the
   connection slowed for real it was 3.1 s. vitalsfix says when this can happen, and `--throttled` measures it.

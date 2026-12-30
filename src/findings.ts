@@ -4,6 +4,7 @@ import { fontFormatFinding } from "./fontformat.js";
 import { iconFontFinding, iconScriptFinding, markIconScripts } from "./iconfont.js";
 import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
+import { hydrationError, hydrationFinding } from "./hydration.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
 export interface Check {
@@ -67,6 +68,8 @@ export const CHECKS: Record<string, Check> = {
   "offscreen-videos": { recipe: "page-weight", problem: "Videos below the first screen are downloaded before anyone scrolls to them" },
   // vitalsfix's own check, from the font files and the page's text (fontchars.ts): Lighthouse only checks compression
   "font-characters": { recipe: "fonts", problem: "Fonts are sent with every language's characters, for a page that uses a few" },
+  // vitalsfix's own check, from the errors in the console (hydration.ts): the page looks right and only its LCP is late
+  "hydration-mismatch": { recipe: "client-rendering", problem: "React throws away the HTML the server sent and draws the page again" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },
 };
 
@@ -925,7 +928,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     });
   }
   const requests = requestsOf(lhr);
-  for (const own of [fontFormatFinding(requests), iconFontFinding(requests), iconScriptFinding(requests)]) if (own) findings.push(own);
+  for (const own of [fontFormatFinding(requests), iconFontFinding(requests), iconScriptFinding(requests), hydrationFinding(hydrationError(lhr), metricsOf(lhr))]) if (own) findings.push(own);
   findings.sort((a, b) => b.impact - a.impact || Number(b.recipe !== null) - Number(a.recipe !== null));
   return {
     url: lhr.finalDisplayedUrl || lhr.requestedUrl || "",

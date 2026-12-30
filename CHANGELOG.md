@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: pages where React throws away the server's HTML and draws everything again (`hydration-mismatch`), with the
+  element that causes it when it is a `<p>` inside a `<p>` or similar. On a real article: LCP 3.0 s to 0.9 s by changing one tag.
 - New example: [an Angular portfolio](examples/angular-portfolio.md) drawn by JavaScript, first paint 3.1 s to 0.7 s by prerendering, with the
   two problems that came with it (a timer that stops the build, a page that jumps) in the recipes.
 - `look` compares gradients too: their kind and colors, also on elements without text, such as the box behind a hero.

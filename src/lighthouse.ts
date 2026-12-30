@@ -80,7 +80,10 @@ export class LoadError extends Error {
  */
 export const RETRY_CODES = new Set(["NO_FCP"]);
 
-/** Measure one page with Lighthouse in headless Chrome. Only the performance category is run. */
+/** Audits outside the performance category that explain its numbers (see hydration.ts). They don't change the score. */
+const EXTRA_AUDITS = ["errors-in-console"];
+
+/** Measure one page with Lighthouse in headless Chrome. Only the performance category is run, and EXTRA_AUDITS. */
 export async function measure(url: string, options: RunOptions = {}): Promise<LighthouseResult> {
   // loaded here, not at the top: `recipe`, `compare` and `init` never measure, and loading Lighthouse takes far longer
   // than all of their own work
@@ -92,7 +95,7 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
   try {
     const result = await lighthouse(
       url,
-      { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance"], ...(options.throttled ? { throttlingMethod: "devtools" as const } : {}) },
+      { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance"], onlyAudits: EXTRA_AUDITS, ...(options.throttled ? { throttlingMethod: "devtools" as const } : {}) },
       options.desktop ? desktopConfig : undefined,
     );
     if (!result) throw new Error("Lighthouse returned no result for " + url);

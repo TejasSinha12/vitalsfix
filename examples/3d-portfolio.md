@@ -151,8 +151,22 @@ Fixed: total-byte-weight
 No regression.
 ```
 
-(After: median of 5 runs.) **The headline shows 2.3 s sooner on a phone and the page downloads 20 MB less**, with
+(After: median of 5 runs.) **By this calculation the headline shows 2.3 s sooner on a phone (1.3 s with a slowed connection, see below), and the page downloads 20 MB less**, with
 the same 3D scenes. Speed index is unchanged, because the 3D desk still appears after three.js loads.
+
+## Measured again with a slowed connection (2026-12-30)
+
+The times above are the ones Lighthouse calculates from a load at full speed. For a page that JavaScript draws they can leave out part of the
+wait for the scripts, so the start and steps 1 and 2 were built again and measured with `--throttled`, which slows Chrome down for real (3 runs
+each, both on the same day):
+
+| | LCP, calculated | LCP with `--throttled` |
+|---|---|---|
+| Before | 3.0 s | 3.2 s |
+| After steps 1 and 2 | 0.9 s | 1.9 s |
+
+The headline does come 1.3 s sooner, but not in under a second. With the original pictures and models (about 20 MB) the slowed page was
+still loading at Lighthouse's time limit, so there is no score for these two.
 
 What's left: three.js still takes about 1.2 s of main-thread time, and the headline is still drawn by JavaScript.
 Prerendering the first screen is the next step, and a bigger change than these.

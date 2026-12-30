@@ -25,6 +25,7 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
    everything below the first screen, and heavy widgets on it (3D canvases, maps, charts), with lazy imports
    (`React.lazy(() => import("./Rest"))` inside `<Suspense>`). On a real Vite + React + three.js portfolio, the
    first-screen bundle went from 338 KB to 95 KB (gzip) and LCP from 2.6 s to 0.75 s (score 82 -> 87, 3 runs each).
+   Those are calculated times: with a connection slowed for real, this and self-hosted fonts took LCP from 3.2 to 1.9 s.
    See `vitalsfix recipe unused-code` and `vitalsfix recipe main-thread`.
 
 ## When the HTML is there, but the app throws it away

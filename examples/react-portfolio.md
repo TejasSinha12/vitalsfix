@@ -120,6 +120,13 @@ No regression.
 looks. Step 2 scored 85 over 3 runs and the final 83 over 5 runs; a point or two either way is normal run-to-run
 noise for this site.
 
+## Measured again with a slowed connection (2026-12-30)
+
+JavaScript draws this page, and for such pages Lighthouse's calculated times can leave out part of the wait for the scripts. The start and the
+final version, but without the changes to the images, were built again and measured with `--throttled`, which slows Chrome down for real
+(3 runs each): score 73 to 85, first paint 3.5 to 2.6 s, LCP 4.4 to 3.6 s. The gain is real, though smaller than calculated (LCP 4.3 to
+2.9 s on the same day). Prerendering is what would take it further.
+
 What's left: the bundle still has about 56 KB of unused JavaScript, and the hero image is still only drawn after
 React runs. Putting the home page into the static HTML (prerendering) is the next big step, and a bigger change
 than these.

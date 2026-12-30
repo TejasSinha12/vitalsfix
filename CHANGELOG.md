@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The examples of two pages drawn by JavaScript were measured again with `--throttled`: the gains are real, but smaller than Lighthouse
+  calculates (LCP 3.2 to 1.9 s instead of 3.0 to 0.9 s on the 3D portfolio). The examples and the client-rendering recipe say so.
 - New example: [a personal site and blog](examples/tanstack-start-blog.md) made with TanStack Start. One tag made React draw an article twice.
 - Fixed: a page that was still loading at Lighthouse's time limit was reported as "Score 0/100". The audit now says that there is no
   score and why, `compare` doesn't call such a report slower or faster, and `--runs` prefers the runs that have a score.

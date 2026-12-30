@@ -47,7 +47,7 @@ asking is make them load later and lighter, without changing what they do.
 - **Docusaurus:** add scripts with `scripts: [{ src, async: true }]` in `docusaurus.config.js`, and use
   `@docusaurus/plugin-google-gtag` or `plugin-google-tag-manager` (in the classic preset) instead of pasting the
   snippet.
-- **Angular:** move the snippet from the `<head>` of `src/index.html` to the end of its `<body>` with `async`, or add the script in
+- **Angular / Analog:** move the snippet from the `<head>` of `src/index.html` to the end of its `<body>` with `async`, or add the script in
   `afterNextRender` of the component that needs it. Put embeds and maps in `@defer (on viewport)` or `@defer (on interaction)`.
 
 ## Don't

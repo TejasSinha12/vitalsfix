@@ -110,6 +110,8 @@ stylesheet followed by a font with `font-display: swap`: the text is on screen b
   the theme's own Google stylesheet held the page back just as long.
 - **Angular:** the scripts a lazy route needs are found only after the main script has run. Prerendered pages
   (`ng add @angular/ssr`) have a `modulepreload` for each of them in the HTML (checked on 21).
+- **Analog:** a page's own script is found only after the main one has run (no `modulepreload` for it in the HTML, checked on 3.2). The text of a
+  server-rendered page doesn't wait for it. Load data in the page's `.server.ts` file (`load`), so it arrives with the HTML.
 
 ## Don't
 - Don't preload everything. Each preload competes with the main image for bandwidth; more than a few makes it slower.

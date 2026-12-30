@@ -313,6 +313,10 @@ shift it explains was made by a web font arriving (see step 5).
 - **Angular:** `ng build` copies the CSS of Google Fonts `<link>`s in `src/index.html` into the page, so no request to
   `fonts.googleapis.com` is left; the font files still come from Google. For an icon font, use SVG icons instead
   (`MatIconRegistry.addSvgIcon` with Angular Material).
+- **Analog:** a Google Fonts `<link>` in `index.html` stays as it is and blocks the page (Angular's own build would copy its CSS
+  into the page, Analog's doesn't). Install the font (`npm i @fontsource/geist-mono`), `@import` the weights you use at the top of `src/styles.css`
+  and remove the `<link>`s. On a docs site made with Analog, the home page's first paint went from 2.5 to 0.9 s and its score from
+  94 to 100 by Lighthouse's calculation; with the connection slowed for real it stayed at 1.5-1.6 s (3 runs each).
 
 ## Don't
 - Don't cut an icon font down to the icons in your templates when icons also come from content (a CMS, Markdown,

@@ -59,6 +59,8 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
   m.About)` gives each its own file (on a prerendered or server-rendered site with `withEnabledBlockingInitialNavigation()` in
   `provideRouter`, or the page is emptied while that file loads), and `@defer` does the same for a part of a page. A component's CSS file that
   `@import`s the global stylesheet carries a copy of all of it: use `styles` in angular.json for that.
+- **Analog:** every page in `src/app/pages/` has its own file already. What is imported in `app.ts`, `app.config.ts` or a layout page is loaded
+  everywhere: use `@defer` for the heavy parts, and register only what pages need.
 
 ## Don't
 - Don't delete code you haven't confirmed is unused on every page and in every state (logged in, mobile menu open,

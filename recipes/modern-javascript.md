@@ -62,6 +62,7 @@ bundler handles it).
   checked on Jekyll 4.4). Jekyll doesn't bundle or minify JavaScript: minify scripts before they go in `assets/`.
 - **Angular:** the browsers `ng build` writes for are in `.browserslistrc` (none in a new project: modern ones only). Delete old
   entries such as `IE 11` or `> 0.5%`.
+- **Analog:** `build.target` in vite.config. New projects have `['es2020']`; delete `build.target` for Vite's newer default.
 
 ## Don't
 - Don't drop support for browsers the user's visitors use. If unsure, ask, or keep a legacy build.

@@ -33,6 +33,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "vitepress", name: "VitePress", packages: ["vitepress"], labels: ["VitePress", "Vue"] },
   // the older of the two: 1.x runs on Webpack, 2.x on Vite, Webpack or Rspack, and all prerender every page
   { id: "vuepress", name: "VuePress", packages: ["vuepress", "vuepress-vite", "vuepress-webpack"], labels: ["VuePress", "Vue"] },
+  // Angular on Vite and Nitro, with its own build: Angular's settings (angular.json, @angular/ssr) don't apply
+  { id: "analog", name: "Analog", packages: ["@analogjs/platform"], labels: ["Analog"] },
   // before Vite, which some Angular projects have for their tests. AngularJS (1.x) is the package "angular"
   { id: "angular", name: "Angular", packages: ["@angular/core"], labels: ["Angular"] },
   { id: "vite", name: "Vite", packages: ["vite"], labels: ["Vite"] },
@@ -151,7 +153,7 @@ interface AngularBuild {
  * How to serve what `ng build` writes, from angular.json's first application. Its folder is dist/<name>/browser since
  * Angular 17 and dist/<name> with the older builder. With a server entry point the pages come from Node, except when
  * every route is prerendered: then they are files. With neither, one index.html answers every address (`serve -s`).
- * Null without an angular.json: Nx and Analog projects have none, and build elsewhere.
+ * Null without an angular.json: Nx projects have none, and build elsewhere.
  */
 function angularServe(dir: string): { command: string; url: string } | null {
   const projects = readJson(join(dir, "angular.json"))?.projects as Record<string, { projectType?: string; architect?: { build?: AngularBuild }; targets?: { build?: AngularBuild } }> | undefined;
@@ -254,6 +256,7 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   vite: { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
   // the folder has the project's name in it: see angularServe
   angular: { command: "npm run build && npx serve -s dist/<project>/browser", url: "http://localhost:3000" },
+  analog: { command: "npm run build && node dist/analog/server/index.mjs", url: "http://localhost:3000" },
   cra: { command: "npm run build && npx serve -s build", url: "http://localhost:3000" },
   gatsby: { command: "npm run build && npx gatsby serve", url: "http://localhost:9000" },
   "react-router": { command: "npm run build && npm start", url: "http://localhost:3000" },
@@ -316,6 +319,10 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     return { ...serve, command: serve.command.replace(/site$/, siteDir(dir)) };
   }
   if (dir && framework.id === "angular") return angularServe(dir);
+  // `static: true` in analog({ ... }) builds no server, only files
+  if (dir && framework.id === "analog" && ["vite.config.ts", "vite.config.mts", "vite.config.js"].some((n) => /^\s*(?:analog\(\{\s*)?static\s*:\s*true/m.test(readText(join(dir, n))))) {
+    return { ...serve, command: "npm run build && npx serve dist/analog/public" };
+  }
   if (dir && framework.id === "hexo") {
     const out = /^public_dir\s*:\s*["']?([^"'#\s]+)/m.exec(readText(join(dir, "_config.yml")))?.[1];
     return out ? { ...serve, command: serve.command.replace(/public$/, out) } : serve;

@@ -44,7 +44,7 @@ real visitors.
   `npx vite-bundle-visualizer`, or the Performance panel in Chrome DevTools.
 - **WordPress:** each plugin can add its own scripts; sliders, page builders and jQuery plugins are the usual cost.
   Load them only on pages that use them.
-- **Angular:** `@defer` for heavy components, `ChangeDetectionStrategy.OnPush`, and no `zone.js` (new projects since Angular 21 are
+- **Angular / Analog:** `@defer` for heavy components, `ChangeDetectionStrategy.OnPush`, and no `zone.js` (new projects since Angular 21 are
   without it). With `@angular/ssr`, `provideClientHydration(withIncrementalHydration())` and `@defer (hydrate on viewport)` leave parts
   of the page as HTML until they are needed.
 

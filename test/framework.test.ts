@@ -49,6 +49,16 @@ describe("detectFramework", () => {
     expect(detectFramework(project({ "package.json": pkg({ "react-router": "7", react: "19" }, { vite: "7" }) }))!.id).toBe("vite");
   });
 
+  it("finds Analog before Angular and Vite, and serves its files when it builds no server", () => {
+    const files = { "package.json": pkg({ "@angular/core": "22", "@analogjs/router": "3" }, { "@analogjs/platform": "3", vite: "8" }), "angular.json": "{}" };
+    expect(detectFramework(project(files))).toEqual({ id: "analog", name: "Analog", labels: ["Analog"] });
+    const command = (config: string) => productionServe(frameworkById("analog")!, project({ ...files, "vite.config.ts": config }))!.command;
+    expect(command("plugins: [analog({ prerender: { routes: ['/'] } }), angular(), nitro()]")).toBe("npm run build && node dist/analog/server/index.mjs");
+    expect(command("plugins: [\n    analog({\n      static: true,\n    }),\n  ]")).toBe("npm run build && npx serve dist/analog/public");
+    expect(command("plugins: [\n    analog({ static: true, prerender: {} }),\n  ]")).toBe("npm run build && npx serve dist/analog/public");
+    expect(command("plugins: [\n    analog({\n      // static: true,\n    }),\n  ]")).toContain("server/index.mjs");
+  });
+
   it("finds TanStack Start before Vite, with the UI library the project uses", () => {
     const start = (deps: Record<string, string>) => detectFramework(project({ "package.json": pkg(deps, { vite: "8" }) }));
     const react = start({ "@tanstack/react-start": "1.170.3", "@tanstack/react-router": "1.172.1", react: "19" });

@@ -155,7 +155,7 @@ cwebp -q 75 banner.jpg -o banner.webp
   `![Help screen](img/help.webp){ loading=lazy width="2175" height="1837" }`, or write the `<img>` tag with `srcset` in the
   Markdown. Convert first: `cwebp -q 80 -resize 1400 0 help.png -o help.webp`. On [HTTPX's docs](../examples/httpx-docs.md) the logo and two
   screenshots went from 1.2 MB to 121 KB on a phone, the score from 75 to 97 and LCP from 8.4 s to 2.4 s.
-- **Angular:** `<img ngSrc="/hero.webp" width="1200" height="450">` (`NgOptimizedImage`) loads lazily unless it has `priority`, and
+- **Angular / Analog:** `<img ngSrc="/hero.webp" width="1200" height="450">` (`NgOptimizedImage`) loads lazily unless it has `priority`, and
   asks for a size. It makes no smaller files: without an image service (`provideImageKitLoader` and others) convert them
   yourself and write a plain `<img>` with `srcset` and `sizes`.
 

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New framework: Analog (Angular on Vite). Its projects were taken for Angular CLI ones and told to run `ng add @angular/ssr`, which they
+  have no use for, and got no command to serve their build.
 - New framework: TanStack Start. Its projects were taken for plain Vite ones and got the advice for pages drawn by JavaScript. Live pages and
   its dev server, which was not noticed before, are recognised too.
 - New check: pages where React throws away the server's HTML and draws everything again (`hydration-mismatch`), with the

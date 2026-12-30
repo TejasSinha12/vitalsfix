@@ -95,6 +95,9 @@ Vue corrects the parts that differ and keeps the rest, so there it costs less.
   no longer updates the page: checked on 21). With routes loaded by `loadComponent`, add `withEnabledBlockingInitialNavigation()`
   to `provideRouter`: without it Angular emptied the finished page until the route's file had arrived (CLS 0.097, 0 with it). On an
   [Angular portfolio](../examples/angular-portfolio.md) prerendering took the first paint from 3.1 s to 0.7 s.
+- **Analog:** server-rendered by default. Look for `ssr: false` in `analog({ ... })` in vite.config, and for what a component only does in the
+  browser (`afterNextRender`, `isPlatformBrowser`). `prerender: { routes: ["/", "/blog"] }` writes finished files for the pages you list, and
+  `static: true` leaves the server out.
 
 ## Don't
 - Don't hide the prerendered HTML until JavaScript runs (`opacity: 0` on the root, a full-page loading spinner): the

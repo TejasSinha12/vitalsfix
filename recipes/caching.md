@@ -77,6 +77,10 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
   from `public/` or `assets/` keep their names: hours, not a year. The `server.ts` of `ng add @angular/ssr` gives everything in
   `browser/` a year, those included (checked on 22.3): a replaced `logo.svg` stays old for people who have been there. Give it
   a new name, or lower `maxAge` for such files.
+- **Analog:** hashed files are in `/assets/` of `dist/analog/public`. Its Node server sends them without a cache header (checked on 3.2). With
+  `routeRules` in vite.config it sends one:
+  `nitro({ routeRules: { "/assets/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } } } })`. On a host for files,
+  set it there.
 
 ## Where to set it
 - **Vercel / Netlify / Cloudflare Pages:** framework build assets are cached already. For other files, add headers

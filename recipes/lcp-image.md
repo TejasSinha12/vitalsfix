@@ -77,7 +77,7 @@ The audit names the LCP element and lists which of these failed:
   `"loading" (cond $IsList "lazy" "eager")` and `"fetchpriority" (cond $IsList "auto" "high")`, so cover images
   in lists stay lazy. On the [Stack demo](../examples/hugo-theme-stack.md) the gallery post went from 97 to 100 and
   LCP from 2.5 s to 1.5 s (5 runs, twice).
-- **Angular:** `<img ngSrc="/hero.webp" width="1200" height="450" priority>` sets `fetchpriority="high"` and no lazy loading, and adds a
+- **Angular / Analog:** `<img ngSrc="/hero.webp" width="1200" height="450" priority>` sets `fetchpriority="high"` and no lazy loading, and adds a
   preload link when the page is rendered on a server or prerendered. Without that the picture waits for the scripts whatever
   its attributes say: see `vitalsfix recipe client-rendering`.
 

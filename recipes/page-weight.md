@@ -109,6 +109,8 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   384 px WebP the page is 524 KB.
 - **Angular:** `ng build` prints the size of every file; `ng build --stats-json` writes what is in them (open `stats.json` on
   [esbuild.github.io/analyze](https://esbuild.github.io/analyze/)). Keep `budgets` in angular.json, so a build that grows fails.
+- **Analog:** `vite build` prints the size of every file. Pages are split already; what every page pays for is imported in `src/app/app.ts` and
+  `src/app/app.config.ts`. Files in `public/` are copied as they are, so convert pictures before you add them.
 
 ## Don't
 - Don't lazy-load the main (LCP) image or anything on the first screen.

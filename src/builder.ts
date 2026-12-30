@@ -68,6 +68,8 @@ const GENERATORS: [id: string, name: RegExp][] = [
 /** The site builder a page's HTML names, for one whose files show none: an id of the frameworks the recipes know. */
 export function builderNamed(html: string): string | undefined {
   if (/<!-- Book generated using mdBook -->/.test(html)) return "mdbook";
+  // Analog's own name for the server rendering, next to Angular's version (checked on analogjs.org and 3.2)
+  if (/\sng-server-context="[^"]*\banalog\b/i.test(html)) return "analog";
   // written on the root element of every page Angular rendered on a server or while building
   if (/<[a-z][\w-]*\s[^>]*\bng-version="/i.test(html)) return "angular";
   // the state every page TanStack Start renders hands over to its scripts (checked on tanstack.com and 1.170)

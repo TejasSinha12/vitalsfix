@@ -222,6 +222,8 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
 - **Angular:** `ng build` puts the CSS of the first screen in the page and loads the rest without blocking, but only for its own
   stylesheets. A `<link rel="stylesheet">` to another server in `src/index.html` still blocks: install the package
   (`npm i @fortawesome/fontawesome-free`) and list its CSS under `styles` in angular.json instead.
+- **Analog:** `src/styles.css` becomes one file that blocks (Angular's own build puts the CSS of the first screen in the page, Analog's
+  doesn't), so keep it small. A `<link>` to another server in `index.html` costs more: see `vitalsfix recipe fonts`.
 
 ## Don't
 - Don't defer a script that inline code right after it depends on, without also deferring that code.

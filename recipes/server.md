@@ -91,6 +91,9 @@ there before changing links.)
   `server.ts` of `ng add @angular/ssr` sends everything uncompressed (checked on 22.3): `npm i compression`, then
   `app.use(compression())` before `express.static`. "URL with hostname ... is not allowed" means your address is missing from
   `security.allowedHosts` in angular.json, or from the `NG_ALLOWED_HOSTS` variable.
+- **Analog:** its Node server sends everything uncompressed (checked on 3.2: a script of 318 KB, 84 KB compressed).
+  `nitro({ compressPublicAssets: true })` in vite.config writes compressed copies of the files and prerendered pages, which it then
+  sends. (In Analog 2 the same options go under `nitro` in `analog({ ... })`.) Pages made on request stay uncompressed: let the host or proxy in front do that, or prerender them.
 
 ## Don't
 - Don't cache pages that show user-specific data (cart, account) at the CDN.

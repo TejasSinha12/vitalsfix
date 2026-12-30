@@ -3,7 +3,7 @@ import { CHECKS, type Comparison, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts
 import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
-import { NOW_IN_HTML_TEXT, recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
+import { NO_SCORE_TEXT, NOW_IN_HTML_TEXT, scoreDiff, recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
  * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
@@ -37,19 +37,30 @@ function scoreBadge(score: number) {
   return `${score >= 90 ? "🟢" : score >= 50 ? "🟠" : "🔴"} ${score}`;
 }
 
+/** The scores before and after, "none" for a report without one. */
+function scoreCells(c: Comparison): [string, string] {
+  return [c.noScore?.includes("before") ? "none" : String(c.scoreBefore), c.noScore?.includes("after") ? "none" : scoreBadge(c.scoreAfter)];
+}
+
+function diffCell(c: Comparison): string {
+  const diff = scoreDiff(c);
+  return diff === undefined ? "-" : `${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff}`;
+}
+
 function budgetLines(misses: BudgetMiss[] | undefined): string[] {
   if (!misses) return [];
   if (!misses.length) return ["✅ Within budget.", ""];
   const lines = ["❌ **Over budget:**", ""];
   for (const m of misses) {
-    lines.push(m.what === "score" ? `- Score ${m.actual}, needs at least ${m.limit}` : `- ${metricLabel(m.what)} ${value(m.what, m.actual)}, limit ${value(m.what, m.limit)}`);
+    lines.push(m.what === "score" ? `- Score ${m.actual || "none"}, needs at least ${m.limit}` : `- ${metricLabel(m.what)} ${value(m.what, m.actual)}, limit ${value(m.what, m.limit)}`);
   }
   return [...lines, ""];
 }
 
 export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   const about = [report.device, report.throttled && "throttled", report.dark && "dark mode", report.framework].filter(Boolean).join(", ");
-  const lines = [`### vitalsfix: ${report.url}`, "", `**Score ${scoreBadge(report.score)}/100** (${about})`, ""];
+  const lines = [`### vitalsfix: ${report.url}`, "", `**Score ${report.noScore ? "none" : `${scoreBadge(report.score)}/100`}** (${about})`, ""];
+  if (report.noScore) lines.push(`⚠️ ${NO_SCORE_TEXT}`, "");
   if (report.devServer) lines.push(`⚠️ Measured on a ${report.devServer}: these numbers don't count. Measure a production build.`, "");
   if (report.missing?.length) {
     const { what, todo } = missingText(report.missing);
@@ -84,7 +95,7 @@ export function pagesMarkdown(reports: Report[], slugs: string[], shared: Shared
   lines.push(`|---|---|${METRICS.map(() => "---").join("|")}|---|${misses ? "---|" : ""}`);
   reports.forEach((r, i) => {
     const budget = misses ? ` ${misses[i].length ? "❌" : "✅"} |` : "";
-    lines.push(`| ${cell(slugs[i])} | ${scoreBadge(r.score)} | ${METRICS.map(([k]) => value(k, r.metrics[k])).join(" | ")} | ${r.findings.length} |${budget}`);
+    lines.push(`| ${cell(slugs[i])} | ${r.noScore ? "none" : scoreBadge(r.score)} | ${METRICS.map(([k]) => value(k, r.metrics[k])).join(" | ")} | ${r.findings.length} |${budget}`);
   });
   lines.push("");
   if (shared.length) {
@@ -107,8 +118,7 @@ function problem(check: string) {
 }
 
 export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and after"): string {
-  const diff = c.scoreAfter - c.scoreBefore;
-  const lines = [`### ${title}`, "", `**Score ${c.scoreBefore} → ${scoreBadge(c.scoreAfter)}** (${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff})`, ""];
+  const lines = [`### ${title}`, "", `**Score ${scoreCells(c).join(" → ")}**${c.noScore ? "" : ` (${diffCell(c)})`}`, ""];
   if (c.mismatches?.length) {
     lines.push("⚠️ Careful, the change may not come from the fix:", "", ...c.mismatches.map((m) => `- ${m}`), "");
   }
@@ -126,6 +136,7 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
   const uncovered = uncoveredText(c);
   if (uncovered) lines.push(`⚠️ ${c.regressed ? "**Lower score than before.** " : ""}${uncovered}`, "");
   else if (c.regressed && c.nowInHtml) lines.push(`⚠️ **Lower score than before.** ${NOW_IN_HTML_TEXT}`, "");
+  else if (c.noScore) lines.push("⚠️ Can't say whether it got slower: a report has no score.", "");
   else lines.push(c.regressed ? "❌ **Slower than before.**" : "✅ No regression.", "");
   return lines.join("\n");
 }
@@ -134,8 +145,7 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
 export function foldersMarkdown(pages: (Comparison & { page: string })[], onlyBefore: string[], onlyAfter: string[]): string {
   const lines = [`### vitalsfix: ${pages.length} pages compared`, "", "| Page | Before | After | Change | |", "|---|---|---|---|---|"];
   for (const p of pages) {
-    const diff = p.scoreAfter - p.scoreBefore;
-    lines.push(`| ${cell(p.page)} | ${p.scoreBefore} | ${scoreBadge(p.scoreAfter)} | ${diff > 0 ? "+" : diff < 0 ? "" : "±"}${diff} | ${p.uncoveredShift ? "⚠️ sooner, but jumps more" : p.regressed && p.nowInHtml ? "⚠️ measure with --throttled" : p.regressed ? "❌ slower" : "✅"} |`);
+    lines.push(`| ${cell(p.page)} | ${scoreCells(p).join(" | ")} | ${diffCell(p)} | ${p.noScore ? "⚠️ no score" : p.uncoveredShift ? "⚠️ sooner, but jumps more" : p.regressed && p.nowInHtml ? "⚠️ measure with --throttled" : p.regressed ? "❌ slower" : "✅"} |`);
   }
   lines.push("");
   if (onlyBefore.length) lines.push(`Only before: ${onlyBefore.join(", ")}`, "");

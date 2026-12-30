@@ -200,6 +200,11 @@ export interface Report {
   frameworkFlag?: string;
   lighthouseVersion: string;
   score: number;
+  /**
+   * Set when Lighthouse gave no score, and `score` is 0 only to have a number: the page was still loading at its time limit. A
+   * portfolio with 20 MB of 3D models did that on a connection slowed for real (--throttled), and was reported as "0/100".
+   */
+  noScore?: true;
   metrics: Metrics;
   /** Lazy pictures in the page weight that a visitor on 4G only downloads after scrolling (see offscreen.ts). */
   lazyAhead?: LazyAhead;
@@ -939,6 +944,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     device,
     lighthouseVersion: lhr.lighthouseVersion,
     score: Math.round((lhr.categories.performance.score ?? 0) * 100),
+    ...(lhr.categories.performance.score === null ? { noScore: true as const } : {}),
     metrics: metricsOf(lhr),
     ...(lcpBreakdownOf(lhr) ? { lcp: { ...lcpBreakdownOf(lhr)!, ...(lhr.lcpRedraw ? { redrawn: lhr.lcpRedraw } : {}) } } : {}),
     findings,
@@ -956,6 +962,8 @@ export interface MetricChange {
 export interface Comparison {
   scoreBefore: number;
   scoreAfter: number;
+  /** Which reports have no score (see Report.noScore): then the scores say nothing about faster or slower. */
+  noScore?: ("before" | "after")[];
   metrics: MetricChange[];
   fixed: string[];
   added: string[];
@@ -1006,6 +1014,7 @@ export function mismatchesOf(before: Report, after: Report): string[] {
     out.push(`different Lighthouse versions (${before.lighthouseVersion} and ${after.lighthouseVersion}), which score differently`);
   }
   for (const [when, r] of [["before", before], ["after", after]] as const) {
+    if (r.noScore) out.push(`the ${when} report has no score: the page was still loading at Lighthouse's time limit. Compare first paint and LCP`);
     if (r.devServer) out.push(`the ${when} report was measured on a ${r.devServer}`);
     if (r.missing?.length) out.push(`the ${when} report was measured with ${r.missing.length} of the page's files missing (${r.missing[0].url} answered ${r.missing[0].status})`);
   }
@@ -1064,6 +1073,7 @@ export function compare(before: Report, after: Report): Comparison {
     return { metric: m, before: b, after: a, change: a !== undefined && b !== undefined ? round(a - b, m === "cls" ? 3 : 0) : undefined };
   });
   const uncovered = uncoveredShift(before, after);
+  const noScore = ([["before", before], ["after", after]] as const).flatMap(([when, r]) => (r.noScore ? [when] : []));
   const was = new Set(before.findings.map((f) => f.check));
   const now = new Set(after.findings.map((f) => f.check));
   return {
@@ -1072,7 +1082,8 @@ export function compare(before: Report, after: Report): Comparison {
     metrics,
     fixed: [...was].filter((c) => !now.has(c)),
     added: [...now].filter((c) => !was.has(c)),
-    regressed: after.score < before.score - NOISE,
+    ...(noScore.length ? { noScore } : {}),
+    regressed: !noScore.length && after.score < before.score - NOISE,
     ...(uncovered ? { uncoveredShift: uncovered } : {}),
     ...(nowInHtml(before, after) ? { nowInHtml: true as const } : {}),
     ...(after.lazyAhead && after.lazyAhead.bytes > (before.lazyAhead?.bytes ?? 0) ? { lazyAhead: after.lazyAhead } : {}),

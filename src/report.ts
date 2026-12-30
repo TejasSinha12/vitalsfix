@@ -162,12 +162,23 @@ export function recipeCommand(recipe: string, report: Pick<Report, "frameworkFla
   return `vitalsfix recipe ${recipe}${report.frameworkFlag ? ` --framework ${report.frameworkFlag}` : ""}`;
 }
 
+export const NO_SCORE_TEXT = "The page was still loading at Lighthouse's time limit, so there is no score, and the page weight counts only what had arrived.";
+
+/** The score change of a comparison, or a dash when one of the reports has no score. */
+export function scoreDiff(c: Pick<Comparison, "scoreBefore" | "scoreAfter" | "noScore">): number | undefined {
+  return c.noScore ? undefined : c.scoreAfter - c.scoreBefore;
+}
+
+/** A score as text; "none" for a report without one. */
+const scoreOr = (c: Comparison, when: "before" | "after") => (c.noScore?.includes(when) ? "none" : undefined);
+
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
   const about = [report.device, report.throttled ? "throttled" : "", report.dark ? "dark mode" : "", report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
-  lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
+  if (report.noScore) lines.push(`Score ${bold("none")}`, yellow(NO_SCORE_TEXT));
+  else lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);
   if (report.devServer) lines.push(yellow(`This page comes from a ${report.devServer}. Dev servers are slow on purpose, so these numbers don't count:`), yellow(`build the site and measure the production server instead (vitalsfix init prints the command).`));
   if (report.missing?.length) {
     const { what, todo } = missingText(report.missing);
@@ -310,9 +321,9 @@ export function uncoveredText(c: Comparison): string | undefined {
 
 export function printComparison(c: Comparison) {
   const lines: string[] = [""];
-  const diff = c.scoreAfter - c.scoreBefore;
-  const arrow = diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
-  lines.push(`Score ${scoreColor(c.scoreBefore)(c.scoreBefore)} -> ${bold(scoreColor(c.scoreAfter)(c.scoreAfter))} ${arrow}`);
+  const diff = scoreDiff(c);
+  const arrow = diff === undefined ? "" : diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
+  lines.push(`Score ${scoreOr(c, "before") ?? scoreColor(c.scoreBefore)(c.scoreBefore)} -> ${bold(scoreOr(c, "after") ?? scoreColor(c.scoreAfter)(c.scoreAfter))} ${arrow}`.trimEnd());
   if (c.mismatches?.length) {
     lines.push(yellow("Careful, the change may not come from your fix:"));
     for (const m of c.mismatches) lines.push(yellow(`  - ${m}`));
@@ -332,7 +343,7 @@ export function printComparison(c: Comparison) {
   const uncovered = uncoveredText(c);
   if (uncovered) lines.push("", ...(c.regressed ? [red("Lower score than before.")] : []), yellow(uncovered), "");
   else if (c.regressed && c.nowInHtml) lines.push("", red("Lower score than before."), yellow(NOW_IN_HTML_TEXT), "");
-  else lines.push("", c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
+  else lines.push("", c.noScore ? yellow("Can't say whether it got slower: a report has no score.") : c.regressed ? red("Slower than before. Undo the last change.") : green("No regression."), "");
   console.log(lines.join("\n"));
 }
 
@@ -341,7 +352,7 @@ export function printBudget(misses: BudgetMiss[]) {
   const lines = [red(bold("Over budget:"))];
   for (const m of misses) {
     const label = m.what === "score" ? "Score" : LABELS[m.what] ?? m.what;
-    const text = m.what === "score" ? `${m.actual}, needs at least ${m.limit}` : `${metricText(m.what, m.actual)}, limit ${metricText(m.what, m.limit)}`;
+    const text = m.what === "score" ? `${m.actual || "none"}, needs at least ${m.limit}` : `${metricText(m.what, m.actual)}, limit ${metricText(m.what, m.limit)}`;
     lines.push(red(`  ${label.padEnd(20)} ${text}`));
   }
   console.log(lines.join("\n") + "\n");
@@ -353,7 +364,7 @@ export function printPagesSummary(reports: Report[], slugs: string[], shared: Sh
   const width = Math.max(4, ...slugs.map((s) => s.length));
   lines.push(dim(`  ${"Page".padEnd(width)}  Score  ${"LCP".padStart(7)}  ${"CLS".padStart(6)}  ${"TBT".padStart(7)}  ${"Weight".padStart(8)}  Problems`));
   reports.forEach((r, i) => {
-    const score = scoreColor(r.score)(String(r.score).padStart(5));
+    const score = r.noScore ? " none" : scoreColor(r.score)(String(r.score).padStart(5));
     const m = r.metrics;
     lines.push(`  ${slugs[i].padEnd(width)}  ${score}  ${metricText("lcp", m.lcp).padStart(7)}  ${metricText("cls", m.cls).padStart(6)}  ${metricText("tbt", m.tbt).padStart(7)}  ${metricText("weight", m.weight).padStart(8)}  ${r.findings.length}`);
   });
@@ -374,10 +385,10 @@ export function printFoldersSummary(pages: (Comparison & { page: string })[], on
   const lines: string[] = [bold(`${pages.length} pages compared`)];
   const width = Math.max(...pages.map((p) => p.page.length));
   for (const p of pages) {
-    const diff = p.scoreAfter - p.scoreBefore;
-    const arrow = diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
+    const diff = scoreDiff(p);
+    const arrow = diff === undefined ? "" : diff > 0 ? green(`+${diff}`) : diff < 0 ? red(String(diff)) : dim("±0");
     const verdict = p.regressed ? red("slower") : "";
-    lines.push(`  ${p.page.padEnd(width)}  ${String(p.scoreBefore).padStart(3)} -> ${scoreColor(p.scoreAfter)(String(p.scoreAfter).padStart(3))} ${arrow} ${verdict}`.trimEnd());
+    lines.push(`  ${p.page.padEnd(width)}  ${(scoreOr(p, "before") ?? String(p.scoreBefore)).padStart(3)} -> ${scoreOr(p, "after") ?? scoreColor(p.scoreAfter)(String(p.scoreAfter).padStart(3))} ${arrow} ${verdict}`.trimEnd());
   }
   if (onlyBefore.length) lines.push(dim(`  Only in the first folder: ${onlyBefore.join(", ")}`));
   if (onlyAfter.length) lines.push(dim(`  Only in the second folder: ${onlyAfter.join(", ")}`));

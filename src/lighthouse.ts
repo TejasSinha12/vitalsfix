@@ -140,6 +140,8 @@ export async function measureRuns(
  * after on one run each can call a real improvement a regression.
  */
 export function medianRun(results: LighthouseResult[]): LighthouseResult {
-  const sorted = [...results].sort((a, b) => (a.categories.performance.score ?? 0) - (b.categories.performance.score ?? 0));
+  // a run that hit Lighthouse's time limit has no score (see Report.noScore): it only counts when every run did
+  const scored = results.filter((r) => r.categories.performance.score !== null);
+  const sorted = [...(scored.length ? scored : results)].sort((a, b) => (a.categories.performance.score ?? 0) - (b.categories.performance.score ?? 0));
   return sorted[Math.floor(sorted.length / 2)];
 }

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a page that was still loading at Lighthouse's time limit was reported as "Score 0/100". The audit now says that there is no
+  score and why, `compare` doesn't call such a report slower or faster, and `--runs` prefers the runs that have a score.
 - The audit says when the largest text was on the screen already and the app only drew it a second time: Chrome then reports an LCP of
   seconds for a text visitors could read from the first paint on.
 - New framework: Analog (Angular on Vite). Its projects were taken for Angular CLI ones and told to run `ng add @angular/ssr`, which they

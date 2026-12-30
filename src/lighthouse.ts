@@ -1,4 +1,5 @@
 import * as chromeLauncher from "chrome-launcher";
+import { lcpRedraw, type LcpRedraw } from "./redraw.js";
 
 /** The parts of a Lighthouse result vitalsfix reads. */
 export interface LighthouseAudit {
@@ -19,6 +20,8 @@ export interface LighthouseResult {
   fetchTime?: string;
   categories: { performance: { score: number | null; auditRefs: { id: string; group?: string; weight?: number }[] } };
   audits: Record<string, LighthouseAudit>;
+  /** From the trace, which is not part of the result: the largest text was drawn twice (see redraw.ts). */
+  lcpRedraw?: LcpRedraw;
 }
 
 /** Which version of a page to load. */
@@ -101,6 +104,9 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
     if (!result) throw new Error("Lighthouse returned no result for " + url);
     const lhr = result.lhr as unknown as LighthouseResult & { runtimeError?: { code: string; message: string } };
     if (lhr.runtimeError) throw new LoadError(`Lighthouse could not load ${url}: ${lhr.runtimeError.message}`, lhr.runtimeError.code);
+    const trace = (result.artifacts as unknown as { Trace?: { traceEvents: Parameters<typeof lcpRedraw>[0] } }).Trace;
+    const redraw = trace && lcpRedraw(trace.traceEvents);
+    if (redraw) lhr.lcpRedraw = redraw;
     return lhr;
   } finally {
     await chrome.kill();

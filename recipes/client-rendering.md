@@ -44,6 +44,13 @@ notices, but the largest element now comes from JavaScript. On an article of a
 
 Vue corrects the parts that differ and keeps the rest, so there it costs less.
 
+## When the text was there before
+The audit says under "LCP element": *it was on the screen before: the app drew it again*. Chrome counts a new element that is even a few
+pixels larger, so LCP is the moment the app wrote the text a second time. Visitors could read it from the first paint on, and nothing about pictures, fonts
+or CSS changes this LCP. It came up on the About page of the [Angular portfolio](../examples/angular-portfolio.md) and on a docs site made
+with Analog, whose Markdown pages are set as `[innerHTML]`, which Angular writes again when it starts. Go on with the other problems in
+the list. What does help is fewer scripts before the app starts (`vitalsfix recipe unused-code`), or drawing that text without the app.
+
 ## By framework
 - **Next.js:** pages are server-rendered or prerendered by default. If the LCP element is missing from the HTML, the
   component that draws it has `"use client"` and waits for data or state in `useEffect`, or is loaded with

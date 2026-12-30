@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit says when the largest text was on the screen already and the app only drew it a second time: Chrome then reports an LCP of
+  seconds for a text visitors could read from the first paint on.
 - New framework: Analog (Angular on Vite). Its projects were taken for Angular CLI ones and told to run `ng add @angular/ssr`, which they
   have no use for, and got no command to serve their build.
 - New framework: TanStack Start. Its projects were taken for plain Vite ones and got the advice for pages drawn by JavaScript. Live pages and

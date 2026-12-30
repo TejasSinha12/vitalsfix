@@ -4,6 +4,7 @@ import { fontFormatFinding } from "./fontformat.js";
 import { iconFontFinding, iconScriptFinding, markIconScripts } from "./iconfont.js";
 import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
+import type { LcpRedraw } from "./redraw.js";
 import { hydrationError, hydrationFinding } from "./hydration.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
@@ -177,6 +178,8 @@ export interface LcpBreakdown {
    * when it couldn't be checked.
    */
   inHtml?: boolean;
+  /** Set when the app drew the element a second time and Chrome counts that one (see redraw.ts). */
+  redrawn?: LcpRedraw;
   phases: LcpPhase[];
   /** The longest phase, and the recipe that shortens it. */
   biggest: LcpPhase["phase"];
@@ -937,7 +940,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     lighthouseVersion: lhr.lighthouseVersion,
     score: Math.round((lhr.categories.performance.score ?? 0) * 100),
     metrics: metricsOf(lhr),
-    ...(lcpBreakdownOf(lhr) ? { lcp: lcpBreakdownOf(lhr) } : {}),
+    ...(lcpBreakdownOf(lhr) ? { lcp: { ...lcpBreakdownOf(lhr)!, ...(lhr.lcpRedraw ? { redrawn: lhr.lcpRedraw } : {}) } } : {}),
     findings,
   };
 }

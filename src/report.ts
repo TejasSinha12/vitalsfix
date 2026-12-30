@@ -1,3 +1,4 @@
+import { REDRAWN_NOTE } from "./redraw.js";
 import type { BudgetMiss } from "./budget.js";
 import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts } from "./findings.js";
 import { missingText } from "./missing.js";
@@ -193,6 +194,10 @@ export function printReport(report: Report) {
       lines.push(yellow(`                       not in the HTML the server sends: JavaScript draws it, so it waits for the scripts`));
       if (mayLeaveOutScripts(report)) lines.push(yellow(`                       ${LEFT_OUT_NOTE}`));
       if (lcpIsSlow(report) && recipe !== "client-rendering") lines.push(dim(`                       put it in the HTML (prerender or server-render): ${recipeCommand("client-rendering", report)}`));
+    }
+    if (lcp.redrawn && lcp.inHtml !== false && lcpIsSlow(report)) {
+      lines.push(yellow(`                       ${REDRAWN_NOTE}`));
+      lines.push(dim(`                       visitors can read it from the first paint on: ${recipeCommand("client-rendering", report)}`));
     }
     lines.push(`  LCP time goes to     ${lcp.phases.map((p) => `${PHASE_NAMES[p.phase]} ${p.share}%`).join(", ")}`);
     const real = realLoadMs(lcp);

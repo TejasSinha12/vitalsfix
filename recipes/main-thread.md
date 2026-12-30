@@ -31,7 +31,7 @@ real visitors.
    Without it, mobile browsers may wait before treating a tap as a click.
 
 ## By framework
-- **React / Next.js:** less hydration work: keep components server-only where they don't need state (Server
+- **React / Next.js / TanStack Start:** less hydration work: keep components server-only where they don't need state (Server
   Components in the App Router); `next/dynamic` or `React.lazy` for heavy components; `useTransition` /
   `startTransition` for updates that can wait (filtering a big list); memoise expensive renders.
 - **Vue / Nuxt:** `defineAsyncComponent`, `<LazyMyComponent>` in Nuxt, `<ClientOnly>` only where needed; `shallowRef`

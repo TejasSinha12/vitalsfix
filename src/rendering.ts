@@ -111,6 +111,8 @@ export async function fetchPage(url: string, timeoutMs = 10_000): Promise<{ html
 const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   // React Router 7+ dev pages import the HMR runtime as a Vite module and have no /@vite/client tag
   [/virtual:react-router\/inject-hmr-runtime/, "React Router dev server (react-router dev)"],
+  // TanStack Start's dev pages have no /@vite/client tag either, only its own entry
+  [/\/@id\/virtual:tanstack-start-dev-client-entry/, "TanStack Start dev server (vite dev)"],
   // Astro, Nuxt and SvelteKit run on Vite too, but are named so the advice ("astro dev") matches the project
   [/__astro_dev_toolbar__|\/@id\/astro\/runtime\/client\/dev-toolbar\//, "Astro dev server (astro dev)"],
   [/["']\/_nuxt\/@vite\/client["']/, "Nuxt dev server (nuxt dev)"],

@@ -48,7 +48,7 @@ while the whole page scrolls.
   `transform` and `opacity`.
 - **SvelteKit:** Svelte's `fly`, `scale` and `fade` transitions use `transform`/`opacity`; `slide` animates height, so
   avoid it on big elements or long lists.
-- **Vite / React / Vue:** with Framer Motion / Motion, animate `x`, `y`, `scale`, `opacity` (compositor) instead of
+- **Vite / React / Vue / TanStack Start:** with Framer Motion / Motion, animate `x`, `y`, `scale`, `opacity` (compositor) instead of
   `width`, `height`, `top`, `left`; Vue `<Transition>` classes as for Nuxt.
 - **WordPress:** the animation usually comes from the theme or a slider / page-builder plugin: change its effect to
   fade or slide (transform), or turn off "entrance animations" in the builder.

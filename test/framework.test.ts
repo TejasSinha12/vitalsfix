@@ -49,6 +49,17 @@ describe("detectFramework", () => {
     expect(detectFramework(project({ "package.json": pkg({ "react-router": "7", react: "19" }, { vite: "7" }) }))!.id).toBe("vite");
   });
 
+  it("finds TanStack Start before Vite, with the UI library the project uses", () => {
+    const start = (deps: Record<string, string>) => detectFramework(project({ "package.json": pkg(deps, { vite: "8" }) }));
+    const react = start({ "@tanstack/react-start": "1.170.3", "@tanstack/react-router": "1.172.1", react: "19" });
+    expect(react).toEqual({ id: "tanstack-start", name: "TanStack Start", labels: ["TanStack Start", "React"] });
+    expect(start({ "@tanstack/solid-start": "1", "solid-js": "1" })?.labels).toEqual(["TanStack Start"]);
+    // TanStack Router alone is a library in a Vite app
+    expect(start({ "@tanstack/react-router": "1", react: "19" })?.id).toBe("vite");
+    expect(frameworkById("TanStack Start")?.id).toBe("tanstack-start");
+    expect(productionServe(react!)).toEqual({ command: "npm run build && npx vite preview", url: "http://localhost:4173" });
+  });
+
   it("finds Hugo from its config, even with a package.json for Tailwind, and gives it the plain HTML fixes too", () => {
     const hugo = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML"] };
     // like the Hugo docs site: hugo.toml plus a package.json with only Tailwind and Alpine

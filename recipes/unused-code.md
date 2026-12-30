@@ -44,8 +44,8 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
   that don't need to be interactive. Unused CSS usually comes from global stylesheets imported in a layout.
 - **SvelteKit:** code is split per route already; load heavy libraries with `import()` inside `onMount`.
 - **Vite / React / Vue:** `React.lazy` + `Suspense` or `defineAsyncComponent`; check with `npx vite-bundle-visualizer`.
-- **Gatsby / React Router / Remix:** code is split per page or route already. What every page pays for is imported in
-  shared places: `gatsby-browser.js`, `wrapRootElement` and layouts (Gatsby), `app/root.tsx` (React Router). Move big
+- **Gatsby / React Router / Remix / TanStack Start:** code is split per page or route already. What every page pays for is imported in
+  shared places: `gatsby-browser.js`, `wrapRootElement` and layouts (Gatsby), `app/root.tsx` (React Router), `src/routes/__root.tsx` (TanStack Start). Move big
   imports into the page that uses them, or load them with `React.lazy`.
 - **WordPress:** plugins often load their scripts and styles on every page. Dequeue them on pages that don't use them
   (`wp_dequeue_script` / `wp_dequeue_style` in the theme's functions.php, with a page condition).

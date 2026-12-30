@@ -233,6 +233,13 @@ describe("devServerOf", () => {
     }
   });
 
+  it("knows TanStack Start's dev server, whose pages have no Vite client tag", () => {
+    // from `tanstack create` (1.170), shortened
+    const page = (entry: string) => `<html lang="en"><head><link rel="modulepreload" href="${entry}" fetchPriority="low"/></head><body><script>self.$_TSR={}</script></body></html>`;
+    expect(devServerOf(page("/@id/virtual:tanstack-start-dev-client-entry"))).toBe("TanStack Start dev server (vite dev)");
+    expect(devServerOf(page("/assets/index-CfYo5bP_.js"))).toBeUndefined();
+  });
+
   it("knows quarto preview by the reload client it adds", () => {
     const script = '<script type="text/javascript" src="quarto-preview.js"></script>';
     expect(devServerOf(`<html><body>Hi</body></html>\n${script}`)).toBe("Quarto dev server (quarto preview)");

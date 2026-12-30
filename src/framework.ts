@@ -22,6 +22,8 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
   { id: "docusaurus", name: "Docusaurus", packages: ["@docusaurus/core"], labels: ["Docusaurus", "React"] },
   // React Router v7 framework mode and Remix v2, which it replaced; both server-render and are built with Vite
   { id: "react-router", name: "React Router", packages: ["@react-router/dev", "@remix-run/dev", "@remix-run/react"], labels: ["React Router", "Remix", "React"] },
+  // server-rendered React or Solid on Vite. Older projects have @tanstack/start
+  { id: "tanstack-start", name: "TanStack Start", packages: ["@tanstack/react-start", "@tanstack/solid-start", "@tanstack/start"], labels: ["TanStack Start"] },
   // Eleventy writes static HTML, so the plain HTML fixes apply too; checked before Vite, which some Eleventy sites use
   { id: "eleventy", name: "Eleventy", packages: ["@11ty/eleventy"], labels: ["Eleventy", "plain HTML"] },
   // a blog written as static HTML; its _config.yml looks like Jekyll's, so its package is checked before that file
@@ -216,7 +218,7 @@ export function detectFramework(dir: string): Framework | null {
     const found = FRAMEWORKS.find((f) => f.packages.some((p) => p in deps));
     const ui = Object.entries(UI_LIBRARIES).filter(([p]) => p in deps).map(([, label]) => label);
     // a plain Vite app is described by its UI library in recipes ("Vite / React / Vue"); meta-frameworks by name
-    if (found) return { id: found.id, name: found.name, labels: found.id === "vite" ? [...found.labels, ...ui] : found.labels };
+    if (found) return { id: found.id, name: found.name, labels: found.id === "vite" || found.id === "tanstack-start" ? [...found.labels, ...ui] : found.labels };
   }
   // in the project folder itself it is the site; Quarto's output can put an index.html next to it (output-dir: .)
   if (quartoFolder(dir) === ".") return QUARTO;
@@ -255,6 +257,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   cra: { command: "npm run build && npx serve -s build", url: "http://localhost:3000" },
   gatsby: { command: "npm run build && npx gatsby serve", url: "http://localhost:9000" },
   "react-router": { command: "npm run build && npm start", url: "http://localhost:3000" },
+  // also runs the server of a build made for Cloudflare or another Nitro host (checked on 1.170)
+  "tanstack-start": { command: "npm run build && npx vite preview", url: "http://localhost:4173" },
   eleventy: { command: "npx @11ty/eleventy && npx serve _site", url: "http://localhost:3000" },
   // `docusaurus serve` sends files with no compression and no cache header (checked), so its numbers look worse
   // than any real host's; `serve` compresses

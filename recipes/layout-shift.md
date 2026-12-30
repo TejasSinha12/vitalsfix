@@ -34,7 +34,7 @@ something is on screen. The usual causes:
 - **Next.js / Astro / Nuxt:** the image components (`next/image`, `<Image />`, `<NuxtImg>`) need `width` and
   `height` (or `fill` inside a sized parent in Next.js).
 - **SvelteKit:** `<enhanced:img>` from `@sveltejs/enhanced-img` adds the image's width and height for you.
-- **Vite / React / Vue / plain HTML:** write `width` and `height` on every `<img>`, with `height: auto` in CSS.
+- **Vite / React / Vue / TanStack Start / plain HTML:** write `width` and `height` on every `<img>`, with `height: auto` in CSS.
 - **WordPress:** images in post content get sizes from WordPress; check images in the theme, sliders, ads and
   embeds, and reserve space for them with `aspect-ratio` or `min-height`.
 - **Plain HTML:** in HTML5 UP's Dimension template, `$main.hide()` in `main.js` moves the header after it is drawn;

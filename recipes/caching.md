@@ -38,6 +38,9 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
 - **React Router / Remix:** hashed files are in `build/client/assets/`, and `react-router-serve` / `remix-serve`
   already cache `/assets/` for a year. With your own Express server, add
   `express.static("build/client/assets", { immutable: true, maxAge: "1y" })` for `/assets`.
+- **TanStack Start:** hashed files are in `/assets/` (`dist/client/assets/`, or `.output/public/assets/` with Nitro): give `/assets/*` a
+  one-year `immutable` header. Nitro's Cloudflare build writes that rule itself, in `_headers`. `vite preview` of a build without
+  Nitro sends `no-cache` for everything (checked on 1.170), so a caching problem measured there may not exist on your host.
 - **WordPress:** a caching plugin or `.htaccess` rules for `wp-content/uploads`, theme and plugin files; files with a
   `?ver=` query change URL on update, so they can be cached long.
 - **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it

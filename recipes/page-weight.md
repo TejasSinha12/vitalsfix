@@ -78,7 +78,7 @@ The audit lists the biggest files first, with their size. Sort them into groups 
 - **Astro:** `<Image />` / `<Picture />` from `astro:assets` for images; Astro ships no JavaScript by default, so
   check which components use `client:*` directives.
 - **SvelteKit:** `@sveltejs/enhanced-img` for images; `vite-bundle-visualizer` for bundle sizes.
-- **Vite / React Router / Remix:** `vite-imagetools` or `vite-plugin-image-optimizer` for images;
+- **Vite / React Router / Remix / TanStack Start:** `vite-imagetools` or `vite-plugin-image-optimizer` for images;
   `rollup-plugin-visualizer` shows what fills the bundle; lazy-load routes with `import()`.
 - **Create React App:** `npx source-map-explorer 'build/static/js/*.js'` shows what fills the bundle; convert images
   with `npx sharp-cli` and split routes with `React.lazy`.

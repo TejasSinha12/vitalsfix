@@ -64,6 +64,9 @@ stylesheet followed by a font with `font-display: swap`: the text is on screen b
   from the HTML, not from JavaScript.
 - **React Router / Remix:** route files are already preloaded with `modulepreload`. A chain usually means data comes
   from a `clientLoader` (HTML, then JavaScript, then the data): fetch it in `loader` so it arrives with the HTML.
+- **TanStack Start:** route files are already preloaded with `modulepreload`. A chain usually means an `@import` in the stylesheet (the
+  starter has one for Google Fonts: see `vitalsfix recipe fonts`) or data loaded in a `useEffect`: load it in the route's `loader`, so
+  it arrives with the HTML.
 - **Plain HTML / WordPress:** look for `@import` in the theme's CSS (HTML5 UP's templates start `main.css` with two,
   Font Awesome and Google Fonts) and for `<script>` tags that inject more scripts.
 - **VuePress:** page scripts are already preloaded. Chains come from `@import` in `.vuepress/styles/`, and from components

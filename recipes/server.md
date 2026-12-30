@@ -54,6 +54,10 @@ there before changing links.)
 - **React Router / Remix:** a slow response is a slow `loader`. Run independent requests with `Promise.all`, stream
   slow data (return the promise and render it with `<Await>`), set `Cache-Control` with the route's `headers`
   export, and list static routes in `prerender` in react-router.config.ts.
+- **TanStack Start:** a slow response is a slow `loader` or `beforeLoad`. Run independent requests with `Promise.all`, return the promise
+  of slow data and draw it with `<Await>`, set `Cache-Control` with the route's `headers`, and prerender pages that are the same for
+  everyone (`prerender: { enabled: true, crawlLinks: true }`). `vite preview` of a build without Nitro doesn't compress the HTML (checked on 1.170):
+  "No compression applied" may not be true on your host.
 - **WordPress:** a page cache plugin, PHP 8+, and an object cache (Redis) for slow database queries.
 - **VitePress:** the site is static files in `.vitepress/dist`, so the host decides compression and caching.
   `vitepress preview` sends files uncompressed (checked), so a compression problem measured there may already be

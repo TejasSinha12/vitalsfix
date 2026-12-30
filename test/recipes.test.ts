@@ -79,7 +79,7 @@ describe("recipeFor", () => {
 
   it("has a framework's name as a label of its own in every bullet that is for one", () => {
     // "**Sphinx with the pydata theme**" was no label at all, so every project was shown it
-    const names = ["Next.js", "Nuxt", "Astro", "SvelteKit", "Gatsby", "Docusaurus", "VitePress", "Eleventy", "Angular", "Vite", "Hugo", "Jekyll", "MkDocs", "Zensical", "Sphinx", "mdBook", "Quarto", "WordPress", "plain HTML"];
+    const names = ["Next.js", "Nuxt", "Astro", "SvelteKit", "Gatsby", "TanStack Start", "Docusaurus", "VitePress", "Eleventy", "Angular", "Vite", "Hugo", "Jekyll", "MkDocs", "Zensical", "Sphinx", "mdBook", "Quarto", "WordPress", "plain HTML"];
     for (const file of readdirSync("recipes")) {
       const section = /^## By framework\s*$([\s\S]*?)(?=^## )/m.exec(readFileSync(`recipes/${file}`, "utf8"))?.[1] ?? "";
       for (const line of section.split("\n").filter((l) => l.startsWith("- "))) {
@@ -107,7 +107,7 @@ describe("recipeFor", () => {
     expect(rr).toContain("clientLoader");
     expect(rr).not.toContain("vite-react-ssg");
     // a React-only bullet with no framework of its own still reaches them
-    expect(recipeFor(read("dom-size"), frameworkById("gatsby")!, "dom-size")).toContain("**React / Next.js:**");
+    expect(recipeFor(read("dom-size"), frameworkById("gatsby")!, "dom-size")).toContain("**React / Next.js");
   });
 
   it("gives VitePress its own and the Vue fixes, not the single-page app ones", () => {

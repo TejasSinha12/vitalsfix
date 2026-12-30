@@ -235,6 +235,10 @@ shift it explains was made by a web font arriving (see step 5).
   0.76 s ([example](../examples/react-router-starter.md)). Fontsource names variable fonts "Inter Variable", so
   update `--font-sans` too. A preload from the root's `links` export
   (`{ rel: "preload", as: "font", type: "font/woff2", href, crossOrigin: "anonymous" }`) changed nothing there.
+- **TanStack Start:** the starter of `tanstack create` loads two Google fonts with an `@import` at the top of `src/styles.css`: text waits for
+  that stylesheet, then for Google's. Install them (`npm i @fontsource-variable/manrope`), import `@fontsource-variable/manrope/wght.css` there instead, and
+  use the name "Manrope Variable" in the CSS. On the starter, first paint went from 1.65 to 0.76 s and the
+  score from 94 to 100; with a connection slowed for real (`--throttled`), first paint went from 2.0 to 1.4 s (3 runs each).
 - **WordPress:** self-host fonts (the Font Library in WordPress 6.5+ downloads Google Fonts to your site) instead of
   linking to Google; make sure the theme's `@font-face` has `font-display: swap`.
 - **Plain HTML / Google Fonts link:** add `&display=swap` to the URL (then check CLS, see step 1) and `preconnect` to `fonts.gstatic.com`, or self-host with

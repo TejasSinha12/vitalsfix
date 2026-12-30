@@ -85,6 +85,12 @@ their opening animation (`is-preload`, or `is-loading` in older ones).
   `gatsby`.
 - **React Router / Remix:** its `<Scripts />` are deferred modules. Each stylesheet in a `links` export blocks while
   its route shows, so keep the root's CSS small and import page CSS in the route that uses it.
+- **TanStack Start:** its scripts are deferred modules, its stylesheet blocks. `tanstackStart({ server: { build: { inlineCss: true } } })` in
+  vite.config puts the CSS in the HTML instead, but only CSS that is imported (`import "../styles.css"` in `src/routes/__root.tsx`), not
+  what the starter does: `import appCss from "../styles.css?url"` with a `<link>` in `head`. That one stays a file, without a
+  warning, and so does everything in versions that don't know the option (1.167). On the starter with its fonts
+  self-hosted, first paint went from 1.4 to 1.1 s with a connection slowed for real (`--throttled`); the calculated times showed no gain
+  (0.76 and 0.93 s). It adds the whole stylesheet (26 KB before compression there) to every page, so measure it when yours is big.
 - **Plain HTML / WordPress:** add `defer` to `<script src>` tags in the head. Look for `@import` at the top of the
   CSS too: HTML5 UP's templates get Google Fonts and Font Awesome that way, so both wait for `main.css` first. Link
   Font Awesome's CSS in the HTML and put the fonts on the site. On Dimension that took the first paint from 1.6-1.7 s

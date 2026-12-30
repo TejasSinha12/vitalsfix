@@ -70,6 +70,8 @@ export function builderNamed(html: string): string | undefined {
   if (/<!-- Book generated using mdBook -->/.test(html)) return "mdbook";
   // written on the root element of every page Angular rendered on a server or while building
   if (/<[a-z][\w-]*\s[^>]*\bng-version="/i.test(html)) return "angular";
+  // the state every page TanStack Start renders hands over to its scripts (checked on tanstack.com and 1.170)
+  if (/\$_TSR\s*=/.test(html)) return "tanstack-start";
   const names = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .filter(([tag]) => /\sname\s*=\s*["']?generator["'\s/>]/i.test(tag))
     .map(([tag]) => /\scontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag)?.slice(1).find(Boolean)?.trim() ?? "");

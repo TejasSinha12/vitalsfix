@@ -120,7 +120,7 @@ cwebp -q 75 banner.jpg -o banner.webp
 - **Gatsby:** `gatsby-plugin-image` with `gatsby-plugin-sharp`: `<StaticImage src="../images/hero.jpg" alt="..." />`
   for fixed images, `<GatsbyImage image={getImage(data.file)} />` for images from queries. Add
   `formats={["auto", "webp", "avif"]}` for AVIF (the default is only `auto` and `webp`).
-- **React Router / Remix:** there is no image component. The app is built with Vite, so `vite-imagetools`
+- **React Router / Remix / TanStack Start:** there is no image component. The app is built with Vite, so `vite-imagetools`
   (`import hero from "./hero.jpg?w=800;1600&format=avif;webp&as=picture"`) or the `<picture>` markup above works.
 - **WordPress:** an image optimisation plugin, or serve WebP through the CDN.
 - **Docusaurus:** Markdown images already get `width`, `height` and `loading="lazy"` (checked), so only their files

@@ -74,6 +74,9 @@ Vue corrects the parts that differ and keeps the rest, so there it costs less.
 - **React Router / Remix:** server-rendered by default. Look for `ssr: false` in react-router.config.ts (SPA mode; add
   `prerender: ["/", ...]` for the pages people land on), or for data loaded only in a `clientLoader`, which shows the
   `HydrateFallback` first: load it in `loader` instead.
+- **TanStack Start:** server-rendered by default. Look for `ssr: false` or `ssr: "data-only"` on the route (or `defaultSsr` in the router), for
+  `<ClientOnly>` around the first screen, and for `spa: { enabled: true }` in vite.config. To send finished files, use
+  `tanstackStart({ prerender: { enabled: true, crawlLinks: true } })`: it writes an `index.html` for every page it can reach by links.
 - **WordPress:** pages come from the server already. If the hero is missing from the HTML, a page builder, slider or
   block renders it with JavaScript; use a core Cover or Image block for the first screen instead.
 - **Plain HTML:** write the first screen into the HTML file itself instead of building it with JavaScript

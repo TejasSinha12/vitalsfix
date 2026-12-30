@@ -65,7 +65,7 @@ Real runs on popular open-source projects, phone settings, measured before and a
 1. **Measure** a production build with Lighthouse 13, three runs for a stable number.
 2. **Rank** what's slow, biggest win first, in plain words, with the exact elements and files.
 3. **Fix** one problem at a time. Each problem links to a recipe. vitalsfix detects your framework (Next.js, Nuxt,
-   Angular, Astro, SvelteKit, Gatsby, React Router / Remix, Vite with React or Vue, Create React App, Eleventy, Hugo, Jekyll, Hexo,
+   Angular, Astro, SvelteKit, Gatsby, React Router / Remix, TanStack Start, Vite with React or Vue, Create React App, Eleventy, Hugo, Jekyll, Hexo,
    MkDocs, Zensical, Sphinx, mdBook, Quarto, VitePress, VuePress, Docusaurus, WordPress, plain HTML) and shows only the fixes for it.
 4. **Prove** it: measure again and compare. A change that makes the page slower is undone.
 
@@ -142,7 +142,7 @@ show, all found on real sites first:
   an [Angular portfolio](examples/angular-portfolio.md) drawn by JavaScript that gave a first paint of 0.6 s; with the
   connection slowed for real it was 3.1 s. vitalsfix says when this can happen, and `--throttled` measures it.
 - **A dev server.** Measuring `npm run dev` gives meaningless numbers. vitalsfix recognises the dev servers of
-  Next.js, Angular, Vite, Astro, Nuxt, SvelteKit, React Router, Gatsby, Docusaurus, VitePress, VuePress, Eleventy, Hugo, Jekyll, Hexo, MkDocs, Sphinx, mdBook, Quarto and more,
+  Next.js, Angular, Vite, Astro, Nuxt, SvelteKit, React Router, TanStack Start, Gatsby, Docusaurus, VitePress, VuePress, Eleventy, Hugo, Jekyll, Hexo, MkDocs, Sphinx, mdBook, Quarto and more,
   and says so.
 - **Problems shared by every page.** Audit several pages and it lists what they have in common: that's the shared
   layout, so one fix covers them all.
@@ -321,7 +321,7 @@ Limits: `score` (minimum), and maximums for `lcp`, `fcp`, `tbt`, `si` (speed ind
 - [x] Publish to npm (`npx vitalsfix`)
 - [x] Recipes for third-party scripts, server response time, JavaScript execution and INP
 - [x] Framework detection, so recipes show only the fixes for your stack
-- [x] More frameworks: Angular, React Router / Remix, Gatsby, Eleventy, VitePress, VuePress, Docusaurus, Hugo, Jekyll, Hexo, MkDocs / Zensical, Sphinx, mdBook, Quarto
+- [x] More frameworks: Angular, React Router / Remix, TanStack Start, Gatsby, Eleventy, VitePress, VuePress, Docusaurus, Hugo, Jekyll, Hexo, MkDocs / Zensical, Sphinx, mdBook, Quarto
 - [x] Several pages in one audit, and compare page by page
 - [x] `--budget` for CI: fail the build when the page is over budget
 - [x] Before and after results on real open-source sites (twenty-five so far, see [Real results](#real-results))

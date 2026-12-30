@@ -25,7 +25,7 @@ browser: `document.querySelectorAll("*").length` in the console. Usual causes:
 5. **Use an SVG sprite** (`<use href="#icon">`) instead of pasting the same SVG markup many times.
 
 ## By framework
-- **React / Next.js:** fragments instead of `<div>` wrappers; virtualise lists over ~100 items.
+- **React / Next.js / TanStack Start:** fragments instead of `<div>` wrappers; virtualise lists over ~100 items.
 - **Vue / Nuxt:** `v-if` instead of `v-show` for big panels that are rarely opened.
 - **Astro / SvelteKit / Vite / plain HTML:** `content-visibility: auto` on long sections, and render menus or
   modals only when opened (`{#if open}` in Svelte).

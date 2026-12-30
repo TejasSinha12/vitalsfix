@@ -58,6 +58,7 @@ describe("the site builder, from what the HTML says", () => {
       ["hugo", "<meta content='Hugo 0.119.0' name='generator'>"],
       ["mdbook", "<!-- Book generated using mdBook -->"],
       ["quarto", '<meta name="generator" content="quarto-1.11.10">'],
+      ["tanstack-start", '<script>(self.$R=self.$R||{})["tsr"]=[];self.$_TSR={h(){this.hydrated=!0,this.c()}}</script>'],
       ["angular", '<app-root ng-version="22.3.0" ng-server-context="ssg">'],
     ]) {
       expect(builderNamed(`<head><title>x</title>${tag}</head>`), tag).toBe(id);

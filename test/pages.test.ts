@@ -20,6 +20,16 @@ describe("pageSlug", () => {
     expect(pageSlug("http://localhost:8080/search?q=x")).toBe("search");
   });
 
+  it("names a page after what follows the # when that is a page", () => {
+    expect(pageSlug("http://a/#/quickstart")).toBe("quickstart");
+    expect(pageSlug("http://a/docs/#/zh-cn/themes?id=dark")).toBe("docs-zh-cn-themes");
+    expect(pageSlug("http://a/#!/about")).toBe("about");
+    expect(pageSlug("http://a/index.html#/about")).toBe("about");
+    expect(pageSlug("http://a/#/")).toBe("home");
+    // a place on the page, not another page
+    expect(pageSlug("http://a/blog/#comments")).toBe("blog");
+  });
+
   it("numbers pages that would share a name", () => {
     expect(uniqueSlugs(["http://a:1/", "http://a:2/", "http://a:1/blog/", "http://a:1/index.html"])).toEqual(["home", "home-2", "blog", "home-3"]);
   });

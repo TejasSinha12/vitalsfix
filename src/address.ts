@@ -15,6 +15,14 @@ export function isLocalUrl(url: string): boolean {
 }
 
 /**
+ * The page an address names after its "#" ("/guide" in "http://localhost:3000/#/guide?id=start"), for sites that keep all their pages in
+ * one HTML file and tell them apart there: Docsify, and Vue or React apps with a hash router. A plain "#install" is only a place on the page.
+ */
+export function hashPage(url: string): string | undefined {
+  return /#!?(\/[^?#]*)/.exec(url)?.[1];
+}
+
+/**
  * The address to measure. People type what their server prints, and many print "localhost:4321" with no
  * "http://": for a local host that is turned into http://localhost:4321 (local servers don't use https). Anything
  * else needs its http:// or https://, because guessing which one a real site uses could measure a redirect.

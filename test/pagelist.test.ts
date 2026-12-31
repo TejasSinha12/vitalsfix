@@ -15,6 +15,10 @@ describe("readPageList", () => {
     ]);
   });
 
+  it("reads #/guide as a page of a site with a hash router, not as a comment", () => {
+    expect(readPageList("#/\n#/guide\n# the rest\n#old", "http://localhost:3000")).toEqual(["http://localhost:3000/#/", "http://localhost:3000/#/guide"]);
+  });
+
   it("asks for the site's address when the file has paths and none was given", () => {
     expect(readPageList("http://a:1/x\n")).toEqual(["http://a:1/x"]);
     expect(() => readPageList("/blog/\n")).toThrow(/is a path/);
@@ -55,6 +59,8 @@ describe("parseSitemap", () => {
 describe("toOrigin", () => {
   it("measures a production sitemap's pages on the local build", () => {
     expect(toOrigin("https://example.com/blog/a/?x=1", "http://127.0.0.1:4321")).toBe("http://127.0.0.1:4321/blog/a/?x=1");
+    expect(toOrigin("http://a/#/guide", "http://127.0.0.1:4321")).toBe("http://127.0.0.1:4321/#/guide");
+    expect(toOrigin("http://a/blog/#comments", "http://127.0.0.1:4321")).toBe("http://127.0.0.1:4321/blog/");
     expect(toOrigin("/about/", "http://127.0.0.1:4321")).toBe("http://127.0.0.1:4321/about/");
   });
 });

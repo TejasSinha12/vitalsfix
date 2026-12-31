@@ -1,13 +1,15 @@
+import { hashPage } from "./address.js";
 import type { Finding, Report } from "./findings.js";
 
 /**
- * A short file name for a page's report, from its path: "/" is "home", "/blog/first-post/" is "blog-first-post".
+ * A short file name for a page's report, from its path: "/" is "home", "/blog/first-post/" is "blog-first-post",
+ * and "/#/quickstart" is "quickstart".
  * Pages on different hosts or ports with the same path get the same name, so `uniqueSlugs` numbers them.
  */
 export function pageSlug(url: string): string {
   let path: string;
   try {
-    path = new URL(url).pathname;
+    path = new URL(url).pathname.replace(/\/(index\.html?)?$/i, "") + (hashPage(url) ?? "");
   } catch {
     path = url;
   }

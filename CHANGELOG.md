@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: pages told apart after a `#` (`/#/guide`: Docsify, hash routers of Vue and React). Several of them were saved as `home.json`,
+  `home-2.json` and so on, a `--pages` file skipped them as comments, and `look <folder> <url>` compared each of them with the home page.
 - The examples of two pages drawn by JavaScript were measured again with `--throttled`: the gains are real, but smaller than Lighthouse
   calculates (LCP 3.2 to 1.9 s instead of 3.0 to 0.9 s on the 3D portfolio). The examples and the client-rendering recipe say so.
 - New example: [a personal site and blog](examples/tanstack-start-blog.md) made with TanStack Start. One tag made React draw an article twice.

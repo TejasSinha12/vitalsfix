@@ -37,6 +37,15 @@ something is on screen. The usual causes:
 - **Vite / React / Vue / TanStack Start / plain HTML:** write `width` and `height` on every `<img>`, with `height: auto` in CSS.
 - **WordPress:** images in post content get sizes from WordPress; check images in the theme, sliders, ads and
   embeds, and reserve space for them with `aspect-ratio` or `min-height`.
+- **Docsify:** the themes of version 4 give the "Loading..." text a margin of 40% of the screen, and the whole page jumps up by that much when
+  the real one is drawn (`body.ready moved ... up`), on loads where the text was painted first. Put this after the theme; with a copy of an older theme, which
+  says `div#app`, write that too:
+  ```css
+  #app { margin: 0; padding-top: 40vh; }
+  ```
+  On a [site made with 4.6](../examples/docsify-css-tricks.md) this and heights for the badges took CLS from 0.49 to 0.09 and
+  the score from 65 to 83. Version 5 doesn't have the margin. In Markdown, give pictures a size with `![logo](logo.png ':size=152x152')`, and
+  badges a height with `<img height="20" src="...">`.
 - **Plain HTML:** in HTML5 UP's Dimension template, `$main.hide()` in `main.js` moves the header after it is drawn;
   give `<div id="main">` the inline style above and the rule to `noscript.css`.
 - **Markdown / CMS content:** add sizes in the renderer, or set `aspect-ratio` in CSS for content images.

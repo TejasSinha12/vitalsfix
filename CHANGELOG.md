@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New example: [a Docsify site](examples/docsify-css-tricks.md), 40 to 83 on a slowed connection.
 - New check: a Docsify search box that downloads every page of the site while the first one is still loading (`search-index`), 52 files on a
   real site, with a small plugin that makes it wait until someone uses it.
 - New framework: Docsify, found from its script in `index.html` or `docs/index.html`, or from a live page. The recipes say what is different

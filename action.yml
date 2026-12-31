@@ -1,0 +1,57 @@
+name: vitalsfix
+description: Measure your site's speed with Lighthouse on every pull request, with a table of what is slow and how to fix it, and fail over budget
+branding:
+  icon: zap
+  color: green
+
+inputs:
+  url:
+    description: Page to measure, or several separated by spaces or new lines, e.g. http://localhost:3000
+    required: true
+  serve:
+    description: Command that serves the finished build, e.g. "npx serve dist". It runs in the background and is stopped at the end. Leave out when the page is already served
+    default: ""
+  wait:
+    description: How many seconds to wait for the first page to answer
+    default: "60"
+  runs:
+    description: How often to measure each page (1 to 9). The median counts
+    default: "3"
+  budget:
+    description: Fail when the page is over these limits, e.g. "90" or "score=90,lcp=2.5s,cls=0.1"
+    default: ""
+  args:
+    description: More options for "vitalsfix audit", e.g. "--desktop --throttled"
+    default: ""
+  working-directory:
+    description: Folder of the project, where "serve" runs and the framework is detected
+    default: "."
+
+outputs:
+  score:
+    description: The score of the page (0 to 100), the lowest one with several pages. Empty when there is none
+    value: ${{ steps.audit.outputs.score }}
+  report:
+    description: Path of the report as JSON, or of the folder with one per page
+    value: ${{ steps.audit.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install vitalsfix
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+    - name: Measure
+      id: audit
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # through the environment, so that nothing in them is run as a part of the script
+      env:
+        VITALSFIX_URL: ${{ inputs.url }}
+        VITALSFIX_SERVE: ${{ inputs.serve }}
+        VITALSFIX_WAIT: ${{ inputs.wait }}
+        VITALSFIX_RUNS: ${{ inputs.runs }}
+        VITALSFIX_BUDGET: ${{ inputs.budget }}
+        VITALSFIX_ARGS: ${{ inputs.args }}
+      run: node "${{ github.action_path }}/dist/action.js"

@@ -21,3 +21,24 @@ jobs:
       - run: npm run build
       # the end-to-end test runs real Lighthouse in the runner's Chrome
       - run: npm test
+
+  # the action from this commit, on the slow test site
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - id: speed
+        uses: ./
+        with:
+          url: http://127.0.0.1:4173/
+          serve: node test/fixtures/serve.mjs
+          runs: 1
+      - name: It gave the score and the report
+        env:
+          SCORE: ${{ steps.speed.outputs.score }}
+          REPORT: ${{ steps.speed.outputs.report }}
+        run: test "$SCORE" -gt 0 && test "$SCORE" -lt 90 && test -s "$REPORT"

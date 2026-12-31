@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New: a GitHub Action, `uses: TejasSinha12/vitalsfix@main`. It serves the build, waits until it answers, measures it, writes the result
+  to the job's summary page and fails the job when the page is over budget.
 - New example: [a Docsify site](examples/docsify-css-tricks.md), 40 to 83 on a slowed connection.
 - New check: a Docsify search box that downloads every page of the site while the first one is still loading (`search-index`), 52 files on a
   real site, with a small plugin that makes it wait until someone uses it.

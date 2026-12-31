@@ -264,13 +264,37 @@ slower fails its check. Give a minimum score (`--budget 90`) or limits for the s
 npx vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s,cls=0.1,tbt=200
 ```
 
-In GitHub Actions (the runner already has Chrome), build, start the production server, then audit:
+On GitHub, the action does that for you: it serves your build, waits until it answers, measures it and puts the result on the
+job's summary page. Save this as `.github/workflows/speed.yml`:
 
 ```yaml
+name: Speed
+on: pull_request
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
       - run: npm ci && npm run build
-      - run: npm run preview -- --port 4321 &
-      - run: npx wait-on http://localhost:4321
-      - run: npx vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s --markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: TejasSinha12/vitalsfix@main
+        with:
+          url: http://localhost:3000
+          serve: npx serve dist
+          budget: score=90,lcp=2.5s
+```
+
+`url` takes several pages, one per line. `runs` (3), `wait` (60 seconds), `working-directory` and `args` (any other option of
+`audit`, such as `--desktop` or `--sitemap http://localhost:3000`) are optional. Later steps can use the outputs `score` and
+`report`. Runners differ in speed from one day to the next, so give the budget some room.
+
+On other CI services, or without the action, start the server yourself and run the same audit:
+
+```bash
+npm run preview -- --port 4321 &
+npx wait-on http://localhost:4321
+npx vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s --markdown > speed.md
 ```
 
 `--markdown` prints the result as a Markdown table instead, so the job summary (or a pull request comment) shows the

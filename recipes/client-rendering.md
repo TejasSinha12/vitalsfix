@@ -87,6 +87,18 @@ the list. What does help is fewer scripts before the app starts (`vitalsfix reci
   `tanstackStart({ prerender: { enabled: true, crawlLinks: true } })`: it writes an `index.html` for every page it can reach by links.
 - **WordPress:** pages come from the server already. If the hero is missing from the HTML, a page builder, slider or
   block renders it with JavaScript; use a core Cover or Image block for the first screen instead.
+- **Docsify:** it can't write HTML files: every visitor's browser downloads the Markdown and draws it. The page's text is asked for only
+  after the last script has run, so ask for it at once, with this in the `<head>`, before the stylesheets (it follows the address, so it also works for
+  `/#/guide`; leave it out with `routerMode: 'history'`, `basePath` or `alias`, where the file is somewhere else):
+  ```html
+  <script>
+    for (const file of [location.hash.slice(2).split("?")[0].replace(/\/$/, "/README") || "README", "_sidebar"])
+      document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: file + ".md" }));
+  </script>
+  ```
+  Name only files the site has (`_navbar`, `_coverpage`). On a site with a dozen scripts this and a `<link>` instead of an `@import` for its fonts moved the first paint from 1.9 to
+  1.4 s and LCP from 7.6 to 7.2 s; on a new site with one script it won less than 0.1 s. When first visits have to be faster than that, VitePress reads the same
+  Markdown and writes finished HTML.
 - **Plain HTML:** write the first screen into the HTML file itself instead of building it with JavaScript
   (`document.createElement`, `innerHTML`, a template library) after load.
 - **VuePress:** every page is prerendered to HTML at build time, then Vue takes over. What sits in `<ClientOnly>`, or is

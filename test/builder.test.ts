@@ -59,6 +59,7 @@ describe("the site builder, from what the HTML says", () => {
       ["mdbook", "<!-- Book generated using mdBook -->"],
       ["quarto", '<meta name="generator" content="quarto-1.11.10">'],
       ["tanstack-start", '<script>(self.$R=self.$R||{})["tsr"]=[];self.$_TSR={h(){this.hydrated=!0,this.c()}}</script>'],
+      ["docsify", '<script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>'],
       ["analog", '<app-root ng-version="22.3.4" ngh="1" ng-server-context="ssr-analog">'],
       ["angular", '<app-root ng-version="22.3.0" ng-server-context="ssg">'],
     ]) {

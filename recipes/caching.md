@@ -43,6 +43,8 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
   Nitro sends `no-cache` for everything (checked on 1.170), so a caching problem measured there may not exist on your host.
 - **WordPress:** a caching plugin or `.htaccess` rules for `wp-content/uploads`, theme and plugin files; files with a
   `?ver=` query change URL on update, so they can be cached long.
+- **Docsify:** write the whole version in CDN addresses: jsDelivr lets browsers keep `docsify@4.13.1/...` for a year and `docsify@4/...` for a week.
+  Your Markdown files keep their names: minutes, or `no-cache` (then the browser asks whether they changed).
 - **Plain HTML:** files have no hash, so use a few hours to a day, or add a version to the name when you change it
   (`styles.v2.css`) and cache for a year.
 - **VuePress:** hashed files are in `/assets/` of `.vuepress/dist`: give `/assets/*` a one-year `immutable` header on your

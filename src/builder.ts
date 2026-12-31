@@ -1,3 +1,5 @@
+import { usesDocsify } from "./docsify.js";
+
 /**
  * What each site builder calls the files it writes, checked on live sites: astro.build, svelte.dev, docusaurus.io,
  * vitepress.dev, docs.scrapy.org, numpy.org, python-httpx.org, typer.tiangolo.com, gatsbyjs.com, nuxt.com, nextjs.org,
@@ -68,6 +70,8 @@ const GENERATORS: [id: string, name: RegExp][] = [
 /** The site builder a page's HTML names, for one whose files show none: an id of the frameworks the recipes know. */
 export function builderNamed(html: string): string | undefined {
   if (/<!-- Book generated using mdBook -->/.test(html)) return "mdbook";
+  // its script is mostly loaded from a CDN, so the page's own files don't show it
+  if (usesDocsify(html)) return "docsify";
   // Analog's own name for the server rendering, next to Angular's version (checked on analogjs.org and 3.2)
   if (/\sng-server-context="[^"]*\banalog\b/i.test(html)) return "analog";
   // written on the root element of every page Angular rendered on a server or while building

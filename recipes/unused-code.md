@@ -49,6 +49,20 @@ The audit lists the files and how many bytes of each go unused. Big numbers usua
   imports into the page that uses them, or load them with `React.lazy`.
 - **WordPress:** plugins often load their scripts and styles on every page. Dequeue them on pages that don't use them
   (`wp_dequeue_script` / `wp_dequeue_style` in the theme's functions.php, with a page condition).
+- **Docsify:** its plugins are on every page, used or not. Load a big one only for the Markdown that needs it: `hook.afterEach` can wait. A
+  site with live demos loaded all of Babel (791 KB, 206 KB compressed) everywhere for 9 of its 52 pages. This took LCP on its home page from 8.8 to 7.6 s:
+  ```js
+  function (hook) {
+    hook.afterEach((html, next) => {
+      if (window.Babel || !html.includes("export default")) return next(html);
+      const script = document.createElement("script");
+      script.src = "libs/babel.min.js";
+      script.onload = script.onerror = () => next(html);
+      document.head.append(script);
+    });
+  },
+  ```
+  Comments (Gitalk, Disqus) are at the end of the page: start them from an `IntersectionObserver`.
 - **Plain HTML:** load page-specific scripts only on the page that uses them, and drop libraries the page no longer
   calls (old jQuery plugins, sliders). A theme built with Sass (Start Bootstrap's templates: `src/scss/styles.scss`) can
   import only the Bootstrap parts it uses (see Fix CSS).

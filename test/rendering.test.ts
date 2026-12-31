@@ -240,6 +240,13 @@ describe("devServerOf", () => {
     expect(devServerOf(page("/assets/index-CfYo5bP_.js"))).toBeUndefined();
   });
 
+  it("knows docsify serve by its live-reload script", () => {
+    // from docsify-cli 5.0
+    const page = '<script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>';
+    expect(devServerOf(`${page}<script src="//localhost:35729/livereload.js?snipver=1" async="" defer=""></script></body>`)).toBe("Docsify dev server (docsify serve)");
+    expect(devServerOf(`${page}</body>`)).toBeUndefined();
+  });
+
   it("knows quarto preview by the reload client it adds", () => {
     const script = '<script type="text/javascript" src="quarto-preview.js"></script>';
     expect(devServerOf(`<html><body>Hi</body></html>\n${script}`)).toBe("Quarto dev server (quarto preview)");

@@ -232,6 +232,19 @@ describe("productionServe", () => {
     expect(command({ "docs/_quarto.yml": "project:\n  type: website\n  output-dir: ../public # for the host\n" })).toBe("quarto render docs && npx serve public");
   });
 
+  it("finds Docsify from its script in index.html, and serves that folder", () => {
+    const page = '<div id="app"></div><script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>';
+    const docsify = { id: "docsify", name: "Docsify", labels: ["Docsify", "plain HTML"] };
+    expect(detectFramework(project({ "index.html": page, "README.md": "" }))).toEqual(docsify);
+    expect(detectFramework(project({ "docs/index.html": page, "package.json": pkg({ express: "5" }) }))).toEqual(docsify);
+    // docs next to an app or a site of its own
+    expect(detectFramework(project({ "docs/index.html": page, "package.json": pkg({ vite: "8" }) }))!.id).toBe("vite");
+    expect(detectFramework(project({ "docs/index.html": page, "index.html": "<h1>Shop</h1>" }))!.id).toBe("html");
+    const command = (files: Record<string, string>) => productionServe(frameworkById("Docsify")!, project(files))?.command;
+    expect(command({ "index.html": page })).toBe("npx serve .");
+    expect(command({ "docs/index.html": page })).toBe("npx serve docs");
+  });
+
   it("finds mdBook from book.toml, and serves the folder it builds to", () => {
     const mdbook = { id: "mdbook", name: "mdBook", labels: ["mdBook", "plain HTML"] };
     expect(detectFramework(project({ "book.toml": '[book]\ntitle = "Guide"\n' }))).toEqual(mdbook);

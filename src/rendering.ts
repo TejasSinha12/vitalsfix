@@ -146,6 +146,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/location\.host \+ "\/" \+ "__livereload"/, "mdBook dev server (mdbook serve)"],
   // quarto preview adds its reload client after the page
   [/<script[^>]*\ssrc="quarto-preview\.js"/, "Quarto dev server (quarto preview)"],
+  // docsify serve (docsify-cli) puts the general live-reload script into a Docsify page
+  [/docsify[\s\S]*\/livereload\.js\?snipver=1"/, "Docsify dev server (docsify serve)"],
   [/\/livereload\.js\?/, "live-reload server (livereload.js)"],
 ];
 

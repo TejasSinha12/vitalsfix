@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { usesDocsify } from "./docsify.js";
 
 export interface Framework {
   /** Short id used on the command line, e.g. "next". */
@@ -144,6 +145,13 @@ function quartoOutput(dir: string): string {
   return set ?? (/^\s*type\s*:\s*["']?book\b/m.test(config) ? "_book" : "_site");
 }
 
+const DOCSIFY: Framework = { id: "docsify", name: "Docsify", labels: ["Docsify", "plain HTML"] };
+
+/** The folder with a Docsify site's index.html, or undefined: docs/ is what `docsify init ./docs` makes. */
+function docsifyFolder(dir: string): string | undefined {
+  return [".", "docs"].find((f) => usesDocsify(readText(join(dir, f, "index.html"))));
+}
+
 interface AngularBuild {
   builder?: string;
   options?: { outputPath?: string | { base?: string; browser?: string }; outputMode?: string; server?: unknown; ssr?: unknown };
@@ -199,17 +207,18 @@ export function frameworkById(given: string): Framework | null {
   if (id === "sphinx") return SPHINX;
   if (id === "mdbook") return MDBOOK;
   if (id === "quarto") return QUARTO;
+  if (id === "docsify") return DOCSIFY;
   if (id === "wordpress") return { id, name: "WordPress", labels: ["WordPress"] };
   if (id === "html") return { id, name: "plain HTML", labels: ["plain HTML"] };
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "quarto", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "quarto", "docsify", "wordpress", "html"];
 
 /**
  * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
  * MkDocs or Zensical config (after package.json: a Next.js app can keep its docs in MkDocs), WordPress / plain HTML files,
- * Sphinx's conf.py, mdBook's book.toml or Quarto's _quarto.yml (last: a site of plain HTML can keep docs in one of them). Returns null when there is nothing to go on.
+ * Sphinx's conf.py, mdBook's book.toml, Quarto's _quarto.yml or a Docsify page in docs/ (last: a site of plain HTML can keep docs in one of them). Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
   if (isHugo(dir)) return HUGO;
@@ -224,6 +233,7 @@ export function detectFramework(dir: string): Framework | null {
   }
   // in the project folder itself it is the site; Quarto's output can put an index.html next to it (output-dir: .)
   if (quartoFolder(dir) === ".") return QUARTO;
+  if (docsifyFolder(dir) === ".") return DOCSIFY;
   const docs = pythonDocs(dir);
   if (docs) return docs;
   if (existsSync(join(dir, "wp-config.php")) || existsSync(join(dir, "wp-content")) ||
@@ -231,7 +241,7 @@ export function detectFramework(dir: string): Framework | null {
     return { id: "wordpress", name: "WordPress", labels: ["WordPress"] };
   }
   if (existsSync(join(dir, "index.html")) || builtHtmlFolder(dir)) return { id: "html", name: "plain HTML", labels: ["plain HTML"] };
-  return sphinxFolder(dir) ? SPHINX : mdbookFolder(dir) ? MDBOOK : quartoFolder(dir) ? QUARTO : null;
+  return sphinxFolder(dir) ? SPHINX : mdbookFolder(dir) ? MDBOOK : quartoFolder(dir) ? QUARTO : docsifyFolder(dir) ? DOCSIFY : null;
 }
 
 /** Build folders that hold a static site's finished HTML. */
@@ -285,6 +295,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   mdbook: { command: "mdbook build && npx serve book", url: "http://localhost:3000" },
   // `quarto preview` adds a live-reload script and compresses nothing (checked on 1.11.10)
   quarto: { command: "quarto render && npx serve _site", url: "http://localhost:3000" },
+  // nothing to build; `docsify serve` compresses nothing and adds a live-reload script (checked on docsify-cli 5.0)
+  docsify: { command: "npx serve docs", url: "http://localhost:3000" },
   html: { command: "npx serve .", url: "http://localhost:3000" },
 };
 
@@ -342,6 +354,7 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     const folder = quartoFolder(dir) ?? ".";
     return { ...serve, command: `quarto render${folder === "." ? "" : ` ${folder}`} && npx serve ${join(folder, quartoOutput(join(dir, folder)))}` };
   }
+  if (dir && framework.id === "docsify") return { ...serve, command: `npx serve ${docsifyFolder(dir) ?? "docs"}` };
   if (framework.id === "vuepress" && dir) {
     // the folder with .vuepress/ in it: docs/ in its guide, but src/, website/ and the project itself are used too
     const source = ["docs", "src", "website", "site", "."].find((name) => existsSync(join(dir, name, ".vuepress"))) ?? "docs";

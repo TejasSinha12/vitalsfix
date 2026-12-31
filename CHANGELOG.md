@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New framework: Docsify, found from its script in `index.html` or `docs/index.html`, or from a live page. The recipes say what is different
+  there: `defer`, the usual advice, can make its search box disappear. The audit warns when the page comes from `docsify serve`.
 - A page that jumps is ranked by how much it does. Before, a CLS of 0.59 and one of 0.03 got the same place in the list: on a Docsify site
   the jump stood 6th and was worth 18 points of the score.
 - Fixed: when a page jumps, the audit could blame something a script had added further down the page, which can't move what is above it. It

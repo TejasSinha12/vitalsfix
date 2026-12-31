@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: when a page jumps, the audit could blame something a script had added further down the page, which can't move what is above it. It
+  now looks only at changes above the element that moved, and prefers the one that is as tall as the jump.
 - Fixed: pages told apart after a `#` (`/#/guide`: Docsify, hash routers of Vue and React). Several of them were saved as `home.json`,
   `home-2.json` and so on, a `--pages` file skipped them as comments, and `look <folder> <url>` compared each of them with the home page.
 - The examples of two pages drawn by JavaScript were measured again with `--throttled`: the gains are real, but smaller than Lighthouse

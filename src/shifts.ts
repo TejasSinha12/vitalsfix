@@ -16,6 +16,9 @@ export interface PageChange {
   t: number;
   what: "hid" | "showed" | "added" | "removed" | "class";
   element: string;
+  /** For "added" and "showed": its top edge on the page and its height right after, in CSS pixels. */
+  top?: number;
+  height?: number;
   /** For "class": the classes added ("+x") and removed ("-x"). */
   classes?: string;
 }
@@ -26,6 +29,8 @@ export interface ShiftRecord {
   /** The biggest element that moved, and how far down (+) or up (-) its top edge went, in CSS pixels. */
   element?: string;
   dy?: number;
+  /** Where its top edge was before, on the page rather than the screen. */
+  from?: number;
 }
 
 /** What one extra load of the page showed. Times are milliseconds since the navigation started. */
@@ -61,6 +66,19 @@ function changeText(c: PageChange): string {
 const RANK: Record<PageChange["what"], number> = { hid: 0, showed: 0, added: 1, removed: 1, class: 2 };
 
 /**
+ * Whether a change can have moved this element. What was added below it can't: on a docs site made with Analog a tab panel far down the page
+ * was named, while a line above the title had pushed everything down. Unknown places count as possible.
+ */
+function canMove(c: PageChange, s: ShiftRecord): boolean {
+  return c.top === undefined || s.from === undefined || c.top <= s.from + 1;
+}
+
+/** How far a change's height is from the distance the element moved: what pushed it down is about as tall. */
+function misfit(c: PageChange, s: ShiftRecord): number {
+  return c.height === undefined || !s.dy ? Infinity : Math.abs(c.height - Math.abs(s.dy));
+}
+
+/**
  * The shifts worth fixing, biggest first, each with what happened right before it. Returns only those with a script's
  * change in the last 100 ms: images and fonts are Lighthouse's to name.
  */
@@ -68,9 +86,9 @@ export function shiftCauses(trace: ShiftTrace): ShiftCause[] {
   const out: ShiftCause[] = [];
   for (const s of [...trace.shifts].sort((a, b) => b.value - a.value)) {
     if (s.value < WORTH_NAMING) break;
-    const near = trace.changes.filter((c) => c.t <= s.t + 1 && s.t - c.t <= WINDOW_MS);
+    const near = trace.changes.filter((c) => c.t <= s.t + 1 && s.t - c.t <= WINDOW_MS && canMove(c, s));
     if (!near.length) continue;
-    const best = [...near].sort((a, b) => RANK[a.what] - RANK[b.what] || b.t - a.t)[0];
+    const best = [...near].sort((a, b) => RANK[a.what] - RANK[b.what] || (misfit(a, s) - misfit(b, s) || 0) || b.t - a.t)[0];
     const moved = s.element ? `${s.element} moved${s.dy ? ` ${Math.abs(s.dy)} px ${s.dy > 0 ? "down" : "up"}` : ""}` : "the page moved";
     const text = `${moved} (CLS ${s.value.toFixed(2)}) right after ${changeText(best)}`;
     // a font that arrived in the same moment may have done part of it, so a class change alone is no proof
@@ -117,6 +135,10 @@ function record() {
     const cls = typeof e.className === "string" ? e.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
     return e.tagName.toLowerCase() + (e.id ? `#${e.id}` : cls.map((c) => `.${c}`).join(""));
   };
+  const place = (e: Element) => {
+    const box = e.getBoundingClientRect();
+    return { top: Math.round(box.top + scrollY), height: Math.round(box.height) };
+  };
   // an element that overlays the page takes no room, so hiding or adding it moves nothing
   const inFlow = (e: Element) => !["absolute", "fixed"].includes(getComputedStyle(e).position);
   const drawn = (e: Element) => !["SCRIPT", "STYLE", "LINK", "META", "TITLE", "NOSCRIPT", "TEMPLATE"].includes(e.tagName);
@@ -133,6 +155,8 @@ function record() {
         t: Math.round(entry.startTime),
         value: entry.value,
         ...(node ? { element: name(node), dy: Math.round(top.currentRect.y - top.previousRect.y) } : {}),
+        // an empty rectangle: it was outside the screen before
+        ...(node && top.previousRect.height ? { from: Math.round(top.previousRect.y + scrollY) } : {}),
       });
     }
   }).observe({ type: "layout-shift", buffered: true });
@@ -151,7 +175,7 @@ function record() {
           for (const n of Array.from(nodes)) {
             if (n.nodeType !== 1 || !drawn(n as Element)) continue;
             if (what === "added" && (!n.isConnected || !inFlow(n as Element) || !(n as Element).getBoundingClientRect().height)) continue;
-            trace.changes.push({ t, what, element: name(n as Element) });
+            trace.changes.push({ t, what, element: name(n as Element), ...(what === "added" ? place(n as Element) : {}) });
           }
         }
       } else if (m.attributeName === "class") {
@@ -162,7 +186,7 @@ function record() {
       } else if (inFlow(e)) {
         const was = m.attributeName === "hidden" ? m.oldValue !== null : /display\s*:\s*none/i.test(m.oldValue ?? "");
         const is = m.attributeName === "hidden" ? e.hasAttribute("hidden") : (e as HTMLElement).style?.display === "none";
-        if (was !== is) trace.changes.push({ t, what: is ? "hid" : "showed", element: name(e) });
+        if (was !== is) trace.changes.push({ t, what: is ? "hid" : "showed", element: name(e), ...(is ? {} : place(e)) });
       }
     }
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "style", "hidden"] });

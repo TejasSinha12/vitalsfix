@@ -39,6 +39,17 @@ describe("shiftCauses", () => {
     expect(shiftCauses({ ...trace, changes })[0].text).toContain("right after a script changed the classes of body (-is-loading)");
   });
 
+  it("does not blame what was added below the element that moved, and prefers what is as tall as the jump", () => {
+    const shifts: ShiftTrace["shifts"] = [{ t: 900, value: 0.089, element: "h1", dy: 162, from: 80 }];
+    const changes: ShiftTrace["changes"] = [
+      { t: 890, what: "added", element: "nav.crumbs", top: 60, height: 160 },
+      { t: 892, what: "added", element: "span.badge", top: 62, height: 18 },
+      { t: 895, what: "added", element: "div.tab-panel", top: 2400, height: 300 },
+    ];
+    expect(shiftCauses({ shifts, changes, fonts: [] })[0].text).toBe("h1 moved 162 px down (CLS 0.09) right after a script added nav.crumbs");
+    expect(shiftCauses({ shifts, changes: [changes[2]], fonts: [] })).toEqual([]);
+  });
+
   it("ignores small shifts", () => {
     expect(shiftCauses({ ...trace, shifts: [{ t: 882, value: 0.02, element: "p", dy: 3 }] })).toEqual([]);
   });

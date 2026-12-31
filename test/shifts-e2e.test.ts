@@ -27,6 +27,25 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("layout shifts in real Chrome", 
     }
   }, 120_000);
 
+  it("names the block added above the text, not the one added further down in the same moment", async () => {
+    const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>x</title><body style="margin:0;padding-top:1px"><div id="top"></div>
+      <p id="text" style="height:300px;margin:0">Some text</p><div id="end"></div><script defer src="/app.js"></script>`;
+    const script = `const add = (where, id, height) => { const e = document.createElement("div"); e.id = id; e.style.height = height; document.querySelector(where).append(e); };
+      add("#top", "banner", "200px"); add("#end", "panel", "500px");`;
+    const server = createServer((req, res) => {
+      if (req.url === "/app.js") setTimeout(() => res.writeHead(200, { "content-type": "text/javascript" }).end(script), 1000);
+      else res.writeHead(200, { "content-type": "text/html" }).end(page);
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      const trace = await traceShifts(`http://127.0.0.1:${(server.address() as { port: number }).port}/`);
+      expect(trace.changes.map((c) => c.element)).toEqual(["div#banner", "div#panel"]);
+      expect(shiftCauses(trace)[0].text).toMatch(/^p#text moved 200 px down \(CLS 0\.\d\d\) right after a script added div#banner$/);
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  }, 120_000);
+
   it("sees it too when the script comes right away, by holding script files until the page has painted", async () => {
     // defer: without holding it back, the script runs before the first paint and nothing visible moves
     const page = `<!doctype html><meta name="viewport" content="width=device-width"><title>x</title><script defer src="/app.js"></script>

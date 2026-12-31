@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- A page that jumps is ranked by how much it does. Before, a CLS of 0.59 and one of 0.03 got the same place in the list: on a Docsify site
+  the jump stood 6th and was worth 18 points of the score.
 - Fixed: when a page jumps, the audit could blame something a script had added further down the page, which can't move what is above it. It
   now looks only at changes above the element that moved, and prefers the one that is as tall as the jump.
 - Fixed: pages told apart after a `#` (`/#/guide`: Docsify, hash routers of Vue and React). Several of them were saved as `home.json`,

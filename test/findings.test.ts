@@ -32,6 +32,15 @@ describe("toReport on a real Lighthouse 13 result of the slow test site", () => 
     expect([...impacts].sort((a, b) => b - a)).toEqual(impacts);
   });
 
+  it("ranks a page that jumps by how much it does", () => {
+    const impact = (cls: number) => {
+      const copy = structuredClone(lhr);
+      copy.audits["cumulative-layout-shift"].numericValue = cls;
+      return toReport(copy).findings.find((f) => f.check === "cls-culprits-insight")!.impact;
+    };
+    expect([impact(0.03), impact(0.1), impact(0.594)]).toEqual([120, 400, 2376]);
+  });
+
   it("links known checks to recipes and says the problem plainly", () => {
     const images = report.findings.find((f) => f.check === "image-delivery-insight")!;
     expect(images.recipe).toBe("images");

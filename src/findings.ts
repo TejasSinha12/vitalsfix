@@ -794,6 +794,15 @@ function impactOf(savings: Record<string, number>, score: number | null): number
 }
 
 /**
+ * Rank a page that jumps by how much it does. Lighthouse estimates no savings for it, so a CLS of 0.59 and one of 0.03 stood in the same place.
+ * On a Docsify site stopping a jump of 0.40 took the score from 65 to 83, while the finding above it, 206 KB of Babel, was worth 2 points.
+ * At Google's limit of 0.1 this gives what every page got before.
+ */
+function shiftImpact(check: string, savings: Record<string, number>, cls: number | undefined): number | undefined {
+  return check === "cls-culprits-insight" && !savings.CLS && cls !== undefined ? Math.round(WEIGHT.CLS * cls) : undefined;
+}
+
+/**
  * Rank render-blocking files by the time the costliest one holds back first paint, when that is more than
  * Lighthouse's estimate for the whole check. The estimate can be far too low: on Start Bootstrap's Landing Page it
  * was 0 to 150 ms while the blocking files listed 895, 814 and 602 ms, and loading the two from other servers
@@ -931,7 +940,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
       problem: fontShift ? "Text jumps when the web fonts arrive, because the fallback font has other sizes" : known?.problem ?? audit.title,
       detail: cheap ? "only color, corner or visibility changes: cheap, fix last" : still ? NOTHING_MOVED_NOTE : lone ?? (audit.displayValue || undefined),
       savings,
-      impact: cheap || lone || still || theirs ? 10 : redirected ? 100 : blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
+      impact: cheap || lone || still || theirs ? 10 : redirected ? 100 : shiftImpact(ref.id, savings, metricsOf(lhr).cls) ?? blockingImpact(ref.id, items, savings, audit.score) ?? wasteImpact(items, savings, audit.score, device) ?? reflowImpact(ref.id, items, savings, device) ?? (listed && !Object.keys(savings).length ? 200 : impactOf(savings, audit.score)),
       items,
     });
   }

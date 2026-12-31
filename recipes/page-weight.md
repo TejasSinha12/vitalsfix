@@ -1,7 +1,8 @@
 # Recipe: page-weight
 
 **Fixes:** `total-byte-weight` (the page downloads too much in total), `offscreen-videos` (vitalsfix's own check: a video
-further down the page downloads before anyone scrolls to it, see Videos below), `early-prefetch` (files for later pages
+further down the page downloads before anyone scrolls to it, see Videos below), `search-index` (a Docsify search box downloads
+every page of the site, see By framework), `early-prefetch` (files for later pages
 are prefetched while this page is still loading) and `unused-preload` when it lists stylesheets, scripts or images
 (preloaded files the page doesn't use).
 Lighthouse adds up every file the page downloads. Over about 2.6 MB the check starts failing; the typical page is
@@ -86,6 +87,28 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   bundles. Big JSON in page queries ends up in `/page-data/`: query only the fields the page shows.
 - **WordPress:** an image plugin that serves WebP/AVIF and right-sized images (WordPress already adds `srcset`);
   turn off plugins that add scripts and styles to every page.
+- **Docsify:** the search plugin makes its index in each visitor's browser, and for that it downloads every page the sidebar links to while the
+  first page is still loading (`search-index`; again after a day). Add this to `plugins` in `window.$docsify`: the pages are then downloaded when
+  someone clicks into the search box.
+  ```js
+  function (hook) {
+    hook.init(() => {
+      const get = Docsify.get;
+      const waiting = [];
+      let used = false;
+      Docsify.get = (...args) =>
+        used ? get(...args) : new Promise((done, failed) => waiting.push(() => get(...args).then(done, failed)));
+      addEventListener("focusin", (e) => {
+        if (used || !e.target.closest(".search")) return;
+        used = true;
+        waiting.forEach((run) => run());
+      });
+    });
+  },
+  ```
+  Checked on 4.6, 4.13 and 5.1: the same results as before for the same word. On a site of 52 pages it took 49 requests and 80 KB off every first
+  visit. The score and LCP stayed the same, so do it for the visitors' data, after the bigger problems. Another plugin of yours
+  that calls `Docsify.get` would wait too.
 - **Plain HTML:** convert images with `npx sharp-cli` or Squoosh, add `width`/`height` and `loading="lazy"` below the
   fold, and use `<video>` instead of GIFs.
 - **VuePress:** 1.x puts a `rel="prefetch"` link to the script of every page of the site in every page. Turn that off with

@@ -47,6 +47,8 @@ speed-up you didn't measure.
 - **HTML thrown away** (`hydration-mismatch`): fix this before anything about images or CSS. The finding names a wrongly
   nested element when there is one (a `<p>` or `<div>` inside a `<p>`): change the outer tag in the component that writes it. Otherwise
   look for what differs between server and browser (dates, `typeof window`, `localStorage`). See `npx vitalsfix recipe client-rendering`.
+- **A search box that downloads the whole site** (`search-index`, Docsify): make it wait until someone uses it, with the plugin in
+  `npx vitalsfix recipe page-weight`. Do it after the bigger problems. Never add `defer` to Docsify's scripts: its plugins would come too late.
 - **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already
   loads (it downloads them twice). Keep a prefetch for the next page only if `compare` shows it doesn't slow this one.
 - **Old font formats** (`old-font-format`): convert each TTF/OTF/WOFF to WOFF2 (the fonts recipe has the command), keep

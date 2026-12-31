@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: a Docsify search box that downloads every page of the site while the first one is still loading (`search-index`), 52 files on a
+  real site, with a small plugin that makes it wait until someone uses it.
 - New framework: Docsify, found from its script in `index.html` or `docs/index.html`, or from a live page. The recipes say what is different
   there: `defer`, the usual advice, can make its search box disappear. The audit warns when the page comes from `docsify serve`.
 - A page that jumps is ranked by how much it does. Before, a CLS of 0.59 and one of 0.03 got the same place in the list: on a Docsify site

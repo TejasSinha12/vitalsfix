@@ -371,6 +371,14 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
       return { ...serve, command: `npm run build && npx serve ${/(?:^|[{,])\s*distDir\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? "out"}` };
     }
   }
+  if (dir && framework.id === "react-router") {
+    const config = configText(dir, ["react-router.config.ts", "react-router.config.mts", "react-router.config.js", "react-router.config.mjs"]);
+    // with ssr: false the build leaves only files, and `npm start` has no server to run
+    if (/(?:^|[{,])\s*ssr\s*:\s*false\b/m.test(config)) {
+      const out = tidy(/(?:^|[{,])\s*buildDirectory\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? "build");
+      return { ...serve, command: `npm run build && npx serve -s ${join(out, "client")}` };
+    }
+  }
   if (dir && framework.id === "eleventy") {
     const config = configText(dir, [".eleventy.js", "eleventy.config.js", "eleventy.config.mjs", "eleventy.config.cjs", "eleventy.config.ts"]);
     const out = /^(?!\s*\/\/).*?\bsetOutputDirectory\(\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? /(?:^|[{,])\s*output\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1];

@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: for a React Router app with `ssr: false`, the command to serve it was `npm start`, which needs the server such a build doesn't have.
 - Fixed: the command to serve an Eleventy, Hugo or Jekyll site named its usual folder (`_site`, `public`) when the config sets another one, such as
   `docs` for GitHub Pages. An old build in the usual folder would have been measured.
 - Fixed: for a Next.js site with `output: "export"`, `init` and the "start the production build" hint said `next start`, which refuses such a

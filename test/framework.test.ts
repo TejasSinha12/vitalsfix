@@ -385,4 +385,10 @@ describe("productionServe, for projects with settings of their own", () => {
     expect(command({ "hugo.toml": 'title = "x"' })).toBe("hugo --gc --minify && npx serve public");
     expect(command({ "_config.yml": "theme: minima\ndestination: ./docs\n" })).toBe("JEKYLL_ENV=production bundle exec jekyll build && npx serve docs");
   });
+
+  it("serves a React Router app without a server (ssr: false) as files", () => {
+    const app = (config: string) => command({ "package.json": pkg({}, { "@react-router/dev": "7" }), "react-router.config.ts": config });
+    expect(app("export default {\n  ssr: false,\n} satisfies Config;")).toBe("npm run build && npx serve -s build/client");
+    expect(app("export default {\n  // ssr: false,\n  ssr: true,\n} satisfies Config;")).toBe("npm run build && npm start");
+  });
 });

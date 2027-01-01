@@ -4,7 +4,7 @@ import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
 import { kindChangesText, weightText } from "./weight.js";
-import { NO_SCORE_TEXT, NOW_IN_HTML_TEXT, scoreDiff, recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
+import { NO_SCORE_TEXT, NOW_IN_HTML_TEXT, scoreDiff, recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, missText, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
  * The audit and compare results as GitHub-flavoured Markdown, for a pull request comment or a GitHub Actions job
@@ -53,7 +53,8 @@ function budgetLines(misses: BudgetMiss[] | undefined): string[] {
   if (!misses.length) return ["✅ Within budget.", ""];
   const lines = ["❌ **Over budget:**", ""];
   for (const m of misses) {
-    lines.push(m.what === "score" ? `- Score ${m.actual || "none"}, needs at least ${m.limit}` : `- ${metricLabel(m.what)} ${value(m.what, m.actual)}, limit ${value(m.what, m.limit)}`);
+    const { label, text } = missText(m, metricLabel);
+    lines.push(`- ${label} ${text}`);
   }
   return [...lines, ""];
 }

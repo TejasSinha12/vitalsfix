@@ -3,7 +3,7 @@ import type { BudgetMiss } from "./budget.js";
 import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts } from "./findings.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
-import { kindChangesText, weightText } from "./weight.js";
+import { KIND_NAMES, kindChangesText, weightText, type FileKind } from "./weight.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (text: string | number) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text));
@@ -54,6 +54,15 @@ export const GOOD_LCP = 2500;
 
 export function lcpIsSlow(report: Report) {
   return report.metrics.lcp === undefined || report.metrics.lcp > GOOD_LCP;
+}
+
+/** One thing over budget, as its name, what it is and the limit. */
+export function missText(m: BudgetMiss, labelOf: (metric: string) => string = (metric) => LABELS[metric] ?? metric): { label: string; text: string } {
+  if (m.what === "score") return { label: "Score", text: `${m.actual || "none"}, needs at least ${m.limit}` };
+  if (m.what === "requests") return { label: "Files downloaded", text: `${m.actual}, limit ${m.limit}` };
+  const kind = KIND_NAMES[m.what as FileKind];
+  const value = (v: number) => (kind ? formatBytes(v) : metricText(m.what, v));
+  return { label: kind ? kind[0].toUpperCase() + kind.slice(1) : labelOf(m.what), text: `${value(m.actual)}, limit ${value(m.limit)}` };
 }
 
 const PHASE_NAMES: Record<string, string> = {
@@ -356,8 +365,7 @@ export function printBudget(misses: BudgetMiss[]) {
   if (!misses.length) return console.log(green("Within budget.") + "\n");
   const lines = [red(bold("Over budget:"))];
   for (const m of misses) {
-    const label = m.what === "score" ? "Score" : LABELS[m.what] ?? m.what;
-    const text = m.what === "score" ? `${m.actual || "none"}, needs at least ${m.limit}` : `${metricText(m.what, m.actual)}, limit ${metricText(m.what, m.limit)}`;
+    const { label, text } = missText(m);
     lines.push(red(`  ${label.padEnd(20)} ${text}`));
   }
   console.log(lines.join("\n") + "\n");

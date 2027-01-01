@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `--budget` takes limits for kinds of files, `js=300kb,css=50kb,images=1mb,fonts=100kb`, and for how many files a page downloads,
+  `requests=50`.
 - `compare` says which files made a page lighter or heavier: "pictures -400 KB, JavaScript +12 KB". A fix for pictures that also brought in a
   package no longer hides it in one number.
 - The audit says what the page weight is made of: "pictures 800 KB, JavaScript 300 KB". The JSON has the files and bytes of every kind (`files`).

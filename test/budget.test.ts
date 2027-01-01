@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkBudget, parseBudget } from "../src/budget.js";
+import { missText } from "../src/report.js";
 import type { Report } from "../src/findings.js";
 
 const report = { score: 72, metrics: { fcp: 1800, lcp: 3100, tbt: 150, cls: 0.12, speedIndex: 2900 }, findings: [] } as unknown as Report;
@@ -45,6 +46,26 @@ describe("checkBudget", () => {
       { what: "lcp", limit: 2500, actual: 3100 },
       { what: "cls", limit: 0.1, actual: 0.12 },
     ]);
+  });
+});
+
+describe("limits for kinds of files", () => {
+  const page = { score: 99, metrics: {}, files: { js: { files: 4, bytes: 400 * 1024 }, images: { files: 2, bytes: 1000 }, html: { files: 1, bytes: 900 } } } as Report;
+
+  it("lists the ones that are over, and the number of files", () => {
+    const budget = parseBudget("scripts=300kb,images=1mb,fonts=100kb,requests=6");
+    expect(budget).toEqual({ metrics: {}, files: { js: 300 * 1024, images: 1024 * 1024, fonts: 100 * 1024 }, requests: 6 });
+    expect(checkBudget(page, budget).map((m) => missText(m))).toEqual([
+      { label: "JavaScript", text: "400 KB, limit 300 KB" },
+      { label: "Files downloaded", text: "7, limit 6" },
+    ]);
+    expect(checkBudget(page, parseBudget("js=400kb,requests=7"))).toEqual([]);
+  });
+
+  it("can allow none of a kind, and doesn't take a time for a size", () => {
+    expect(checkBudget(page, parseBudget("images=0"))).toEqual([{ what: "images", limit: 0, actual: 1000 }]);
+    expect(() => parseBudget("js=2s")).toThrow(/is not a number in the budget for js/);
+    expect(() => parseBudget("requests=5kb")).toThrow(/is not a number/);
   });
 });
 

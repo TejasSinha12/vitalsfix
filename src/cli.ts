@@ -52,7 +52,8 @@ Usage
       --framework <id> the project's framework, if not detected from the page or this folder
                        (${FRAMEWORK_IDS.join(", ")})
       --budget <limits> exit with code 1 when the page is over budget, for CI: a minimum score ("90") or
-                       limits like "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb" (times in ms, or "2.5s")
+                       limits like "score=90,lcp=2500,cls=0.1,tbt=200,weight=1.5mb" (times in ms, or "2.5s").
+                       Also for one kind of file ("js=300kb,css=50kb,images=1mb,fonts=100kb") and "requests=50"
   vitalsfix compare <before.json> <after.json>
                                         Show what changed between two saved reports (exit code 1 if slower).
                                         Two folders from a several-page audit are compared page by page.

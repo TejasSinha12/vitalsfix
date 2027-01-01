@@ -264,6 +264,10 @@ slower fails its check. Give a minimum score (`--budget 90`) or limits for the s
 npx vitalsfix audit http://localhost:4321 --runs 3 --budget score=90,lcp=2.5s,cls=0.1,tbt=200
 ```
 
+A limit for one kind of file catches what a score can miss, such as a package that adds 200 KB of JavaScript to a page that is still
+fast: `--budget js=300kb,images=1mb,requests=50` (also `css`, `fonts`, `media`, `html` and `weight` for everything). Sizes don't
+change from run to run as times do, so one run is enough for them.
+
 On GitHub, the action does that for you: it serves your build, waits until it answers, measures it and puts the result on the
 job's summary page. Save this as `.github/workflows/speed.yml`:
 

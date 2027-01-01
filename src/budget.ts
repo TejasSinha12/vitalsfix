@@ -37,7 +37,7 @@ export function parseBudget(text: string): Budget {
     if (key === "score") {
       if (value < 0 || value > 100) throw new Error(`The score budget must be 0 to 100, not ${rawValue}`);
       budget.score = value;
-    } else if (NAMES[key]) {
+    } else if (Object.hasOwn(NAMES, key)) {
       budget.metrics[NAMES[key]] = value;
     } else {
       throw new Error(`Unknown budget "${rawKey}". Use score, lcp, fcp, tbt, cls, si or weight, e.g. --budget score=90,lcp=2500`);

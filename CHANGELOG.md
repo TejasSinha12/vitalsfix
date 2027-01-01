@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a budget for something that doesn't exist could pass. `--budget constructor=5` said "Within budget" instead of naming the limits
+  there are.
 - New: a GitHub Action, `uses: TejasSinha12/vitalsfix@main`. It serves the build, waits until it answers, measures it, writes the result
   to the job's summary page and fails the job when the page is over budget.
 - New example: [a Docsify site](examples/docsify-css-tricks.md), 40 to 83 on a slowed connection.

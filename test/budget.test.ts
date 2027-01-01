@@ -22,6 +22,10 @@ describe("parseBudget", () => {
     expect(() => parseBudget("lcp=2mb")).toThrow(/not a number/);
   });
 
+  it("doesn't take a word every object knows for a limit", () => {
+    expect(() => parseBudget("constructor=5")).toThrow(/Unknown budget "constructor"/);
+  });
+
   it("explains bad budgets", () => {
     expect(() => parseBudget("inp=200")).toThrow(/Unknown budget "inp"/);
     expect(() => parseBudget("lcp=fast")).toThrow(/not a number/);

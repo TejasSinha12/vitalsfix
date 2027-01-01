@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { heavyHtmlFinding } from "../src/heavyhtml.js";
+import type { Finding } from "../src/findings.js";
+import { heavyHtmlFinding, markHeavySheets } from "../src/heavyhtml.js";
 
 // letters that don't compress away, as in a real picture
 const noise = (length: number, seed = 1) => {
@@ -27,5 +28,17 @@ describe("heavyHtmlFinding", () => {
     expect(heavyHtmlFinding(page(noise(200_000)), "http://x/", "mobile")).toBeUndefined();
     expect(heavyHtmlFinding(page(`<img src="data:image/png;base64,${noise(9_000)}">` + "<p>text</p>".repeat(9000)), "http://x/", "mobile")).toBeUndefined();
     expect(heavyHtmlFinding(page(`<svg>${'<path d="M0 0"/>'.repeat(20_000)}</svg>`), "http://x/", "mobile")).toBeUndefined();
+  });
+});
+
+describe("markHeavySheets", () => {
+  it("says which blocking stylesheet carries pictures or fonts", () => {
+    const items = ["a", "b", "c"].map((n) => ({ url: `http://x/${n}.css` }));
+    const findings = [{ check: "render-blocking-insight", items }] as unknown as Finding[];
+    markHeavySheets(findings, new Map([
+      ["http://x/a.css", `@font-face{src:url("data:font/woff2;base64,${noise(40_000)}")} .b{background:url(data:image/png;base64,${noise(40_000, 3)})}`],
+      ["http://x/b.css", `.icon{background:url("data:image/svg+xml,%3Csvg/%3E")}${".x{color:red}".repeat(3000)}`],
+    ]));
+    expect(items).toEqual([{ url: "http://x/a.css", note: expect.stringMatching(/^(59|60) KB of it are pictures or fonts/) }, { url: "http://x/b.css" }, { url: "http://x/c.css" }]);
   });
 });

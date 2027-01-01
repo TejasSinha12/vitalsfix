@@ -165,7 +165,8 @@ const MAX_IMPORT_DEPTH = 3;
  * holds the @font-face rules: HTML5 UP's templates get both Google Fonts and Font Awesome with `@import` in main.css,
  * so without following it none of the font checks saw a single @font-face.
  */
-export async function pageStyles(html: string, pageUrl: string, timeoutMs = 10_000): Promise<{ css: string; imports: CssImport[] }> {
+export async function pageStyles(html: string, pageUrl: string, timeoutMs = 10_000): Promise<{ css: string; imports: CssImport[]; sheets: Map<string, string> }> {
+  const sheets = new Map<string, string>();
   const imports: CssImport[] = [];
   const seen = new Set<string>();
   const follow = async (css: string, base: string, depth: number): Promise<string> => {
@@ -183,6 +184,7 @@ export async function pageStyles(html: string, pageUrl: string, timeoutMs = 10_0
       const res = await fetch(href, { headers: { "user-agent": CHROME_UA }, signal: AbortSignal.timeout(timeoutMs) });
       if (!res.ok) return "";
       const text = await res.text();
+      if (text.length < 2_000_000) sheets.set(href, text);
       return text.length < 2_000_000 ? await follow(text, href, depth) : "";
     } catch {
       return ""; // a stylesheet that does not load is not this check's business
@@ -190,7 +192,7 @@ export async function pageStyles(html: string, pageUrl: string, timeoutMs = 10_0
   };
   const parts = [await follow(styleTags(html), pageUrl, 0)];
   for (const href of stylesheetLinks(html, pageUrl)) parts.push(await read(href, 0));
-  return { css: parts.join("\n"), imports };
+  return { css: parts.join("\n"), imports, sheets };
 }
 
 /** The note on a request-chain step that a stylesheet asks for with `@import`. */

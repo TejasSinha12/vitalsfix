@@ -47,3 +47,17 @@ export function heavyHtmlFinding(html: string, url: string, device: "mobile" | "
     items: [{ url }, ...items.sort((a, b) => b.bytes! - a.bytes!)],
   };
 }
+
+/**
+ * Say which stylesheets that hold the first paint back are heavy because of pictures or fonts written into them. With a 290 KB picture
+ * for a box far down the page inside its stylesheet, a test page's first paint went from 0.8 to 2.3 s; as a file it waits for nobody.
+ */
+export function markHeavySheets(findings: Finding[], sheets: Map<string, string>): void {
+  for (const item of findings.find((f) => f.check === "render-blocking-insight")?.items ?? []) {
+    const css = item.url && !item.note ? sheets.get(item.url) : undefined;
+    if (!css || css.length < PART) continue;
+    const inside = (css.match(/data:(?:image\/|font\/|application\/(?:x-)?font)[^"')\s]+/gi) ?? []).join("\n");
+    const bytes = sent(inside);
+    if (bytes >= PART) item.note = `${Math.round(bytes / 1024)} KB of it are pictures or fonts written into it (data: addresses): link them as files`;
+  }
+}

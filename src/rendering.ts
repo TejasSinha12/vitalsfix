@@ -4,7 +4,7 @@ import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyle
 import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { addMisplaced } from "./hydration.js";
-import { heavyHtmlFinding } from "./heavyhtml.js";
+import { heavyHtmlFinding, markHeavySheets } from "./heavyhtml.js";
 import { bigIconFinding } from "./siteicon.js";
 import { searchIndexFinding } from "./docsify.js";
 import { missingFiles } from "./missing.js";
@@ -200,7 +200,8 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
   if (dev) report.devServer = dev;
   const missing = missingFiles(requests, url);
   if (missing.length) report.missing = missing;
-  const { css, imports } = await pageStyles(html, url);
+  const { css, imports, sheets } = await pageStyles(html, url);
+  markHeavySheets(report.findings, sheets);
   markImports(report.findings.find((f) => f.check === "network-dependency-tree-insight")?.items ?? [], imports);
   const fonts = await downloadOwnFonts(requests, url);
   const hiding = hidingFonts(css, requests);

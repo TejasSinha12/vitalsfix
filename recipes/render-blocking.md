@@ -32,6 +32,10 @@ The audit lists each blocking file and how long it delays the first paint. Look 
   host (the CDN did; `npx serve` and many static hosts don't, and the `caching` check will list them). On
   [beautiful-jekyll](../examples/beautiful-jekyll.md), copying Bootstrap 4.4.1 and Font Awesome 6.5.2 moved the first
   paint from 1.8 s to 1.5-1.6 s on every page, measured twice in both orders.
+- **Take pictures and fonts out of the stylesheet** (the audit says how much of it they are). Written into the CSS as `data:` addresses they
+  hold back the whole page, also one for a box far down the page: on a test page a 290 KB picture took the first paint from 0.8 to 2.3 s. Save
+  them as files and write `url(/hero.webp)`. Builds do this by themselves below a size: Vite's `build.assetsInlineLimit`, webpack's
+  `parser.dataUrlCondition.maxSize`. Small icons under 2 to 4 KB can stay.
 - Load fonts' CSS with `preconnect` to the font host, or better, self-host the fonts (see the `fonts` recipe): on the
   same site, self-hosting Lora and Open Sans moved the first paint again, from 1.5 s to 1.35 s.
 

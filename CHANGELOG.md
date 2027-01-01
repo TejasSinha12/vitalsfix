@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit says when a stylesheet that holds the first paint back is heavy because of pictures or fonts written into it as `data:` addresses. On a
+  test page that was 2.3 s instead of 0.8 s to the first paint.
 - `--sitemap` reads text sitemaps too (`sitemap.txt`, one address per line).
 - `--sitemap` leaves out PDFs, pictures and other files a sitemap lists. They used up places of `--limit` and ended in "is not a web page".
 - Fixed: `--sitemap` audited pages that were commented out in the sitemap, and lost addresses with `[` `]` or `&#38;` in them.

@@ -68,6 +68,7 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that can't be measured a
     // /broken answers the check before the audit, then drops every connection
     const server = createServer((req, res) => {
       if (req.url === "/broken" && ++asked > 1) return void req.socket.destroy();
+      if (req.url === "/gone") return void res.writeHead(404).end();
       res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>x</title><h1>Hello</h1>");
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -77,14 +78,15 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that can't be measured a
     await mkdir(join(dir, ".vitalsfix", "last"), { recursive: true });
     await writeFile(join(dir, ".vitalsfix", "last", "old.json"), "{}");
     try {
-      const child = spawn("node", [new URL("../dist/cli.js", import.meta.url).pathname, "audit", `${origin}/broken`, `${origin}/fine`, "--json"], { cwd: dir });
+      await writeFile(join(dir, "pages.txt"), `${origin}/gone\n`);
+      const child = spawn("node", [new URL("../dist/cli.js", import.meta.url).pathname, "audit", `${origin}/broken`, `${origin}/fine`, "--pages", "pages.txt", "--json"], { cwd: dir });
       let out = "";
       child.stdout.on("data", (text) => (out += text));
       const code = await new Promise((done) => child.on("close", done));
       expect(code).toBe(2);
       const result = JSON.parse(out) as { pages: { page: string }[]; failed: { url: string }[] };
       expect(result.pages.map((p) => p.page)).toEqual(["fine"]);
-      expect(result.failed.map((f) => f.url)).toEqual([`${origin}/broken`]);
+      expect(result.failed.map((f) => f.url)).toEqual([`${origin}/gone`, `${origin}/broken`]);
       expect(await readdir(join(dir, ".vitalsfix", "last"))).toEqual(["fine.json"]);
     } finally {
       server.close();

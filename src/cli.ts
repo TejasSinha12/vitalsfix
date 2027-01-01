@@ -133,13 +133,19 @@ async function audit(args: string[]) {
   const device = values.desktop ? "desktop" : "mobile";
   const framework = pickFramework(values.framework);
   // before Chrome starts: a server that isn't running gets a plain message and the command to start it
+  const typed = new Set(positionals.map(address));
+  const failed: { url: string; message: string }[] = [];
   for (const url of urls) {
     const problem = await pageProblem(url);
-    if (problem) throw new UsageError(problem.message + (problem.down ? startHint(url, framework) : ""));
+    if (!problem) continue;
+    // a page typed wrong is corrected and tried again; a dead link in a sitemap of ten pages shouldn't stop the other nine
+    if (problem.down || typed.has(url) || urls.length === 1) throw new UsageError(problem.message + (problem.down ? startHint(url, framework) : ""));
+    failed.push({ url, message: problem.message });
+    console.error(`Left out: ${problem.message}`);
   }
   const reports: Report[] = [];
-  const failed: { url: string; message: string }[] = [];
   for (const [i, url] of urls.entries()) {
+    if (failed.some((f) => f.url === url)) continue;
     const page = urls.length > 1 ? ` [${i + 1}/${urls.length}]` : "";
     if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""}${values.throttled ? ", throttled" : ""}${values.dark ? ", dark mode" : ""})${page}...`);
     let results: Awaited<ReturnType<typeof measureRuns>>;

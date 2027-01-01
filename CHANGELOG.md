@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: one page that answered 404, or a PDF, in a sitemap or a `--pages` file stopped the audit of all the others before it started. The audit
+  now leaves it out, says so at the end, and exits with code 2, as it does for a page that fails while it is measured.
 - Fixed: after an audit of several pages, `.vitalsfix/last/` still held pages of earlier audits, and `compare before/` compared those old reports
   as if they were new. It now holds only the last audit. A folder named with `--out` is left alone, and the audit says which reports in it are older.
 - Fixed: a budget for something that doesn't exist could pass. `--budget constructor=5` said "Within budget" instead of naming the limits

@@ -26,13 +26,17 @@ export function readPageList(text: string, base?: string): string[] {
 
 /** The addresses in a sitemap (<url><loc>) and, for a sitemap index, the child sitemaps (<sitemap><loc>). */
 export function parseSitemap(xml: string): { pages: string[]; sitemaps: string[] } {
+  // pages someone took out by commenting them out
+  const live = xml.replace(/<!--[\s\S]*?-->/g, "");
   const locs = (tag: string) =>
-    [...xml.matchAll(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<loc>\\s*(?:<!\\[CDATA\\[)?([^<\\]]+?)(?:\\]\\]>)?\\s*</loc>`, "gi"))].map((m) => decode(m[1]));
+    [...live.matchAll(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<loc>\\s*(?:<!\\[CDATA\\[)?([^<]+?)(?:\\]\\]>)?\\s*</loc>`, "gi"))].map((m) => decode(m[1]));
   return { pages: locs("url"), sitemaps: locs("sitemap") };
 }
 
 function decode(text: string) {
-  return text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  const names: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  // in one go, so "&amp;lt;" stays "&lt;"; "&#38;" and "&#x26;" are "&" too
+  return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (_, number, hex, name) => (name ? names[name.toLowerCase()] : String.fromCodePoint(Math.min(number ? Number(number) : parseInt(hex, 16), 0x10ffff))));
 }
 
 /**

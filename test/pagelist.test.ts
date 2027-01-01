@@ -211,3 +211,14 @@ describe("matchingPages", () => {
     expect(paths("/\u092c/")).toEqual(["/%E0%A4%AC/"]);
   });
 });
+
+describe("parseSitemap, on what real files hold", () => {
+  it("leaves out pages in a comment", () => {
+    expect(parseSitemap("<urlset><!-- <url><loc>http://x/old/</loc></url> --><url><loc>http://x/new/</loc></url></urlset>").pages).toEqual(["http://x/new/"]);
+  });
+
+  it("reads addresses with brackets and every way to write &", () => {
+    const xml = "<url><loc>http://x/?a[]=1&#38;b=2</loc></url><url><loc><![CDATA[http://x/?c=1&d=2]]></loc></url><url><loc>http://x/?e&#x26;f&amp;g</loc></url>";
+    expect(parseSitemap(xml).pages).toEqual(["http://x/?a[]=1&b=2", "http://x/?c=1&d=2", "http://x/?e&f&g"]);
+  });
+});

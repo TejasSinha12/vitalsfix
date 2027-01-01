@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: `--sitemap` audited pages that were commented out in the sitemap, and lost addresses with `[` `]` or `&#38;` in them.
 - The GitHub Action takes a `budget` with one limit per line, and names what is over budget also when another page could not be measured.
 - Fixed: a page whose LCP (or another number) could not be measured was "within budget" for it. It now fails that limit, with "could not be measured".
 - New check: video players, maps and other embeds below the first screen that load with the page (`offscreen-embeds`), with what each one downloads.

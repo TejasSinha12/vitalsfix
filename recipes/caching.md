@@ -59,6 +59,8 @@ Copy the ones you can to your site (a font, a library from a CDN, a picture); le
   they can be cached for a year with `immutable`; set it in the host's config (Netlify: `[[headers]]` in
   `netlify.toml` or `static/_headers`). Files in `static/` keep their names: cache them for hours, or move them to
   `assets/` and fingerprint them. When you change a file type (TTF to WOFF2), add a header rule for the new one.
+- **Zola:** files keep the same name on every build. Link CSS and JavaScript with `get_url(path="main.css", cachebust=true)`, which
+  adds `?h=` and a hash of the file to the address, then cache them for a year on your host.
 - **Jekyll:** files keep the same name on every build, so they can't be cached for long as they are. Add a version
   that changes each build to the CSS and JS addresses in the head include:
   `{{ "/assets/main.css" | relative_url }}?v={{ site.time | date: '%s' }}` (checked on Jekyll 4.4), then cache

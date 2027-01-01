@@ -49,10 +49,24 @@ export const FRAMEWORKS: { id: string; name: string; packages: string[]; labels:
  * PostCSS, so Hugo is checked first.
  */
 function isHugo(dir: string): boolean {
+  if (zolaConfig(dir)) return false;
   const names = ["hugo.toml", "hugo.yaml", "hugo.yml", "hugo.json"];
   if (names.some((n) => existsSync(join(dir, n)) || existsSync(join(dir, "config", "_default", n)))) return true;
   const oldConfig = ["config.toml", "config.yaml", "config.yml"].some((n) => existsSync(join(dir, n)));
   return oldConfig && existsSync(join(dir, "content")) && (existsSync(join(dir, "layouts")) || existsSync(join(dir, "themes")));
+}
+
+const ZOLA: Framework = { id: "zola", name: "Zola", labels: ["Zola", "plain HTML"] };
+
+/**
+ * A Zola site's config: zola.toml, or the config.toml it had before, which older Hugo sites use too, also with content/ and themes/
+ * next to it. Zola's has to set base_url, a name Hugo doesn't know (there it is baseURL).
+ */
+function zolaConfig(dir: string): string | undefined {
+  const named = readText(join(dir, "zola.toml"));
+  if (named) return named;
+  const old = readText(join(dir, "config.toml"));
+  return /^\s*base_url\s*=/m.test(old) && existsSync(join(dir, "content")) ? old : undefined;
 }
 
 const HUGO: Framework = { id: "hugo", name: "Hugo", labels: ["Hugo", "plain HTML"] };
@@ -201,6 +215,7 @@ export function frameworkById(given: string): Framework | null {
   const known = FRAMEWORKS.find((f) => f.id === id);
   if (known) return { id: known.id, name: known.name, labels: known.labels };
   if (id === "hugo") return HUGO;
+  if (id === "zola") return ZOLA;
   if (id === "jekyll") return JEKYLL;
   if (id === "mkdocs") return MKDOCS;
   if (id === "zensical") return ZENSICAL;
@@ -213,7 +228,7 @@ export function frameworkById(given: string): Framework | null {
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "quarto", "docsify", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "zola", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "quarto", "docsify", "wordpress", "html"];
 
 /**
  * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
@@ -221,6 +236,7 @@ export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "jekyll", 
  * Sphinx's conf.py, mdBook's book.toml, Quarto's _quarto.yml or a Docsify page in docs/ (last: a site of plain HTML can keep docs in one of them). Returns null when there is nothing to go on.
  */
 export function detectFramework(dir: string): Framework | null {
+  if (zolaConfig(dir)) return ZOLA;
   if (isHugo(dir)) return HUGO;
   if (isJekyll(dir)) return JEKYLL;
   const pkg = readJson(join(dir, "package.json"));
@@ -281,6 +297,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   vuepress: { command: "npx vuepress build docs && npx serve docs/.vuepress/dist", url: "http://localhost:3000" },
   // `hugo server` is a dev server (live reload, no minifying); --minify is what most Hugo hosts' build commands use
   hugo: { command: "hugo --gc --minify && npx serve public", url: "http://localhost:3000" },
+  // `zola serve` adds a live-reload script to every page
+  zola: { command: "zola build && npx serve public", url: "http://localhost:3000" },
   // `jekyll serve` is WEBrick: no compression and no-store on every file (checked on Jekyll 4.4). JEKYLL_ENV=production
   // is what GitHub Pages and most themes build with (it turns on analytics and minified includes in many themes)
   jekyll: { command: "JEKYLL_ENV=production bundle exec jekyll build && npx serve _site", url: "http://localhost:3000" },
@@ -334,6 +352,10 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
   // `static: true` in analog({ ... }) builds no server, only files
   if (dir && framework.id === "analog" && ["vite.config.ts", "vite.config.mts", "vite.config.js"].some((n) => /^\s*(?:analog\(\{\s*)?static\s*:\s*true/m.test(readText(join(dir, n))))) {
     return { ...serve, command: "npm run build && npx serve dist/analog/public" };
+  }
+  if (dir && framework.id === "zola") {
+    const out = /^\s*output_dir\s*=\s*["']([^"']+)["']/m.exec(zolaConfig(dir) ?? "")?.[1].replace(/\/$/, "");
+    return out ? { ...serve, command: serve.command.replace(/public$/, out) } : serve;
   }
   if (dir && framework.id === "hexo") {
     const out = /^public_dir\s*:\s*["']?([^"'#\s]+)/m.exec(readText(join(dir, "_config.yml")))?.[1];

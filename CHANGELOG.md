@@ -4,6 +4,9 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New framework: Zola. A Zola site with a theme was taken for a Hugo one, told to run `hugo --gc --minify` and shown Hugo's steps. It is now
+  found from `zola.toml`, or a `config.toml` with `base_url`, with its own steps for pictures, sizes and caching. The audit warns when the
+  page comes from `zola serve`.
 - Fixed: when one of two pages with the same name (`/blog` on two ports) could not be measured, the other one was saved under its name, so
   `compare` put two different pages side by side. Also, "1 pages" is now "1 page".
 - Fixed: one page that answered 404, or a PDF, in a sitemap or a `--pages` file stopped the audit of all the others before it started. The audit

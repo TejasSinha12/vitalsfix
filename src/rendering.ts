@@ -134,6 +134,8 @@ const DEV_SERVERS: [pattern: RegExp, name: string][] = [
   [/\/\.11ty\/reload-client\.js/, "Eleventy dev server (--serve)"],
   // hugo server's tag: /livereload.js?mindelay=10&v=2&port=1313&path=livereload (any port)
   [/\/livereload\.js\?mindelay=\d+&(amp;)?v=\d+&(amp;)?port=\d+&(amp;)?path=livereload/, "Hugo dev server (hugo server)"],
+  // zola serve's tag, before </body>: LiveReloadOptions and a plain address now, ?port=1024&mindelay=10 in 0.19 (from its source)
+  [/window\.LiveReloadOptions=\{host:window\.location\.hostname,port:\d+,mindelay:10\};<\/script><script src="\/livereload\.js">|\/livereload\.js\?port=\d+&(amp;)?mindelay=10["']/, "Zola dev server (zola serve)"],
   // jekyll serve --livereload writes its tag from an inline script: (location.host || 'localhost').split(':')[0] +
   // ':35729/livereload.js?snipver=1&amp;port=35729' (any port)
   [/split\(':'\)\[0\]\s*\+\s*':\d+\/livereload\.js\?snipver=1/, "Jekyll dev server (jekyll serve --livereload)"],

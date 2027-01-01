@@ -196,6 +196,11 @@ describe("devServerOf", () => {
     expect(devServerOf(page("sveltekit-dev"))).toMatch(/^SvelteKit/);
   });
 
+  it("knows zola serve, in its newer and older form", () => {
+    expect(devServerOf('<script>window.LiveReloadOptions={host:window.location.hostname,port:1024,mindelay:10};</script><script src="/livereload.js"></script></body>')).toBe("Zola dev server (zola serve)");
+    expect(devServerOf('<script src="/livereload.js?port=1024&amp;mindelay=10"></script></body>')).toBe("Zola dev server (zola serve)");
+  });
+
   it("knows a real jekyll serve --livereload page by name, on any port, and not its build", () => {
     // jekyll new, then jekyll serve --livereload --livereload-port 35800 and JEKYLL_ENV=production jekyll build (Jekyll 4.4.1, minima 2.5.2)
     expect(devServerOf(page("jekyll-dev"))).toBe("Jekyll dev server (jekyll serve --livereload)");

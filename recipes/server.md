@@ -68,6 +68,8 @@ there before changing links.)
   `npx serve build` or your host instead.
 - **Hugo:** the site is static files in `public/`, so the host decides compression and caching. `hugo server` is
   a dev server with live reload: measure `hugo --gc --minify` served from `public/` (for example `npx serve public`).
+- **Zola:** the site is static files in `public/`, so the host decides compression and caching. `zola serve` is a dev server
+  with live reload: measure `zola build` served from `public/` (for example `npx serve public`).
 - **VuePress:** the site is static files in `.vuepress/dist` inside the docs folder, so the host decides compression and
   caching. Measure the output of `vuepress build docs` with `npx serve docs/.vuepress/dist`, not `vuepress dev`.
 - **Hexo:** the site is static files in `public/`, so the host decides compression and caching. Measure

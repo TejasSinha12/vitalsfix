@@ -17,6 +17,21 @@ function project(files: Record<string, string>) {
 const pkg = (deps: Record<string, string>, dev: Record<string, string> = {}) => JSON.stringify({ dependencies: deps, devDependencies: dev });
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
+describe("Zola, whose older config.toml looks like Hugo's", () => {
+  const config = 'base_url = "https://example.com"\ntheme = "even"\n';
+  it("is found with a theme, and Hugo still is", () => {
+    const zola = detectFramework(project({ "config.toml": config, "content/_index.md": "", "themes/even/theme.toml": "" }));
+    expect(zola?.id).toBe("zola");
+    expect(detectFramework(project({ "zola.toml": config }))?.id).toBe("zola");
+    expect(detectFramework(project({ "config.toml": 'baseURL = "https://example.com"', "content/_index.md": "", "themes/even/theme.toml": "" }))?.id).toBe("hugo");
+  });
+
+  it("is served from the folder its config names", () => {
+    expect(productionServe(frameworkById("zola")!, project({ "zola.toml": config }))!.command).toBe("zola build && npx serve public");
+    expect(productionServe(frameworkById("zola")!, project({ "zola.toml": config + 'output_dir = "dist/"' }))!.command).toBe("zola build && npx serve dist");
+  });
+});
+
 describe("detectFramework", () => {
   it("finds Next.js", () => {
     expect(detectFramework(project({ "package.json": pkg({ next: "15", react: "19" }) }))).toEqual({

@@ -1,9 +1,9 @@
 # Recipe: images
 
-**Fixes:** `image-delivery-insight` (images bigger than they need to be), and three checks of vitalsfix's own for what
+**Fixes:** `image-delivery-insight` (images bigger than they need to be), and four checks of vitalsfix's own for what
 Lighthouse doesn't look at: `lcp-background` (a heavy CSS background behind the first screen) `offscreen-images`
-(pictures below the first screen that are downloaded before anyone scrolls to them) and `hidden-images` (pictures the CSS
-hides that are downloaded all the same).
+(pictures below the first screen that are downloaded before anyone scrolls to them) , `hidden-images` (pictures the CSS
+hides that are downloaded all the same) and `big-site-icon` (a browser tab's icon that is a big picture, see below).
 **Usually the biggest win.** Images are most of the bytes on most pages.
 
 ## Find them
@@ -89,6 +89,15 @@ cwebp -q 75 banner.jpg -o banner.webp
   first one is never downloaded, and it no longer waits for the script.
 - On HTML5 UP's [Forty](../examples/html5up-forty.md) the smaller banner alone took the page from 84 to 92 and LCP from
   4.4 s to 3.2 s. Its banner is a blurry color gradient, which shrinks far more than a photo does.
+
+## The site's icon
+`big-site-icon`: the picture in the browser's tab is shown at 16 to 32 px, and every new visitor downloads it. Write small ones from the big
+file, which stays where it was for other uses:
+```bash
+ffmpeg -i logo.png -vf scale=32:32 favicon-32.png && ffmpeg -i logo.png -vf scale=180:180 apple-touch-icon.png
+```
+Then `<link rel="icon" href="/favicon-32.png" sizes="32x32">` and `<link rel="apple-touch-icon" href="/apple-touch-icon.png">`. An SVG icon works
+in Chrome, Edge and Firefox, and stays small when it is a drawing and not a photo saved as SVG. Look at the tab afterwards: browsers keep old icons for long.
 
 ## By framework
 - **Next.js:** use `next/image` (`<Image src=... width=... height=... />`). It makes AVIF/WebP and sizes for you.

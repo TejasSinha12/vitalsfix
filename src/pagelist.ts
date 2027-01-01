@@ -129,9 +129,16 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
       missing = error;
     }
   }
+  const files = pages.filter(isFile);
+  if (files.length && files.length === pages.length) throw new Error(`${sitemapUrl} lists only files (${new URL(files[0], origin).pathname}), no pages to audit`);
   if (!pages.length && missing) throw missing;
   if (!pages.length) throw new Error(`No pages found in ${sitemapUrl}. Is it a sitemap.xml?`);
-  return pages.map((p) => toOrigin(p, origin));
+  return pages.filter((p) => !isFile(p)).map((p) => toOrigin(p, origin));
+}
+
+/** PDFs, pictures and downloads, which sitemaps may list for search engines. There is no page to measure, and they would use up --limit. */
+function isFile(url: string): boolean {
+  return /\.(?:pdf|docx?|xlsx?|pptx?|zip|gz|jpe?g|png|gif|webp|avif|svg|mp4|webm|mp3|txt|csv|json|xml)$/i.test(url.split(/[?#]/)[0]);
 }
 
 /**

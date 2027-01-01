@@ -222,3 +222,15 @@ describe("parseSitemap, on what real files hold", () => {
     expect(parseSitemap(xml).pages).toEqual(["http://x/?a[]=1&b=2", "http://x/?c=1&d=2", "http://x/?e&f&g"]);
   });
 });
+
+describe("sitemapPages, with files among the pages", () => {
+  const map = (...urls: string[]) => async () => urls.map((u) => `<url><loc>${u}</loc></url>`).join("");
+
+  it("leaves out PDFs and pictures", async () => {
+    expect(await sitemapPages("http://x/sitemap.xml", map("http://y/", "http://y/menu.PDF", "http://y/a.jpg?v=2", "http://y/docs/v1.2"))).toEqual(["http://x/", "http://x/docs/v1.2"]);
+  });
+
+  it("says so when there is nothing else", async () => {
+    await expect(sitemapPages("http://x/sitemap.xml", map("http://y/menu.pdf"))).rejects.toThrow("lists only files (/menu.pdf)");
+  });
+});

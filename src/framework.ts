@@ -347,6 +347,8 @@ export function productionServe(framework: Framework, dir?: string): { command: 
   return run === "npm" ? serve : { ...serve, command: serve.command.replace(/\bnpm run /g, `${run} run `).replace(/\bnpm start\b/g, `${run} start`) };
 }
 
+const LOCK_FILES = ["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"];
+
 /** Which package manager the project uses, from its lock file: `npm run build` in a pnpm project can fail. */
 export function packageManager(dir: string): "npm" | "pnpm" | "yarn" | "bun" {
   const has = (...files: string[]) => files.some((f) => existsSync(join(dir, f)));
@@ -369,6 +371,14 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     // `next start` refuses such a project: "does not work with output: export"
     if (/(?:^|[{,])\s*output\s*:\s*["'`]export["'`]/m.test(config)) {
       return { ...serve, command: `npm run build && npx serve ${/(?:^|[{,])\s*distDir\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? "out"}` };
+    }
+    // `next start` warns that it doesn't work with this one. Its own server has no CSS, JavaScript or public/ files until they are
+    // copied next to it (checked on Next.js 16.5: 404 for the stylesheet), and a page without them would measure as fast. Without a
+    // lock file here the app is part of a larger repository, and server.js is in a subfolder with the app's path
+    if (/(?:^|[{,])\s*output\s*:\s*["'`]standalone["'`]/m.test(config) && LOCK_FILES.some((f) => existsSync(join(dir, f)))) {
+      const out = tidy(/(?:^|[{,])\s*distDir\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? ".next");
+      const pub = existsSync(join(dir, "public")) ? `cp -r public ${out}/standalone/ && ` : "";
+      return { ...serve, command: `npm run build && ${pub}cp -r ${out}/static ${out}/standalone/${out}/ && node ${out}/standalone/server.js` };
     }
   }
   if (dir && framework.id === "react-router") {

@@ -368,6 +368,15 @@ describe("productionServe, for projects with settings of their own", () => {
     return productionServe(detectFramework(dir)!, dir)!.command;
   };
 
+  it("copies the files a Next.js standalone server needs next to it", () => {
+    const config = 'export default {\n  output: "standalone",\n};';
+    const next = (files: Record<string, string>) => productionServe(frameworkById("next")!, project(files))?.command;
+    expect(next({ "next.config.ts": config, "package-lock.json": "{}" })).toBe("npm run build && cp -r .next/static .next/standalone/.next/ && node .next/standalone/server.js");
+    expect(next({ "next.config.ts": config, "pnpm-lock.yaml": "", "public/a.txt": "" })).toBe("pnpm run build && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/ && node .next/standalone/server.js");
+    // an app inside a larger repository: server.js is in a folder that depends on that repository
+    expect(next({ "next.config.ts": config })).toBe("npm run build && npx next start");
+  });
+
   it("serves the files of a Next.js static export, which next start refuses", () => {
     const next = (config: string) => command({ "package.json": pkg({ next: "16" }), "next.config.mjs": config });
     expect(next('export default {\n  output: "export",\n};')).toBe("npm run build && npx serve out");

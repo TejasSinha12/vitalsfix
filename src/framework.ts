@@ -353,9 +353,21 @@ export function packageManager(dir: string): "npm" | "pnpm" | "yarn" | "bun" {
   return has("pnpm-lock.yaml") ? "pnpm" : has("yarn.lock") ? "yarn" : has("bun.lock", "bun.lockb") ? "bun" : "npm";
 }
 
+/** The first of these config files the folder has. */
+function configText(dir: string, names: string[]): string {
+  return names.map((n) => readText(join(dir, n))).find(Boolean) ?? "";
+}
+
 function productionCommand(framework: Framework, dir?: string): { command: string; url: string } | null {
   const serve = PRODUCTION[framework.id];
   if (!serve) return null;
+  if (dir && framework.id === "next") {
+    const config = configText(dir, ["next.config.ts", "next.config.mts", "next.config.mjs", "next.config.js", "next.config.cjs"]);
+    // `next start` refuses such a project: "does not work with output: export"
+    if (/(?:^|[{,])\s*output\s*:\s*["'`]export["'`]/m.test(config)) {
+      return { ...serve, command: `npm run build && npx serve ${/(?:^|[{,])\s*distDir\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? "out"}` };
+    }
+  }
   const built = framework.id === "html" && dir ? builtHtmlFolder(dir) : undefined;
   if (built) {
     const scripts = readJson(join(dir!, "package.json"))?.scripts as Record<string, string> | undefined;

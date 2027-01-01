@@ -361,3 +361,17 @@ describe("the build command in a pnpm, Yarn or Bun project", () => {
     }
   });
 });
+
+describe("productionServe, for projects with settings of their own", () => {
+  const command = (files: Record<string, string>) => {
+    const dir = project(files);
+    return productionServe(detectFramework(dir)!, dir)!.command;
+  };
+
+  it("serves the files of a Next.js static export, which next start refuses", () => {
+    const next = (config: string) => command({ "package.json": pkg({ next: "16" }), "next.config.mjs": config });
+    expect(next('export default {\n  output: "export",\n};')).toBe("npm run build && npx serve out");
+    expect(next("export default { output: 'export', distDir: 'build' }")).toBe("npm run build && npx serve build");
+    expect(next("export default {\n  // output: 'export',\n}")).toBe("npm run build && npx next start");
+  });
+});

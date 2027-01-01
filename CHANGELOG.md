@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: for a Next.js site with `output: "export"`, `init` and the "start the production build" hint said `next start`, which refuses such a
+  project. They now build and serve its `out` folder (or `distDir`).
 - `look --ignore <css selector>` leaves out a part of the page that changes by itself, such as an ad or today's date. Comparing leaves out the same.
 - `look` notes videos and form fields too. A form that lost its CSS changed size and color, and the answer was "looks the same".
 - Fixed: `look` said an unchanged page "looks different" when a script gives an element another id on every load (sliders, React's `:r1:`).

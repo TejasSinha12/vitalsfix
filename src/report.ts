@@ -360,7 +360,7 @@ export function printBudget(misses: BudgetMiss[]) {
 
 /** A table of every page audited together, then the problems several pages share (fix those once, in the layout). */
 export function printPagesSummary(reports: Report[], slugs: string[], shared: SharedFinding[], slowest: number) {
-  const lines: string[] = ["", bold(`${reports.length} pages`), ""];
+  const lines: string[] = ["", bold(`${reports.length} page${reports.length === 1 ? "" : "s"}`), ""];
   const width = Math.max(4, ...slugs.map((s) => s.length));
   lines.push(dim(`  ${"Page".padEnd(width)}  Score  ${"LCP".padStart(7)}  ${"CLS".padStart(6)}  ${"TBT".padStart(7)}  ${"Weight".padStart(8)}  Problems`));
   reports.forEach((r, i) => {
@@ -382,7 +382,7 @@ export function printPagesSummary(reports: Report[], slugs: string[], shared: Sh
 
 /** After comparing two folders page by page: one line per page, so a page that got slower stands out. */
 export function printFoldersSummary(pages: (Comparison & { page: string })[], onlyBefore: string[], onlyAfter: string[]) {
-  const lines: string[] = [bold(`${pages.length} pages compared`)];
+  const lines: string[] = [bold(`${pages.length} page${pages.length === 1 ? "" : "s"} compared`)];
   const width = Math.max(...pages.map((p) => p.page.length));
   for (const p of pages) {
     const diff = scoreDiff(p);

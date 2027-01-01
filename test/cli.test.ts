@@ -73,6 +73,12 @@ describe("vitalsfix compare with folders", () => {
     expect(out).toContain("| LCP | 2.0 s | 1.8 s | ✅ -200 ms |");
   });
 
+  it("says 1 page, not 1 pages", () => {
+    const dir = folders({ home: report(90, 2000) }, { home: report(90, 2000) });
+    expect(run(["compare", "before", "after"], dir).out).toContain("1 page compared");
+    expect(run(["compare", "before", "after", "--markdown"], dir).out).toContain("### vitalsfix: 1 page compared");
+  });
+
   it("won't compare a folder with a single report", () => {
     const dir = folders({ home: report(90, 2000) }, {});
     const { out, code } = run(["compare", "before", "before/home.json"], dir);

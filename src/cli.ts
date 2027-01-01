@@ -189,7 +189,9 @@ async function audit(args: string[]) {
 
   // exit code 2 also when a page is over budget: the audit is not complete
   if (failed.length) process.exitCode = 2;
-  const slugs = uniqueSlugs(urls.filter((url) => !failed.some((f) => f.url === url)));
+  // named before the failed ones are left out, so a page has the same name in an audit where another one failed
+  const names = uniqueSlugs(urls);
+  const slugs = names.filter((_, i) => !failed.some((f) => f.url === urls[i]));
   await savePages(reports, slugs, values.out);
   const shared = sharedFindings(reports, slugs);
   const slowest = slowestPage(reports);

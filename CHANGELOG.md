@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: when one of two pages with the same name (`/blog` on two ports) could not be measured, the other one was saved under its name, so
+  `compare` put two different pages side by side. Also, "1 pages" is now "1 page".
 - Fixed: one page that answered 404, or a PDF, in a sitemap or a `--pages` file stopped the audit of all the others before it started. The audit
   now leaves it out, says so at the end, and exits with code 2, as it does for a page that fails while it is measured.
 - Fixed: after an audit of several pages, `.vitalsfix/last/` still held pages of earlier audits, and `compare before/` compared those old reports

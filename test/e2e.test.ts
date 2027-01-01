@@ -79,15 +79,15 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that can't be measured a
     await writeFile(join(dir, ".vitalsfix", "last", "old.json"), "{}");
     try {
       await writeFile(join(dir, "pages.txt"), `${origin}/gone\n`);
-      const child = spawn("node", [new URL("../dist/cli.js", import.meta.url).pathname, "audit", `${origin}/broken`, `${origin}/fine`, "--pages", "pages.txt", "--json"], { cwd: dir });
+      const child = spawn("node", [new URL("../dist/cli.js", import.meta.url).pathname, "audit", `${origin}/broken`, `${origin}/broken/`, "--pages", "pages.txt", "--json"], { cwd: dir });
       let out = "";
       child.stdout.on("data", (text) => (out += text));
       const code = await new Promise((done) => child.on("close", done));
       expect(code).toBe(2);
       const result = JSON.parse(out) as { pages: { page: string }[]; failed: { url: string }[] };
-      expect(result.pages.map((p) => p.page)).toEqual(["fine"]);
+      expect(result.pages.map((p) => p.page)).toEqual(["broken-2"]);
       expect(result.failed.map((f) => f.url)).toEqual([`${origin}/gone`, `${origin}/broken`]);
-      expect(await readdir(join(dir, ".vitalsfix", "last"))).toEqual(["fine.json"]);
+      expect(await readdir(join(dir, ".vitalsfix", "last"))).toEqual(["broken-2.json"]);
     } finally {
       server.close();
       await rm(dir, { recursive: true, force: true });

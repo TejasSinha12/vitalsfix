@@ -90,7 +90,7 @@ export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
 
 /** Several pages: a table of all of them, the problems they share, then each page folded away. */
 export function pagesMarkdown(reports: Report[], slugs: string[], shared: SharedFinding[], misses?: BudgetMiss[][]): string {
-  const lines = [`### vitalsfix: ${reports.length} pages`, ""];
+  const lines = [`### vitalsfix: ${reports.length} page${reports.length === 1 ? "" : "s"}`, ""];
   lines.push(`| Page | Score | ${METRICS.map(([, l]) => l).join(" | ")} | Problems |${misses ? " Budget |" : ""}`);
   lines.push(`|---|---|${METRICS.map(() => "---").join("|")}|---|${misses ? "---|" : ""}`);
   reports.forEach((r, i) => {
@@ -143,7 +143,7 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
 
 /** Two folders compared page by page: one summary table, then each page's details. */
 export function foldersMarkdown(pages: (Comparison & { page: string })[], onlyBefore: string[], onlyAfter: string[]): string {
-  const lines = [`### vitalsfix: ${pages.length} pages compared`, "", "| Page | Before | After | Change | |", "|---|---|---|---|---|"];
+  const lines = [`### vitalsfix: ${pages.length} page${pages.length === 1 ? "" : "s"} compared`, "", "| Page | Before | After | Change | |", "|---|---|---|---|---|"];
   for (const p of pages) {
     lines.push(`| ${cell(p.page)} | ${scoreCells(p).join(" | ")} | ${diffCell(p)} | ${p.noScore ? "⚠️ no score" : p.uncoveredShift ? "⚠️ sooner, but jumps more" : p.regressed && p.nowInHtml ? "⚠️ measure with --throttled" : p.regressed ? "❌ slower" : "✅"} |`);
   }

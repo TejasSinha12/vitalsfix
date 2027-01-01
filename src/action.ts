@@ -3,8 +3,10 @@ import { appendFile, mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkBudget, parseBudget } from "./budget.js";
 import type { Report } from "./findings.js";
 import { samePageOnce } from "./pagelist.js";
+import { missText } from "./report.js";
 
 /**
  * What the GitHub Action (action.yml) runs: start the site's server, wait until it answers, audit, write the result to the job's
@@ -52,6 +54,24 @@ export function lowestScore(reports: Pick<Report, "score" | "noScore">[]): numbe
   return scores.length ? Math.min(...scores) : undefined;
 }
 
+/**
+ * One line per page over budget, in the form GitHub shows at the top of the job and next to the pull request's checks. Without them a
+ * failed job only says "Process completed with exit code 1" there, and the reason is a click away.
+ */
+export function budgetErrors(reports: Report[], budget: string | undefined): string[] {
+  if (!budget) return [];
+  const limits = parseBudget(budget);
+  return reports.flatMap((report) => {
+    const misses = checkBudget(report, limits).map((m) => missText(m));
+    return misses.length ? [`::error title=Over the speed budget::${escaped(`${report.url}: ${misses.map((m) => `${m.label} ${m.text}`).join("; ")}`)}`] : [];
+  });
+}
+
+/** GitHub reads a command up to the end of the line, so a line break in the text has to be written as a code. */
+function escaped(text: string): string {
+  return text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+}
+
 async function readReports(out: string): Promise<Report[]> {
   const files = out.endsWith(".json") ? [out] : (await readdir(out)).filter((f) => f.endsWith(".json")).map((f) => join(out, f));
   return Promise.all(files.map(async (f) => JSON.parse(await readFile(f, "utf8")) as Report));
@@ -73,6 +93,7 @@ export async function runAction(env: Env = process.env): Promise<number> {
     if (env.GITHUB_STEP_SUMMARY && markdown) await appendFile(env.GITHUB_STEP_SUMMARY, markdown + "\n");
     // no report when the page could not be measured: the audit has said why
     const reports = await readReports(out).catch(() => []);
+    for (const line of code === 1 ? budgetErrors(reports, env.VITALSFIX_BUDGET) : []) console.log(line);
     if (env.GITHUB_OUTPUT && reports.length) await appendFile(env.GITHUB_OUTPUT, `score=${lowestScore(reports) ?? ""}\nreport=${out}\n`);
     return code;
   } finally {
@@ -89,7 +110,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     (code) => (process.exitCode = code),
     (error: Error) => {
       // GitHub shows a line that starts like this at the top of the job
-      console.log(`::error title=vitalsfix::${error.message}`);
+      console.log(`::error title=vitalsfix::${escaped(error.message)}`);
       process.exitCode = 2;
     },
   );

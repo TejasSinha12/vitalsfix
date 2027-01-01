@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { describe, expect, it } from "vitest";
-import { auditArgs, lowestScore, splitArgs, untilAnswers } from "../src/action.js";
+import type { Report } from "../src/findings.js";
+import { auditArgs, budgetErrors, lowestScore, splitArgs, untilAnswers } from "../src/action.js";
 
 describe("the GitHub Action", () => {
   it("turns its inputs into an audit", () => {
@@ -38,6 +39,14 @@ describe("the GitHub Action", () => {
   it("reports the lowest score, without pages that have none", () => {
     expect(lowestScore([{ score: 98 }, { score: 71 }, { score: 0, noScore: true }])).toBe(71);
     expect(lowestScore([{ score: 0, noScore: true }])).toBeUndefined();
+  });
+
+  it("says at the top of the job which page is over which limit", () => {
+    const page = (url: string, score: number, lcp: number) => ({ url, score, metrics: { lcp }, findings: [] }) as unknown as Report;
+    expect(budgetErrors([page("http://a/", 95, 1900), page("http://a/100%25/", 71, 4100)], "score=90,lcp=2.5s")).toEqual([
+      "::error title=Over the speed budget::http://a/100%2525/: Score 71, needs at least 90; Largest paint (LCP) 4.1 s, limit 2.5 s",
+    ]);
+    expect(budgetErrors([page("http://a/", 10, 1)], "")).toEqual([]);
   });
 
   it("has every input it reads in action.yml", () => {

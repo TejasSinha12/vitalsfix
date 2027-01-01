@@ -161,19 +161,28 @@ function record() {
     }
   }).observe({ type: "layout-shift", buffered: true });
 
+  // While the HTML is still arriving, the parser adds elements too, but only after everything that is there. One that stands before an
+  // element from an earlier moment was put there by a script, such as a banner a blocking script writes at the top.
+  const seen = new WeakSet<Node>();
+  const beforeSeen = (n: Node) => {
+    for (let e: Element | null = n as Element; e && e !== document.body; e = e.parentElement) {
+      for (let next = e.nextElementSibling; next; next = next.nextElementSibling) if (seen.has(next)) return true;
+    }
+    return false;
+  };
+
   new MutationObserver((list) => {
-    // while the HTML is still arriving, added elements are the parser's, not a script's
     const parsing = document.readyState === "loading";
     const t = now();
     for (const m of list) {
       const e = m.target as Element;
       if (m.type === "childList") {
-        if (parsing) continue;
         const parent = m.target as Element;
         if (!document.body?.contains(parent)) continue;
         for (const [nodes, what] of [[m.addedNodes, "added"], [m.removedNodes, "removed"]] as const) {
           for (const n of Array.from(nodes)) {
             if (n.nodeType !== 1 || !drawn(n as Element)) continue;
+            if (parsing && what === "added" && !beforeSeen(n)) continue;
             if (what === "added" && (!n.isConnected || !inFlow(n as Element) || !(n as Element).getBoundingClientRect().height)) continue;
             trace.changes.push({ t, what, element: name(n as Element), ...(what === "added" ? place(n as Element) : {}) });
           }
@@ -189,6 +198,7 @@ function record() {
         if (was !== is) trace.changes.push({ t, what: is ? "hid" : "showed", element: name(e), ...(is ? {} : place(e)) });
       }
     }
+    if (parsing) for (const m of list) for (const n of Array.from(m.addedNodes)) seen.add(n);
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "style", "hidden"] });
 
   document.fonts?.addEventListener("loadingdone", () => trace.fonts.push(now()));

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a page jump caused by a script in the middle of the HTML, such as one that puts a banner at the top, had no cause in the audit. What scripts
+  add or remove while the page is still arriving now counts too.
 - New, and first in the list when it happens: an Angular app that doesn't start because something removed the comments from its HTML (error NG0507).
   The page looks right and can have a score of 100, while its buttons do nothing.
 - The audit notices when Svelte 5 throws the server's HTML away and draws the page again (`hydration-mismatch`, until now for React and Vue). Also when

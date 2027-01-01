@@ -10,6 +10,15 @@ code for the script URLs, or for a tag manager that loads them.
 **Ask the user before removing any of them.** Tracking, ads and chat are business decisions. What you can do without
 asking is make them load later and lighter, without changing what they do.
 
+**Say what each one costs**, so the user can decide with a number. Measure the page with and without it, and compare:
+```bash
+npx vitalsfix audit <url> --runs 3 --out .vitalsfix/with.json
+npx vitalsfix audit <url> --runs 3 --block googletagmanager.com --out .vitalsfix/without.json
+npx vitalsfix compare .vitalsfix/with.json .vitalsfix/without.json
+```
+`--block` takes a part of an address; a tag manager that is blocked also leaves out what it would have loaded. Nothing on the site
+changes, and it shows the most you can win by loading the script later.
+
 ## Fix, in this order
 1. **Load after the page is usable.** Most third-party scripts don't need to run before the first paint:
    `<script src="https://..." async>` or `defer`, or inject them after the `load` event or when the browser is idle.

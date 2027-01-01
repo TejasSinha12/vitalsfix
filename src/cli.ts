@@ -45,6 +45,8 @@ Usage
       --dark           measure the version for visitors whose device is in dark mode (default: light)
       --throttled      slow the connection down for real instead of calculating the times (slower, and closer to
                        what visitors see on pages that JavaScript draws)
+      --block <address> don't load what has this in its address, to see what it costs: --block googletagmanager.com
+                       (several with commas; * stands for anything)
       --out <file>     also save the report as JSON (always saved to .vitalsfix/last.json). With several
                        pages, a folder: one report per page, named after its path (home.json, blog.json)
       --json           print JSON instead of the summary
@@ -102,6 +104,7 @@ async function audit(args: string[]) {
       desktop: { type: "boolean" },
       throttled: { type: "boolean" },
       dark: { type: "boolean" },
+      block: { type: "string", multiple: true },
       out: { type: "string" },
       json: { type: "boolean" },
       markdown: { type: "boolean" },
@@ -131,6 +134,8 @@ async function audit(args: string[]) {
   } catch (error) {
     throw new UsageError((error as Error).message);
   }
+  const block = (values.block ?? []).flatMap((b) => b.split(",")).map((b) => b.trim()).filter(Boolean);
+  if (values.block && !block.length) throw new UsageError("--block takes a part of an address, e.g. --block googletagmanager.com");
   const device = values.desktop ? "desktop" : "mobile";
   const framework = pickFramework(values.framework);
   // before Chrome starts: a server that isn't running gets a plain message and the command to start it
@@ -151,7 +156,7 @@ async function audit(args: string[]) {
     if (!quiet) console.error(`Measuring ${url} (${device}, ${runs} run${runs > 1 ? "s" : ""}${values.throttled ? ", throttled" : ""}${values.dark ? ", dark mode" : ""})${page}...`);
     let results: Awaited<ReturnType<typeof measureRuns>>;
     try {
-      results = await measureRuns(url, runs, { desktop: values.desktop, throttled: values.throttled, dark: values.dark });
+      results = await measureRuns(url, runs, { desktop: values.desktop, throttled: values.throttled, dark: values.dark, block });
     } catch (error) {
       // one page of ten that can't be measured shouldn't throw away the other nine
       if (urls.length === 1) throw error;
@@ -163,6 +168,7 @@ async function audit(args: string[]) {
     const report = toReport(lhr, device);
     if (values.throttled) report.throttled = true;
     if (values.dark) report.dark = true;
+    if (block.length) report.blocked = block;
     const spread = runSpreadOf(results);
     if (spread) report.runs = spread;
     // the page's own files say more than the folder the audit is run in, which may be another project's; pages.github.com moves on to docs.github.com
@@ -171,7 +177,7 @@ async function audit(args: string[]) {
       report.framework = own.name;
       if (detectFramework(process.cwd())?.id !== own.id) report.frameworkFlag = own.id;
     }
-    await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop, dark: values.dark });
+    await checkPageHtml(report, url, requestsOf(lhr), { desktop: values.desktop, dark: values.dark, block });
     reports.push(report);
   }
   if (!reports.length) throw new UsageError("None of the pages could be measured.");

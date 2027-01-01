@@ -197,6 +197,8 @@ export interface Report {
   throttled?: true;
   /** Set when the page's dark version was measured (--dark). */
   dark?: true;
+  /** What was kept from loading (--block), e.g. ["googletagmanager.com"]: then this is not the page visitors get. */
+  blocked?: string[];
   /** The project's framework when vitalsfix could tell, e.g. "Next.js", so recipes can show its fixes. */
   framework?: string;
   /** Its id, when `vitalsfix recipe` can't find it out in this folder: `--framework` belongs in the command. */
@@ -1007,6 +1009,11 @@ export function mismatchesOf(before: Report, after: Report): string[] {
   const out: string[] = [];
   if (before.device !== after.device) out.push(`measured as ${before.device} before and ${after.device} after`);
   if (!before.dark !== !after.dark) out.push(`measured in ${before.dark ? "dark" : "light"} mode before and in ${after.dark ? "dark" : "light"} mode after`);
+  const [off, offNow] = [before.blocked ?? [], after.blocked ?? []].map((b) => [...b].sort().join(", "));
+  if (off !== offNow) {
+    const without = (b: string) => (b ? `without ${b}` : "with everything");
+    out.push(`measured ${without(off)} before and ${without(offNow)} after: the difference is what those files cost`);
+  }
   const way = (r: Report) => (r.throttled ? "with --throttled" : "without --throttled");
   if (!before.throttled !== !after.throttled) out.push(`measured ${way(before)} before and ${way(after)} after`);
   // prerendering an Angular portfolio: 0.6 to 0.8 s as Lighthouse calculates it, 3.1 to 0.7 s with a slowed connection

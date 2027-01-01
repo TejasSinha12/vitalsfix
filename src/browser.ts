@@ -1,5 +1,5 @@
 import type { Page } from "puppeteer-core";
-import { launchChrome, type PageOptions } from "./lighthouse.js";
+import { blockPatterns, launchChrome, type PageOptions } from "./lighthouse.js";
 
 /** The screen Lighthouse measures with, so an extra load sees the same layout. */
 export function screenOf(options: { desktop?: boolean }) {
@@ -15,6 +15,11 @@ export async function withPage<T>(options: PageOptions, work: (page: Page) => Pr
     try {
       const page = await browser.newPage();
       await page.setViewport(screenOf(options));
+      if (options.block?.length) {
+        const network = await page.createCDPSession();
+        await network.send("Network.enable");
+        await network.send("Network.setBlockedURLs", { urls: blockPatterns(options.block) });
+      }
       return await work(page);
     } finally {
       await browser.disconnect();

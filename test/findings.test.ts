@@ -725,6 +725,8 @@ describe("mismatchesOf", () => {
   it("accepts the same page on another port or host, or with index.html", () => {
     expect(mismatchesOf(r(), r({ url: "http://127.0.0.1:4322/blog/index.html", lighthouseVersion: "13.7.1" }))).toEqual([]);
     expect(mismatchesOf(r({ url: "http://x/blog" }), r())).toEqual([]);
+    expect(mismatchesOf(r({ blocked: ["b", "a"] }), r({ blocked: ["a", "b"] }))).toEqual([]);
+    expect(mismatchesOf(r(), r({ blocked: ["gtm.js"] }))).toEqual(["measured with everything before and without gtm.js after: the difference is what those files cost"]);
   });
 
   it("names every way the two runs differ", () => {

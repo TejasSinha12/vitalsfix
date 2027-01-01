@@ -30,6 +30,17 @@ export interface PageOptions {
   desktop?: boolean;
   /** As a visitor whose device is in dark mode sees it. */
   dark?: boolean;
+  /** Addresses the browser doesn't load, to see what they cost: parts of an address, with * for anything (see blockPatterns). */
+  block?: string[];
+}
+
+/**
+ * What --block names as Chrome reads it: "googletagmanager.com" is every address with that in it. Commas separate several, and a
+ * pattern with a * of its own is taken as it is ("*.js").
+ */
+export function blockPatterns(given: string[]): string[] {
+  const names = given.flatMap((g) => g.split(",")).map((g) => g.trim()).filter(Boolean);
+  return [...new Set(names)].map((n) => (n.includes("*") ? n : `*${n}*`));
 }
 
 export interface RunOptions extends PageOptions {
@@ -98,7 +109,7 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
   try {
     const result = await lighthouse(
       url,
-      { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance"], onlyAudits: EXTRA_AUDITS, ...(options.throttled ? { throttlingMethod: "devtools" as const } : {}) },
+      { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance"], onlyAudits: EXTRA_AUDITS, ...(options.throttled ? { throttlingMethod: "devtools" as const } : {}), ...(options.block?.length ? { blockedUrlPatterns: blockPatterns(options.block) } : {}) },
       options.desktop ? desktopConfig : undefined,
     );
     if (!result) throw new Error("Lighthouse returned no result for " + url);

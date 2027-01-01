@@ -60,7 +60,7 @@ function budgetLines(misses: BudgetMiss[] | undefined): string[] {
 }
 
 export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
-  const about = [report.device, report.throttled && "throttled", report.dark && "dark mode", report.framework].filter(Boolean).join(", ");
+  const about = [report.device, report.throttled && "throttled", report.dark && "dark mode", report.blocked?.length && `without ${report.blocked.join(", ")}`, report.framework].filter(Boolean).join(", ");
   const lines = [`### vitalsfix: ${report.url}`, "", `**Score ${report.noScore ? "none" : `${scoreBadge(report.score)}/100`}** (${about})`, ""];
   if (report.noScore) lines.push(`⚠️ ${NO_SCORE_TEXT}`, "");
   if (report.devServer) lines.push(`⚠️ Measured on a ${report.devServer}: these numbers don't count. Measure a production build.`, "");

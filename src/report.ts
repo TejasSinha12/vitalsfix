@@ -185,7 +185,7 @@ const scoreOr = (c: Comparison, when: "before" | "after") => (c.noScore?.include
 export function printReport(report: Report) {
   const lines: string[] = [];
   lines.push("");
-  const about = [report.device, report.throttled ? "throttled" : "", report.dark ? "dark mode" : "", report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
+  const about = [report.device, report.throttled ? "throttled" : "", report.dark ? "dark mode" : "", report.blocked?.length ? `without ${report.blocked.join(", ")}` : "", report.framework ? `${report.framework}${report.frameworkFlag ? "" : " project"}` : ""].filter(Boolean).join(", ");
   lines.push(`${bold("vitalsfix")} ${dim(report.url)} ${dim(`(${about})`)}`);
   if (report.noScore) lines.push(`Score ${bold("none")}`, yellow(NO_SCORE_TEXT));
   else lines.push(`Score ${bold(scoreColor(report.score)(report.score))}${dim("/100")}`);

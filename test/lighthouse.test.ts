@@ -1,7 +1,8 @@
+import { createServer } from "node:http";
 import type { LaunchedChrome, Options } from "chrome-launcher";
 import { describe, expect, it } from "vitest";
 import { withPage } from "../src/browser.js";
-import { LoadError, launchChrome, measureRuns, type LighthouseResult } from "../src/lighthouse.js";
+import { LoadError, blockPatterns, launchChrome, measureRuns, type LighthouseResult } from "../src/lighthouse.js";
 
 const fakeChrome = { port: 9222 } as LaunchedChrome;
 
@@ -69,4 +70,26 @@ describe("measureRuns", () => {
     await expect(measureRuns("http://127.0.0.1/", 3, {}, fail)).rejects.toThrow("404");
     expect(calls).toBe(1);
   });
+});
+
+describe("--block", () => {
+  it("takes parts of addresses, several with commas, and patterns as they are", () => {
+    expect(blockPatterns(["googletagmanager.com, chat.js", "*.woff2", "chat.js"])).toEqual(["*googletagmanager.com*", "*chat.js*", "*.woff2"]);
+  });
+
+  it("keeps the files from loading in the extra page loads too", async () => {
+    const asked: string[] = [];
+    const server = createServer((req, res) => {
+      asked.push(req.url!);
+      res.writeHead(200, { "content-type": req.url === "/" ? "text/html" : "text/javascript" }).end(req.url === "/" ? '<!doctype html><script src="/tag.js"></script><script src="/own.js"></script>' : "1");
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      await withPage({ block: ["tag.js"] }, (page) => page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/`));
+      expect(asked).toContain("/own.js");
+      expect(asked).not.toContain("/tag.js");
+    } finally {
+      server.close();
+    }
+  }, 60_000);
 });

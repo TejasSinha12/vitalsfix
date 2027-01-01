@@ -21,16 +21,18 @@ export function splitArgs(text: string): string[] {
 }
 
 /** The audit's command line from the action's inputs. `out` is a file for one page and a folder for several. */
-export function auditArgs(env: Env, folder: string): { args: string[]; out: string; url: string } {
+export function auditArgs(env: Env, folder: string): { args: string[]; out: string; url: string; budget: string } {
   const urls = samePageOnce((env.VITALSFIX_URL ?? "").split(/\s+/).filter(Boolean));
   if (!urls.length) throw new Error("The action needs a page to measure, e.g. url: http://localhost:3000");
+  // a multi-line value in the workflow file: one limit per line reads best there
+  const budget = (env.VITALSFIX_BUDGET ?? "").split(/[\r\n,]+/).map((b) => b.trim()).filter(Boolean).join(",");
   const more = splitArgs(env.VITALSFIX_ARGS ?? "");
   // these can add pages, and then the audit writes a folder
   const several = urls.length > 1 || more.some((a) => /^--(?:sitemap|pages)(?:=|$)/.test(a));
   const out = join(folder, several ? "report" : "report.json");
   const args = ["audit", ...urls, "--runs", env.VITALSFIX_RUNS || "3", "--out", out, "--markdown"];
-  if (env.VITALSFIX_BUDGET) args.push("--budget", env.VITALSFIX_BUDGET);
-  return { args: [...args, ...more], out, url: urls[0] };
+  if (budget) args.push("--budget", budget);
+  return { args: [...args, ...more], out, url: urls[0], budget };
 }
 
 /** Wait until something answers at the address, whatever it says: a wrong page is the audit's to explain. */
@@ -78,7 +80,7 @@ async function readReports(out: string): Promise<Report[]> {
 }
 
 export async function runAction(env: Env = process.env): Promise<number> {
-  const { args, out, url } = auditArgs(env, await mkdtemp(join(env.RUNNER_TEMP ?? tmpdir(), "vitalsfix-")));
+  const { args, out, url, budget } = auditArgs(env, await mkdtemp(join(env.RUNNER_TEMP ?? tmpdir(), "vitalsfix-")));
   // in a process group of its own: "npm run preview" starts others, and all of them have to stop at the end
   const server = env.VITALSFIX_SERVE ? spawn(env.VITALSFIX_SERVE, { shell: true, detached: true, stdio: ["ignore", "inherit", "inherit"] }) : undefined;
   try {
@@ -93,7 +95,7 @@ export async function runAction(env: Env = process.env): Promise<number> {
     if (env.GITHUB_STEP_SUMMARY && markdown) await appendFile(env.GITHUB_STEP_SUMMARY, markdown + "\n");
     // no report when the page could not be measured: the audit has said why
     const reports = await readReports(out).catch(() => []);
-    for (const line of code === 1 ? budgetErrors(reports, env.VITALSFIX_BUDGET) : []) console.log(line);
+    for (const line of code ? budgetErrors(reports, budget) : []) console.log(line);
     if (env.GITHUB_OUTPUT && reports.length) await appendFile(env.GITHUB_OUTPUT, `score=${lowestScore(reports) ?? ""}\nreport=${out}\n`);
     return code;
   } finally {

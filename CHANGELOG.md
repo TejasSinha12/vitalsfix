@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The GitHub Action takes a `budget` with one limit per line, and names what is over budget also when another page could not be measured.
 - Fixed: a page whose LCP (or another number) could not be measured was "within budget" for it. It now fails that limit, with "could not be measured".
 - New check: video players, maps and other embeds below the first screen that load with the page (`offscreen-embeds`), with what each one downloads.
   A test page with a 265 KB player at the bottom weighed "1.5 KB" and had "Nothing slow found": Lighthouse misses what other sites' frames load.

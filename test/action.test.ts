@@ -7,7 +7,7 @@ import { auditArgs, budgetErrors, lowestScore, splitArgs, untilAnswers } from ".
 describe("the GitHub Action", () => {
   it("turns its inputs into an audit", () => {
     expect(auditArgs({ VITALSFIX_URL: "http://localhost:3000", VITALSFIX_RUNS: "3", VITALSFIX_BUDGET: "", VITALSFIX_ARGS: "" }, "/tmp/x")).toEqual({
-      args: ["audit", "http://localhost:3000", "--runs", "3", "--out", "/tmp/x/report.json", "--markdown"], out: "/tmp/x/report.json", url: "http://localhost:3000",
+      args: ["audit", "http://localhost:3000", "--runs", "3", "--out", "/tmp/x/report.json", "--markdown"], out: "/tmp/x/report.json", url: "http://localhost:3000", budget: "",
     });
     const { args } = auditArgs({ VITALSFIX_URL: "http://a/", VITALSFIX_BUDGET: "score=90,lcp=2.5s", VITALSFIX_ARGS: "--desktop --throttled" }, "/tmp/x");
     expect(args.slice(-4)).toEqual(["--budget", "score=90,lcp=2.5s", "--desktop", "--throttled"]);
@@ -18,6 +18,11 @@ describe("the GitHub Action", () => {
     expect(auditArgs({ VITALSFIX_URL: "http://a/", VITALSFIX_ARGS: "--sitemap http://a/ --limit 3" }, "/t").out).toBe("/t/report");
     expect(auditArgs({ VITALSFIX_URL: "http://a http://a/" }, "/t").out).toBe("/t/report.json");
     expect(() => auditArgs({ VITALSFIX_URL: " " }, "/t")).toThrow("url: http://localhost:3000");
+  });
+
+  it("takes one limit per line", () => {
+    expect(auditArgs({ VITALSFIX_URL: "http://a/", VITALSFIX_BUDGET: "score=90\n  lcp=2.5s,\n\njs=300kb\n" }, "/t").args.slice(-2)).toEqual(["--budget", "score=90,lcp=2.5s,js=300kb"]);
+    expect(auditArgs({ VITALSFIX_URL: "http://a/", VITALSFIX_BUDGET: "\n" }, "/t").args).not.toContain("--budget");
   });
 
   it("keeps quoted options together", () => {

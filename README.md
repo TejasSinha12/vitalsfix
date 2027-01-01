@@ -289,7 +289,7 @@ jobs:
           budget: score=90,lcp=2.5s
 ```
 
-`url` takes several pages, one per line. `runs` (3), `wait` (60 seconds), `working-directory` and `args` (any other option of
+`url` takes several pages and `budget` several limits, one per line. `runs` (3), `wait` (60 seconds), `working-directory` and `args` (any other option of
 `audit`, such as `--desktop` or `--sitemap http://localhost:3000`) are optional. Later steps can use the outputs `score` and
 `report`. Runners differ in speed from one day to the next, so give the budget some room.
 

@@ -374,4 +374,15 @@ describe("productionServe, for projects with settings of their own", () => {
     expect(next("export default { output: 'export', distDir: 'build' }")).toBe("npm run build && npx serve build");
     expect(next("export default {\n  // output: 'export',\n}")).toBe("npm run build && npx next start");
   });
+
+  it("serves the folder that Eleventy, Hugo and Jekyll sites write to", () => {
+    const eleventy = (name: string, config: string) => command({ "package.json": pkg({ "@11ty/eleventy": "3" }), [name]: config });
+    expect(eleventy(".eleventy.js", 'module.exports = () => ({\n  dir: {\n    input: "src",\n    output: "./dist/",\n  },\n});')).toBe("npx @11ty/eleventy && npx serve dist");
+    expect(eleventy("eleventy.config.js", 'export default function (c) {\n  c.setOutputDirectory("www");\n}')).toBe("npx @11ty/eleventy && npx serve www");
+    expect(eleventy("eleventy.config.js", 'export default function (c) {\n  // c.setOutputDirectory("www");\n}')).toBe("npx @11ty/eleventy && npx serve _site");
+    expect(command({ "hugo.toml": 'title = "x"\npublishDir = "docs" # for GitHub Pages' })).toBe("hugo --gc --minify && npx serve docs");
+    expect(command({ "config/_default/hugo.yaml": "title: x\npublishdir: ./docs/\n" })).toBe("hugo --gc --minify && npx serve docs");
+    expect(command({ "hugo.toml": 'title = "x"' })).toBe("hugo --gc --minify && npx serve public");
+    expect(command({ "_config.yml": "theme: minima\ndestination: ./docs\n" })).toBe("JEKYLL_ENV=production bundle exec jekyll build && npx serve docs");
+  });
 });

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: the command to serve an Eleventy, Hugo or Jekyll site named its usual folder (`_site`, `public`) when the config sets another one, such as
+  `docs` for GitHub Pages. An old build in the usual folder would have been measured.
 - Fixed: for a Next.js site with `output: "export"`, `init` and the "start the production build" hint said `next start`, which refuses such a
   project. They now build and serve its `out` folder (or `distDir`).
 - `look --ignore <css selector>` leaves out a part of the page that changes by itself, such as an ad or today's date. Comparing leaves out the same.

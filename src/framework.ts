@@ -353,6 +353,9 @@ export function packageManager(dir: string): "npm" | "pnpm" | "yarn" | "bun" {
   return has("pnpm-lock.yaml") ? "pnpm" : has("yarn.lock") ? "yarn" : has("bun.lock", "bun.lockb") ? "bun" : "npm";
 }
 
+/** "./docs/" as "docs". */
+const tidy = (folder: string) => folder.replace(/^\.\//, "").replace(/\/$/, "") || ".";
+
 /** The first of these config files the folder has. */
 function configText(dir: string, names: string[]): string {
   return names.map((n) => readText(join(dir, n))).find(Boolean) ?? "";
@@ -367,6 +370,20 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     if (/(?:^|[{,])\s*output\s*:\s*["'`]export["'`]/m.test(config)) {
       return { ...serve, command: `npm run build && npx serve ${/(?:^|[{,])\s*distDir\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? "out"}` };
     }
+  }
+  if (dir && framework.id === "eleventy") {
+    const config = configText(dir, [".eleventy.js", "eleventy.config.js", "eleventy.config.mjs", "eleventy.config.cjs", "eleventy.config.ts"]);
+    const out = /^(?!\s*\/\/).*?\bsetOutputDirectory\(\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1] ?? /(?:^|[{,])\s*output\s*:\s*["'`]([^"'`]+)["'`]/m.exec(config)?.[1];
+    return out ? { ...serve, command: serve.command.replace(/_site$/, tidy(out)) } : serve;
+  }
+  if (dir && framework.id === "hugo") {
+    const config = configText(dir, ["hugo", "config"].flatMap((n) => ["toml", "yaml", "yml", "json"].flatMap((e) => [`${n}.${e}`, `config/_default/${n}.${e}`])));
+    const out = /^\s*"?publishDir"?\s*[:=]\s*["']?([^"'#,\s]+)/im.exec(config)?.[1];
+    return out ? { ...serve, command: serve.command.replace(/public$/, tidy(out)) } : serve;
+  }
+  if (dir && framework.id === "jekyll") {
+    const out = /^destination\s*[:=]\s*["']?([^"'#\s]+)/m.exec(configText(dir, ["_config.yml", "_config.yaml", "_config.toml"]))?.[1];
+    return out ? { ...serve, command: serve.command.replace(/_site$/, tidy(out)) } : serve;
   }
   const built = framework.id === "html" && dir ? builtHtmlFolder(dir) : undefined;
   if (built) {

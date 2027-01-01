@@ -36,6 +36,12 @@ describe("compareLooks", () => {
     expect(smaller).toMatchObject({ gone: [], added: [], resized: [{ name: "image ipad" }] });
   });
 
+  it("knows an element whose id is made up anew on every load by its place", () => {
+    const slider = (id: string, y = 500) => page({ "#about": [0, 940, 1335, 669], [id]: [0, y, 1335, 400] });
+    expect(compareLooks(slider("#swiper-wrapper-10d8f2c81a"), slider("#swiper-wrapper-77b10c9e5f")).map((d) => [looksDifferent(d), d.added])).toEqual([[false, []]]);
+    expect(compareLooks(slider("#swiper-wrapper-10d8f2c81a"), slider("#swiper-wrapper-77b10c9e5f", 560))[0].gone).toEqual(["#swiper-wrapper-10d8f2c81a"]);
+  });
+
   it("says what is gone and which pictures stopped loading", () => {
     const { '"Shoreline"': _, ...rest } = before.screens[0].boxes;
     const lines = lookLines(compareLooks(before, page(rest, 4257, ["image ipad"])));

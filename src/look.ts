@@ -102,12 +102,27 @@ function renamedPictures(was: Record<string, LookChange["before"]>, now: Record<
   return out;
 }
 
+/**
+ * Ids that scripts make up anew on every load (Swiper's "swiper-wrapper-10d8f2c81a4b5c9d7", React's ":r1:"): an id that is gone and a new one
+ * with the very same box are one element. Without this an unchanged page with a slider "looked different" each time.
+ */
+function renamedIds(was: Record<string, LookChange["before"]>, now: Record<string, LookChange["before"]>): Map<string, string> {
+  const out = new Map<string, string>();
+  const added = Object.keys(now).filter((n) => n.startsWith("#") && !(n in was));
+  for (const name of Object.keys(was)) {
+    if (!name.startsWith("#") || name in now) continue;
+    const at = added.findIndex((n) => now[n].every((v, i) => Math.abs(v - was[name][i]) <= TOLERANCE));
+    if (at !== -1) out.set(name, added.splice(at, 1)[0]);
+  }
+  return out;
+}
+
 export function compareLooks(before: Look, after: Look): ScreenDiff[] {
   return before.screens.flatMap((was) => {
     const now = after.screens.find((s) => s.screen === was.screen);
     if (!now) return [];
     const diff: ScreenDiff = { screen: was.screen, height: [was.height, now.height], resized: [], moved: [], restyled: [], gone: [], added: [], broken: now.broken.filter((b) => !was.broken.includes(b)) };
-    const renamed = renamedPictures(was.boxes, now.boxes);
+    const renamed = new Map([...renamedPictures(was.boxes, now.boxes), ...renamedIds(was.boxes, now.boxes)]);
     for (const [name, a] of Object.entries(was.boxes)) {
       const b = now.boxes[renamed.get(name) ?? name];
       if (!b) {

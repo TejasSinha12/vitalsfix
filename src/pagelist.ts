@@ -152,7 +152,7 @@ function isFile(url: string): boolean {
  */
 export function matchingPages(urls: string[], patterns: string): string[] {
   const tests = patterns.split(",").map((p) => p.trim()).filter(Boolean).map((p) => {
-    const path = /^https?:/i.test(p) ? pathOf(p) : /^[/*]/.test(p) ? p : `/${p}`;
+    const path = /^https?:/i.test(p) ? pathOf(p) : plain(/^[/*]/.test(p) ? p : `/${p}`);
     return new RegExp("^" + path.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*"));
   });
   return urls.filter((url) => tests.some((t) => t.test(pathOf(url))));
@@ -160,11 +160,15 @@ export function matchingPages(urls: string[], patterns: string): string[] {
 
 function pathOf(url: string): string {
   const { pathname, search } = new URL(url);
-  // people write /ब्लॉग/, addresses have its code
+  return plain(pathname) + search;
+}
+
+/** People write /ब्लॉग/ or copy /%E0%A4%AC.../ from the browser: both are the same page. */
+function plain(path: string): string {
   try {
-    return decodeURIComponent(pathname) + search;
+    return decodeURIComponent(path);
   } catch {
-    return pathname + search;
+    return path;
   }
 }
 

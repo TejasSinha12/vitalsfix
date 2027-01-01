@@ -247,3 +247,10 @@ describe("sitemap.txt", () => {
     expect(parseSitemap("Not found\nhttp://x/").pages).toEqual([]);
   });
 });
+
+describe("matchingPages, with letters that addresses write as codes", () => {
+  it("takes the word and its code for the same", () => {
+    const pages = ["http://x/caf%C3%A9/menu/", "http://x/about/"];
+    for (const pattern of ["/café/", "/caf%C3%A9/", "http://x/caf%C3%A9/"]) expect(matchingPages(pages, pattern), pattern).toEqual([pages[0]]);
+  });
+});

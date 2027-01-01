@@ -175,3 +175,22 @@ describe("a sitemap with a name of its own", () => {
     await expect(sitemapPages("http://localhost:3000/", read({}))).rejects.toThrow(/No sitemap found/);
   });
 });
+
+describe("a sitemap index of indexes", () => {
+  const index = (...names: string[]) => `<sitemapindex>${names.map((n) => `<sitemap><loc>https://e.com/${n}</loc></sitemap>`).join("")}</sitemapindex>`;
+
+  it("is followed to the pages, and one that lists itself doesn't go on forever", async () => {
+    const files: Record<string, string> = { "/map.xml": index("en.xml", "map.xml"), "/en.xml": index("en-posts.xml", "map.xml"), "/en-posts.xml": "<urlset><url><loc>https://e.com/en/a/</loc></url></urlset>" };
+    const asked: string[] = [];
+    const pages = await sitemapPages("http://localhost:3000/map.xml", async (url) => (asked.push(new URL(url).pathname), files[new URL(url).pathname]));
+    expect(pages).toEqual(["http://localhost:3000/en/a/"]);
+    expect(asked).toEqual(["/map.xml", "/en.xml", "/en-posts.xml"]);
+  });
+
+  it("stops at 50 sitemaps", async () => {
+    let asked = 0;
+    const names = Array.from({ length: 300 }, (_, i) => `${i}.xml`);
+    await sitemapPages("http://localhost:3000/map.xml", async (url) => (asked++, url.endsWith("/map.xml") ? index(...names) : "<urlset><url><loc>https://e.com/a/</loc></url></urlset>"));
+    expect(asked).toBe(51);
+  });
+});

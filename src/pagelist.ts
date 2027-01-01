@@ -79,7 +79,10 @@ export function samplePages(urls: string[], limit: number): string[] {
   return out;
 }
 
-/** Fetch a sitemap (and one level of child sitemaps, for a sitemap index), with every page moved to its origin. */
+/** A big shop can list hundreds of child sitemaps. The pages to audit are picked from these. */
+const MOST_SITEMAPS = 50;
+
+/** Fetch a sitemap (and for a sitemap index its child sitemaps, and theirs), with every page moved to its origin. */
 export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) => Promise<string> = defaultFetch): Promise<string[]> {
   const origin = new URL(sitemapUrl).origin;
   // the site's own address: look where sitemaps usually are (Astro and WordPress don't use sitemap.xml)
@@ -108,9 +111,16 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
   const { pages, sitemaps } = parseSitemap(await fetchText(sitemapUrl));
   // a child sitemap the local build doesn't have (a shop's, made by another service) shouldn't stop the others
   let missing: unknown;
-  for (const child of sitemaps) {
+  // the standard allows one level, but some sites (WordPress with several languages) have an index of indexes
+  const waiting = sitemaps.map((s) => toOrigin(s, origin));
+  const seen = new Set([sitemapUrl]);
+  for (let child = waiting.shift(); child && seen.size <= MOST_SITEMAPS; child = waiting.shift()) {
+    if (seen.has(child)) continue;
+    seen.add(child);
     try {
-      pages.push(...parseSitemap(await fetchText(toOrigin(child, origin))).pages);
+      const found = parseSitemap(await fetchText(child));
+      pages.push(...found.pages);
+      waiting.push(...found.sitemaps.map((s) => toOrigin(s, origin)));
     } catch (error) {
       missing = error;
     }

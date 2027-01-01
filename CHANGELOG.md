@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a sitemap index whose entries are sitemap indexes themselves was "No pages found". One that lists itself is read once, and at most 50
+  sitemaps are read, so a shop with hundreds of them doesn't take minutes before the audit starts.
 - New option `audit --block <address>`: measures the page without the files that have this in their address, such as a tag manager or a chat
   widget. Compared with a normal report it says what they cost, before anyone decides to remove them. The third-parties recipe uses it.
 - `--budget` takes limits for kinds of files, `js=300kb,css=50kb,images=1mb,fonts=100kb`, and for how many files a page downloads,

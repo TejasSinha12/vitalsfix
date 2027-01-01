@@ -8,7 +8,7 @@ import type { LighthouseResult } from "./lighthouse.js";
  * the page shows it, and Lighthouse's performance checks don't either: the only trace is an error in the console.
  */
 export interface HydrationError {
-  library: "React" | "Vue" | "Svelte";
+  library: "React" | "Vue" | "Svelte" | "Angular";
   /** The error as the console shows it, without the stack. */
   message: string;
 }
@@ -25,11 +25,18 @@ const VUE = /Hydration completed but contains mismatches/;
  */
 const SVELTE = /svelte\.dev\/e\/hydration_mismatch\b/;
 
+/**
+ * Angular stops when the comment it looks for, <!--nghm-->, is not in the HTML. The page is there and nothing on it works: on a new Angular 21
+ * app, prerendered and then put through a comment remover, a button didn't count its clicks, and the score was 100.
+ */
+const ANGULAR = /\bNG0507\b/;
+
 /** What the console said about it while Lighthouse measured the page (its errors-in-console audit). */
 export function hydrationError(lhr: LighthouseResult): HydrationError | undefined {
   const items = (lhr.audits["errors-in-console"]?.details?.items ?? []) as { description?: unknown }[];
   for (const { description } of items) {
     if (typeof description !== "string") continue;
+    if (ANGULAR.test(description)) return { library: "Angular", message: "error NG0507: the HTML has no <!--nghm--> comment. Something removes comments, such as an HTML minifier or a CDN setting" };
     const library = REACT.test(description) ? "React" : VUE.test(description) ? "Vue" : undefined;
     if (library) return { library, message: description.split("\n")[0].replace(/^(?:Uncaught )?Error: /, "").replace(/ for the full message or use .*$/, "") };
   }
@@ -42,6 +49,8 @@ export function hydrationFinding(error: HydrationError | undefined, metrics: Met
   const base = { check: "hydration-mismatch", recipe: "client-rendering", savings: {}, items: [{ note: error.message }] };
   // Vue corrects the parts that differ and keeps the rest
   if (error.library === "Vue") return { ...base, problem: "The HTML the server sends is not what the app draws, so Vue has to correct it", impact: 100 };
+  // not about speed, but nothing else on the list matters as long as the page doesn't work
+  if (error.library === "Angular") return { ...base, problem: "Angular doesn't start on the HTML the server sent, so buttons and forms do nothing", impact: 10_000 };
   // what is drawn again counts as new, so the largest element can only come after the scripts
   const wait = (metrics.lcp ?? 0) - (metrics.fcp ?? 0);
   return { ...base, problem: `${error.library} throws away the HTML the server sent and draws the page again`, impact: Math.max(300, Math.round(wait)) };

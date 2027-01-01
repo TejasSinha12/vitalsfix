@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New, and first in the list when it happens: an Angular app that doesn't start because something removed the comments from its HTML (error NG0507).
+  The page looks right and can have a score of 100, while its buttons do nothing.
 - The audit notices when Svelte 5 throws the server's HTML away and draws the page again (`hydration-mismatch`, until now for React and Vue). Also when
   an HTML minifier took out the comments Svelte needs, which leaves no message in the console. On a test page that made LCP 2.2 s instead of 1.45 s.
 - For a Next.js site with `output: "standalone"`, `init` and the "start the production build" hint give the command for its own server, with the two

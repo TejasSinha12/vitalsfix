@@ -52,6 +52,9 @@ runs each), and a production build only leaves the address `svelte.dev/e/hydrati
   and then there is no message at all (LCP 1.8-2.1 s in the same test). Look for an HTML minifier in `transformPageChunk`, in the build or in
   front of the server, and turn off its option for removing comments (`removeComments` in html-minifier-terser).
 
+Angular doesn't start at all in that second case (error NG0507). On a new Angular app with `provideClientHydration()` the page looked right, its score
+was 100, and a button did nothing when clicked. It looks for the comment `<!--nghm-->`: leave the comments in the HTML.
+
 ## When the text was there before
 The audit says under "LCP element": *it was on the screen before: the app drew it again*. Chrome counts a new element that is even a few
 pixels larger, so LCP is the moment the app wrote the text a second time. Visitors could read it from the first paint on, and nothing about pictures, fonts

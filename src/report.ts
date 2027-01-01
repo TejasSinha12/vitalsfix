@@ -211,7 +211,7 @@ export function printReport(report: Report) {
     lines.push("");
     if (lcp.element) lines.push(`  LCP element          ${lcp.element}`);
     // a client-rendered element is "drawn late" because it waits for the app's JavaScript, not for CSS
-    const redrawn = report.findings.some((f) => f.check === "hydration-mismatch" && f.impact >= 300);
+    const redrawn = report.findings.some((f) => f.check === "hydration-mismatch" && f.problem.includes("draws the page again"));
     const recipe = (lcp.inHtml === false || redrawn) && lcp.biggest === "drawing" ? "client-rendering" : lcp.recipe;
     if (lcp.inHtml === false) {
       lines.push(yellow(`                       not in the HTML the server sends: JavaScript draws it, so it waits for the scripts`));

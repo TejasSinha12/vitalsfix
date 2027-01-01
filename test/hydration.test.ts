@@ -29,6 +29,16 @@ describe("HTML of the server that the app doesn't accept", () => {
   });
 });
 
+describe("an Angular app that doesn't start", () => {
+  it("is known from error NG0507 and comes before everything about speed", () => {
+    // from a new Angular 21 app whose index.html lost its comments
+    const error = hydrationError(result("y: NG0507\n    at up (http://localhost:4642/main-7GZYOYYA.js:4:35483)"));
+    expect(error).toMatchObject({ library: "Angular", message: expect.stringContaining("<!--nghm-->") });
+    expect(hydrationFinding(error, { fcp: 754, lcp: 754 })).toMatchObject({ problem: expect.stringContaining("doesn't start"), impact: 10_000 });
+    expect(hydrationError(result("y: NG0201"))).toBeUndefined();
+  });
+});
+
 describe("a page Svelte draws again", () => {
   it("is known from the warning of a production build, which is not an error", () => {
     const lhr = { audits: {}, consoleWarnings: ["something else", "https://svelte.dev/e/hydration_mismatch"] } as unknown as LighthouseResult;

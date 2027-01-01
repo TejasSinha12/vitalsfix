@@ -16,6 +16,7 @@ import { addMislabelledFonts, mislabelledFonts } from "./fontformat.js";
 import { backgroundFinding, downloadImageInfo, lcpBackground, rankBackgroundStart } from "./background.js";
 import { findPictures, lazyAhead, needsPictureCheck, offscreenFinding } from "./offscreen.js";
 import { hiddenPictureFinding } from "./hiddenpictures.js";
+import { findEmbeds, mayHaveEmbeds, offscreenEmbedFinding } from "./embeds.js";
 import { findVideos, needsVideoCheck, offscreenVideoFinding } from "./offscreenvideo.js";
 import { markScrollDriven, scrollDrivenAnimations } from "./scrollanim.js";
 import { addShiftCauses, findShiftCauses, needsTrace } from "./shifts.js";
@@ -250,6 +251,13 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
       found.push(offscreenFinding(pictures, requests, report.device), hiddenPictureFinding(pictures, requests, report.device));
       const ahead = lazyAhead(pictures, requests, report.device);
       if (ahead) report.lazyAhead = ahead;
+    } catch {
+      // the extra load failed, as above
+    }
+  }
+  if (!dev && mayHaveEmbeds(html)) {
+    try {
+      found.push(offscreenEmbedFinding(await findEmbeds(url, options), report.device));
     } catch {
       // the extra load failed, as above
     }

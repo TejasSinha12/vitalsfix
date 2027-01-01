@@ -1,8 +1,8 @@
 # Recipe: images
 
 **Fixes:** `image-delivery-insight` (images bigger than they need to be), and four checks of vitalsfix's own for what
-Lighthouse doesn't look at: `lcp-background` (a heavy CSS background behind the first screen) `offscreen-images`
-(pictures below the first screen that are downloaded before anyone scrolls to them) , `hidden-images` (pictures the CSS
+Lighthouse doesn't look at: `lcp-background` (a heavy CSS background behind the first screen), `offscreen-images`
+(pictures below the first screen that are downloaded before anyone scrolls to them), `hidden-images` (pictures the CSS
 hides that are downloaded all the same) and `big-site-icon` (a browser tab's icon that is a big picture, see below).
 **Usually the biggest win.** Images are most of the bytes on most pages.
 

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: video players, maps and other embeds below the first screen that load with the page (`offscreen-embeds`), with what each one downloads.
+  A test page with a 265 KB player at the bottom weighed "1.5 KB" and had "Nothing slow found": Lighthouse misses what other sites' frames load.
 - New check: a browser tab icon that is a big picture (`big-site-icon`). A test page with an icon of 874 KB got "Nothing slow found".
 - New check: pictures, fonts, drawings or script data inside the HTML itself (`heavy-html`). One 290 KB picture written into a page as a `data:`
   address took its first paint from 0.6 to 2.1 s, and the audit said "Nothing slow found", because Lighthouse sees no picture there.

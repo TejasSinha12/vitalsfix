@@ -1,7 +1,8 @@
 # Recipe: third-parties
 
 **Fixes:** `third-parties-insight` (scripts from other companies: analytics, tag managers, chat widgets, ads, embeds,
-A/B testing, consent banners), and `unused-javascript` when all of the unused code is in such a script.
+A/B testing, consent banners), `offscreen-embeds` (vitalsfix's own check: a video player, map or form further down the page that
+loads with it, see below), and `unused-javascript` when all of the unused code is in such a script.
 
 ## Find them
 The audit lists each company with how much it downloads and how long its code keeps the main thread busy. Search the
@@ -30,6 +31,27 @@ changes, and it shows the most you can win by loading the script later.
 4. **Preconnect** to the one or two third-party domains needed early (see `request-chains`).
 5. **Move work off the main thread** with Partytown (`@builder.io/partytown`) for analytics and tag managers. Test that
    events still arrive, since some tags don't work inside a worker.
+
+## Embeds further down the page
+`offscreen-embeds` lists each `<iframe>` with how far below the first screen it is and what it downloads. The page's score can stay the same:
+Lighthouse doesn't count all of what another site's frame loads. Visitors download it all the same.
+- **More than 2,500 px down:** `loading="lazy"` on the `<iframe>`, with its `width` and `height`.
+- **Nearer than that,** Chrome loads a lazy embed with the page too. Show a picture with a button that puts the embed in when it is clicked (step 2),
+  or keep the address in `data-src` until the frame is about to show:
+  ```html
+  <iframe data-src="https://www.openstreetmap.org/export/embed.html?bbox=2.3%2C48.8%2C2.4%2C48.9" title="Map" width="600" height="400"></iframe>
+  <script type="module">
+    const near = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        near.unobserve(target);
+        target.src = target.dataset.src;
+      }
+    }, { rootMargin: "200px" });
+    document.querySelectorAll("iframe[data-src]").forEach((frame) => near.observe(frame));
+  </script>
+  ```
+Scroll to it in the browser after: it has to load, and the page must not jump.
 
 ## By framework
 - **Next.js:** `next/script` with `strategy="lazyOnload"` (idle) or `"afterInteractive"`; `@next/third-parties` has

@@ -71,6 +71,8 @@ export const CHECKS: Record<string, Check> = {
   "hidden-images": { recipe: "images", problem: "Pictures that nobody can see are downloaded" },
   // vitalsfix's own check, from a second load of the page in Chrome (offscreenvideo.ts): Lighthouse only counts the bytes
   "offscreen-videos": { recipe: "page-weight", problem: "Videos below the first screen are downloaded before anyone scrolls to them" },
+  // vitalsfix's own check, from a second load of the page in Chrome (embeds.ts): Lighthouse misses what other sites' frames load
+  "offscreen-embeds": { recipe: "third-parties", problem: "Embeds below the first screen load before anyone scrolls to them" },
   // vitalsfix's own check, from the font files and the page's text (fontchars.ts): Lighthouse only checks compression
   "font-characters": { recipe: "fonts", problem: "Fonts are sent with every language's characters, for a page that uses a few" },
   // vitalsfix's own check, from the errors in the console (hydration.ts): the page looks right and only its LCP is late

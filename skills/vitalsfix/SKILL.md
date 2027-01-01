@@ -136,6 +136,8 @@ speed-up you didn't measure.
   biggest picture of the first screen. Open the tab, or switch the color scheme, in the browser after: the picture must appear.
 - **Videos below the first screen** (`offscreen-videos`): `preload="none"` is not enough on a video with `autoplay`; use the
   script in the page-weight recipe, which starts it when it comes into view. Scroll to it in the browser after: it must play.
+- **Embeds below the first screen** (`offscreen-embeds`): Chrome loads a `loading="lazy"` embed with the page when it is less than 2,500 px
+  down, so follow the note of each one. Scroll to it in the browser after: it must load.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load
   them with `rel="preload" as="style"` and an `onload` that turns them into a stylesheet, plus a `<noscript>` copy,
   then open the lightbox once to check it is still styled. It only shows in the numbers once the other blocking files

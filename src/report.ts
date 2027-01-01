@@ -62,7 +62,7 @@ export function missText(m: BudgetMiss, labelOf: (metric: string) => string = (m
   if (m.what === "requests") return { label: "Files downloaded", text: `${m.actual}, limit ${m.limit}` };
   const kind = KIND_NAMES[m.what as FileKind];
   const value = (v: number) => (kind ? formatBytes(v) : metricText(m.what, v));
-  return { label: kind ? kind[0].toUpperCase() + kind.slice(1) : labelOf(m.what), text: `${value(m.actual)}, limit ${value(m.limit)}` };
+  return { label: kind ? kind[0].toUpperCase() + kind.slice(1) : labelOf(m.what), text: `${m.actual === undefined ? "could not be measured" : value(m.actual)}, limit ${value(m.limit)}` };
 }
 
 const PHASE_NAMES: Record<string, string> = {

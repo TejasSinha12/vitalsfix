@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: a page whose LCP (or another number) could not be measured was "within budget" for it. It now fails that limit, with "could not be measured".
 - New check: video players, maps and other embeds below the first screen that load with the page (`offscreen-embeds`), with what each one downloads.
   A test page with a 265 KB player at the bottom weighed "1.5 KB" and had "Nothing slow found": Lighthouse misses what other sites' frames load.
 - New check: a browser tab icon that is a big picture (`big-site-icon`). A test page with an icon of 874 KB got "Nothing slow found".

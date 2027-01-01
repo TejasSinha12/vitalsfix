@@ -36,6 +36,13 @@ describe("parseBudget", () => {
 });
 
 describe("checkBudget", () => {
+  it("doesn't pass a limit for something that could not be measured", () => {
+    const blank = { score: 0, noScore: true, metrics: { cls: 0 }, findings: [] } as unknown as Report;
+    const misses = checkBudget(blank, parseBudget("lcp=2.5s,cls=0.1"));
+    expect(misses).toEqual([{ what: "lcp", limit: 2500, actual: undefined }]);
+    expect(missText(misses[0])).toEqual({ label: "Largest paint (LCP)", text: "could not be measured, limit 2.5 s" });
+  });
+
   it("passes when everything is within the limits", () => {
     expect(checkBudget(report, parseBudget("score=70,lcp=3100,cls=0.15"))).toEqual([]);
   });

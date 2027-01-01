@@ -15,7 +15,8 @@ export interface BudgetMiss {
   /** "score", "requests", a metric key such as "lcp" or a kind of file such as "js". */
   what: string;
   limit: number;
-  actual: number;
+  /** Missing when Lighthouse could not measure it: a page that never painted has no LCP. */
+  actual?: number;
 }
 
 const NAMES: Record<string, keyof Metrics> = {
@@ -86,7 +87,8 @@ export function checkBudget(report: Report, budget: Budget): BudgetMiss[] {
   if (budget.score !== undefined && report.score < budget.score) misses.push({ what: "score", limit: budget.score, actual: report.score });
   for (const [key, limit] of Object.entries(budget.metrics) as [keyof Metrics, number][]) {
     const actual = report.metrics[key];
-    if (actual !== undefined && actual > limit) misses.push({ what: key, limit, actual });
+    // a limit nobody could check is not kept: "Within budget" for a page that never painted is the worst answer
+    if (actual === undefined || actual > limit) misses.push({ what: key, limit, actual });
   }
   for (const [kind, limit] of Object.entries(budget.files ?? {}) as [FileKind, number][]) {
     const actual = report.files?.[kind]?.bytes ?? 0;

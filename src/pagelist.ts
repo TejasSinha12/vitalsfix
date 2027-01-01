@@ -92,6 +92,17 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
         if (error instanceof ServerDown) throw new Error(`Nothing is answering at ${origin}. Is the server running, on this port?`);
       }
     }
+    // a name of its own is in robots.txt, where search engines look: "Sitemap: https://example.com/map/pages.xml"
+    const robots = await fetchText(`${origin}/robots.txt`).catch(() => "");
+    for (const [, listed] of robots.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)) {
+      const at = toOrigin(listed, origin);
+      if (new URL(at).pathname === "/") continue;
+      try {
+        return await sitemapPages(at, fetchText);
+      } catch {
+        // an old line for a sitemap that is gone: the next one may be there
+      }
+    }
     throw new Error(`No sitemap found at ${origin}. Give its full address, e.g. ${origin}/sitemap.xml`);
   }
   const { pages, sitemaps } = parseSitemap(await fetchText(sitemapUrl));

@@ -248,7 +248,7 @@ npx vitalsfix audit http://localhost:4321 --pages pages.txt
 ```
 
 The site's address is enough for `--sitemap` when the sitemap is in a usual place (`sitemap.xml`, `sitemap-index.xml`,
-`wp-sitemap.xml`). It reads `.xml.gz` files too, follows sitemap indexes and picks at most `--limit` pages (10 by default), spread over the site's sections:
+`wp-sitemap.xml`) or named in `robots.txt`. It reads `.xml.gz` files too, follows sitemap indexes and picks at most `--limit` pages (10 by default), spread over the site's sections:
 the home page, then one page from `/blog/`, one from `/docs/` and so on, before a second blog post. Pages in one section
 usually share a template, so this finds more different problems than the first ten blog posts would. The same command
 picks the same pages again for the "after" run.

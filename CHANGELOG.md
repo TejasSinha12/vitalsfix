@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `--sitemap` with only the site's address also finds a sitemap that `robots.txt` names, for sites that don't use one of the usual file names.
 - New framework: Pelican, found from its `pelicanconf.py`. Its projects had no framework, so the recipes showed the steps for every one and there was
   no command to build and serve them. The command uses `publishconf.py` and the folders the settings name.
 - New framework: Zola. A Zola site with a theme was taken for a Hugo one, told to run `hugo --gc --minify` and shown Hugo's steps. It is now

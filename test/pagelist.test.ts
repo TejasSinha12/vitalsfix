@@ -156,3 +156,22 @@ describe("--sitemap with the site's address", () => {
     await expect(sitemapPages("http://y", read)).rejects.toThrow("No sitemap found at http://y. Give its full address");
   });
 });
+
+describe("a sitemap with a name of its own", () => {
+  const read = (files: Record<string, string>) => async (url: string) => {
+    const text = files[new URL(url).pathname];
+    if (text === undefined) throw new Error(`Could not read the sitemap ${url} (HTTP 404)`);
+    return text;
+  };
+  const map = "<urlset><url><loc>https://e.com/a/</loc></url></urlset>";
+
+  it("is found in robots.txt, on the server that is measured", async () => {
+    const robots = "User-agent: *\nDisallow:\nSitemap: https://e.com/gone.xml\nsitemap: https://e.com/map/pages.xml\n";
+    expect(await sitemapPages("http://localhost:3000/", read({ "/robots.txt": robots, "/map/pages.xml": map }))).toEqual(["http://localhost:3000/a/"]);
+  });
+
+  it("is asked for when robots.txt has none, or only the site's address", async () => {
+    await expect(sitemapPages("http://localhost:3000/", read({ "/robots.txt": "Sitemap: https://e.com/\n" }))).rejects.toThrow(/No sitemap found/);
+    await expect(sitemapPages("http://localhost:3000/", read({}))).rejects.toThrow(/No sitemap found/);
+  });
+});

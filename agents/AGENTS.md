@@ -36,6 +36,10 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    for phones (images recipe) before trying a preload. Pictures below the first screen (`offscreen-images`) get
    `loading="lazy"` with `width` and `height`; page weight may not drop in the audit, which is no reason to undo it.
    Hidden ones (`hidden-images`: closed tabs, the other color scheme's logo) get `loading="lazy"` too.
+   `heavy-html` (pictures or data inside the HTML): save pictures as files, and return only the fields the page shows from its loader.
+   For `offscreen-embeds` follow each note: a `loading="lazy"` embed still loads with the page when it is less than 2,500 px down.
+   Before removing a copy for `loaded-twice`, see which one the plugins are loaded after, and try what uses it in the browser.
+   To tell the user what a tag manager or chat widget costs, measure with and without it: `audit <url> --block googletagmanager.com`.
    Caching never changes the score: set it once on the host.
 3. Rebuild and measure into `.vitalsfix/after.json`, then `npx vitalsfix compare .vitalsfix/before.json .vitalsfix/after.json`.
    Undo the change if it reports slower; otherwise keep it, copy after.json to before.json, and repeat. If it says the
@@ -45,6 +49,7 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    Before the first fix run `npx vitalsfix look <url>`, and after each one `npx vitalsfix look .vitalsfix/look.json <url>`:
    it says what moved, changed size or color, or is gone. Fix that before you go on, unless the user asked for the change.
    Several pages: `look --sitemap <url> --limit 5`, then `look .vitalsfix/look <url>`.
+   Leave out a part that changes by itself (an ad, a date) with `--ignore <css selector>` when noting.
    For several pages, give `audit` all of them with `--out .vitalsfix/before` (a folder), fix the problems found
    on several pages first (they're in the shared layout), and `compare` the two folders. To pick pages from the
    build's sitemap use `--sitemap <url>/sitemap.xml --limit 5` (measured on the local server), or list paths in a

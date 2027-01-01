@@ -27,7 +27,7 @@ speed-up you didn't measure.
   `npx vitalsfix audit --sitemap <url> --limit 5 --runs 3 --out .vitalsfix/before` (give the sitemap's full address if
   it isn't found). It measures the
   sitemap's pages on the local server even when the sitemap lists the production domain, and spreads them over the
-  site's sections (home, one blog post, one docs page...). For a fixed list, write the paths in a file (one per line)
+  site's sections (home, one blog post, one docs page...); `--only /blog/` and `--skip /tag/` choose among them. For a fixed list, write the paths in a file (one per line)
   and use `npx vitalsfix audit <url> --pages pages.txt`. Use the same command for the "after" run so the same pages
   are compared.
 
@@ -138,6 +138,11 @@ speed-up you didn't measure.
   script in the page-weight recipe, which starts it when it comes into view. Scroll to it in the browser after: it must play.
 - **Embeds below the first screen** (`offscreen-embeds`): Chrome loads a `loading="lazy"` embed with the page when it is less than 2,500 px
   down, so follow the note of each one. Scroll to it in the browser after: it must load.
+- **Pictures or data inside the HTML** (`heavy-html`) and inside a stylesheet (the note under render-blocking): save pictures and fonts as files
+  and link them. For data a framework writes into the page (`__NEXT_DATA__`, `self.__next_f`), return only the fields the page shows from the
+  loader, and check the page still has everything it shows.
+- **The same library twice** (`loaded-twice`): find who adds each copy, keep the newest one everything works with. With jQuery, the second copy
+  replaces the first with its plugins: try menus, sliders and forms in the browser after.
 - **Lightbox and gallery stylesheets** (marked "a lightbox, only used after a click" under render-blocking): load
   them with `rel="preload" as="style"` and an `onload` that turns them into a stylesheet, plus a `<noscript>` copy,
   then open the lightbox once to check it is still styled. It only shows in the numbers once the other blocking files
@@ -168,7 +173,8 @@ speed-up you didn't measure.
   phone and a desktop. A fix that changes the look isn't done: start with the topmost "other size" line, since what is
   below it only moved along. Keep a change only when the user asked for it. "Other color or
   weight" usually means CSS was removed that the page needs. It can't see blurry pictures or closed menus. If the site has a dark
-  version, note and compare that too, with `--dark` and another `--out`.
+  version, note and compare that too, with `--dark` and another `--out`. A part that changes by itself (an ad, a date, a random quote) is left
+  out with `--ignore <css selector>` when noting; comparing remembers it.
 - If it says **slower than before** (exit code 1), undo that change and try a different approach or move on.
 - If it says the page **shows much sooner but jumps more**, don't undo yet: the change probably uncovered a jump. Fix
   the jump on top of it, compare with the first report again, and undo both only if the pair is still slower.

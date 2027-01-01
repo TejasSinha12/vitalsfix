@@ -125,6 +125,13 @@ show, all found on real sites first:
 - **Pictures nobody can see.** Closed tabs, the logo for the other color scheme, the desktop's banner on a phone: Chrome
   downloads an `<img>` that `display: none` hides, and Lighthouse only adds up the bytes. On the home page of Quarto's docs
   that was 419 KB. `loading="lazy"` stops it.
+- **Pictures and data inside the HTML.** A 290 KB picture written into a test page as a `data:` address took its first paint from 0.6 to 2.1 s, and
+  Lighthouse listed nothing: to it the page had no picture. vitalsfix says how much of the HTML is pictures, drawings and data for scripts, and
+  how much of a stylesheet.
+- **Video players and maps below the first screen.** They load with the page, and Lighthouse misses most of what another site's frame downloads:
+  a test page with a 265 KB player weighed "1.5 KB". vitalsfix says how far down each one is, and when `loading="lazy"` is not enough.
+- **The same library twice, and a tab icon of 800 KB.** Two jQuery files from a theme and a plugin, or the designer's logo as the site's icon, are
+  counted by Lighthouse and named by nobody.
 - **A heavy CSS background behind the first screen.** Lighthouse's image check skips CSS backgrounds. vitalsfix reads the
   picture and compares it with the box it fills: on [HTML5 UP's Forty](examples/html5up-forty.md) a 192 KB JPEG with
   2.3 times the pixels a phone can show. A small one alone took the page from 84 to 92.

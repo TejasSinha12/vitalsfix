@@ -42,6 +42,8 @@ When asked to make the site faster, improve Lighthouse / PageSpeed, or fix Core 
    Hidden ones (`hidden-images`: closed tabs, the other color scheme's logo) get `loading="lazy"` too.
    `heavy-html` (pictures or data inside the HTML): save pictures as files, and return only the fields the page shows from its loader.
    For `offscreen-embeds` follow each note: a `loading="lazy"` embed still loads with the page when it is less than 2,500 px down.
+   Fix `hydration-mismatch` (the app throws the server's HTML away, or Angular doesn't start) before images and CSS: change the nested
+   element the finding names, or keep what removes comments from the HTML (a minifier) from doing so. Then click something on the page.
    Before removing a copy for `loaded-twice`, see which one the plugins are loaded after, and try what uses it in the browser.
    To tell the user what a tag manager or chat widget costs, measure with and without it: `audit <url> --block googletagmanager.com`.
    Caching never changes the score: set it once on the host.

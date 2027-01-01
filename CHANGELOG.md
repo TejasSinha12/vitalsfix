@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The instructions for Codex and Cursor say what to do about `hydration-mismatch`, and all three tell the agent to keep the comments in the HTML of
+  Svelte and Angular apps and to click something after such a fix, which no score checks.
 - Fixed: a page jump caused by a script in the middle of the HTML, such as one that puts a banner at the top, had no cause in the audit. What scripts
   add or remove while the page is still arriving now counts too.
 - New, and first in the list when it happens: an Angular app that doesn't start because something removed the comments from its HTML (error NG0507).

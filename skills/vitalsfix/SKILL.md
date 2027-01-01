@@ -47,6 +47,8 @@ speed-up you didn't measure.
 - **HTML thrown away** (`hydration-mismatch`): fix this before anything about images or CSS. The finding names a wrongly
   nested element when there is one (a `<p>` or `<div>` inside a `<p>`): change the outer tag in the component that writes it. Otherwise
   look for what differs between server and browser (dates, `typeof window`, `localStorage`). See `npx vitalsfix recipe client-rendering`.
+  When it says the HTML's comments are gone, an HTML minifier took them out: turn that option off. Never minify the HTML of a Svelte
+  or Angular app in a way that removes comments. Angular then doesn't start, and the score can still be 100, so click something after the fix.
 - **A search box that downloads the whole site** (`search-index`, Docsify): make it wait until someone uses it, with the plugin in
   `npx vitalsfix recipe page-weight`. Do it after the bigger problems. Never add `defer` to Docsify's scripts: its plugins would come too late.
 - **Prefetched files** (`early-prefetch`): remove prefetch links for files no page uses or that this page already

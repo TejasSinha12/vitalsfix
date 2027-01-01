@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- The audit notices when Svelte 5 throws the server's HTML away and draws the page again (`hydration-mismatch`, until now for React and Vue). Also when
+  an HTML minifier took out the comments Svelte needs, which leaves no message in the console. On a test page that made LCP 2.2 s instead of 1.45 s.
 - For a Next.js site with `output: "standalone"`, `init` and the "start the production build" hint give the command for its own server, with the two
   copies it needs. Without them every stylesheet and script is a 404, and the page looks faster than it is.
 - Fixed: for a React Router app with `ssr: false`, the command to serve it was `npm start`, which needs the server such a build doesn't have.

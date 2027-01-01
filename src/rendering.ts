@@ -3,7 +3,7 @@ import type { LcpBreakdown, Report } from "./findings.js";
 import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyles } from "./fontnames.js";
 import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
-import { addMisplaced } from "./hydration.js";
+import { addMisplaced, hydrationFinding, strippedComments } from "./hydration.js";
 import { heavyHtmlFinding, markHeavySheets } from "./heavyhtml.js";
 import { bigIconFinding } from "./siteicon.js";
 import { searchIndexFinding } from "./docsify.js";
@@ -220,6 +220,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     fontCharactersFinding(fonts, visibleText(html), report.device, hiding.map((f) => f.request.url)),
     // Lighthouse has the same check, but on a quick server it sees no wait and stays silent
     report.findings.some((f) => f.check === "font-display-insight") ? undefined : hidingFontsFinding(hiding, report.lcp, report.device),
+    report.findings.some((f) => f.check === "hydration-mismatch") ? undefined : hydrationFinding(await strippedComments(html, url), report.metrics ?? {}),
     backgroundFinding(background, background && (await downloadImageInfo(background.request.url)), report.lcp?.box, report.device),
     hiddenUntilLoadFinding(hiddenUntilLoad(html, css, await ownScripts(html, url), report.lcp)),
   ];

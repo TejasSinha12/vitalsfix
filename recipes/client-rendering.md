@@ -29,8 +29,8 @@ image tuning removes it. The LCP breakdown usually shows most of the time as "wa
    See `vitalsfix recipe unused-code` and `vitalsfix recipe main-thread`.
 
 ## When the HTML is there, but the app throws it away
-The audit says *React throws away the HTML the server sent and draws the page again* (`hydration-mismatch`). The app started, its first
-render was not the same as the HTML, and React drew everything around that place again. The page looks right, so nobody
+The audit says *React throws away the HTML the server sent and draws the page again*, or Svelte (`hydration-mismatch`). The app started, its
+first render was not the same as the HTML, and React drew everything around that place again. The page looks right, so nobody
 notices, but the largest element now comes from JavaScript. On an article of a
 [TanStack Start site](https://github.com/karngyan/karngyan.com) one component wrote a `<p>` around text that Markdown had already put in a
 `<p>`. With a `<div>` there instead, LCP went from 3.0 s to 0.9 s and the score from 95 to 100 (two rounds of 3 runs each).
@@ -44,6 +44,13 @@ notices, but the largest element now comes from JavaScript. On an article of a
 - `suppressHydrationWarning` is for one text that has to differ, such as a time. It doesn't repair wrongly nested HTML.
 
 Vue corrects the parts that differ and keeps the rest, so there it costs less.
+
+Svelte 5 empties the whole page and draws all of it again. On a SvelteKit test page with a list of 1,500 items, LCP went from 1.45 s to 2.2 s (3
+runs each), and a production build only leaves the address `svelte.dev/e/hydration_mismatch` in the console. Two causes:
+- **A block inside a paragraph**, such as `<p>{@html text}</p>` with text from a CMS that has its own `<p>` or `<div>`. Put a `<div>` around it.
+- **Something removes the comments from the HTML.** Svelte finds its place by comments such as `<!--[-->`. Without any of them it starts over,
+  and then there is no message at all (LCP 1.8-2.1 s in the same test). Look for an HTML minifier in `transformPageChunk`, in the build or in
+  front of the server, and turn off its option for removing comments (`removeComments` in html-minifier-terser).
 
 ## When the text was there before
 The audit says under "LCP element": *it was on the screen before: the app drew it again*. Chrome counts a new element that is even a few

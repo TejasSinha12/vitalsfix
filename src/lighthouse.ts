@@ -22,6 +22,8 @@ export interface LighthouseResult {
   audits: Record<string, LighthouseAudit>;
   /** From the trace, which is not part of the result: the largest text was drawn twice (see redraw.ts). */
   lcpRedraw?: LcpRedraw;
+  /** Warnings the page wrote to the console, which errors-in-console leaves out (see hydration.ts). */
+  consoleWarnings?: string[];
 }
 
 /** Which version of a page to load. */
@@ -118,6 +120,9 @@ export async function measure(url: string, options: RunOptions = {}): Promise<Li
     const trace = (result.artifacts as unknown as { Trace?: { traceEvents: Parameters<typeof lcpRedraw>[0] } }).Trace;
     const redraw = trace && lcpRedraw(trace.traceEvents);
     if (redraw) lhr.lcpRedraw = redraw;
+    const messages = (result.artifacts as unknown as { ConsoleMessages?: { level?: string; text?: string }[] }).ConsoleMessages ?? [];
+    const warnings = messages.filter((m) => m.level === "warning" && m.text).map((m) => m.text!);
+    if (warnings.length) lhr.consoleWarnings = warnings;
     return lhr;
   } finally {
     await chrome.kill();

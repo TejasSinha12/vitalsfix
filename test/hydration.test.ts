@@ -1,6 +1,8 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import type { Finding } from "../src/findings.js";
-import { addMisplaced, hydrationError, hydrationFinding, misplacedElement } from "../src/hydration.js";
+import { addMisplaced, hydrationError, hydrationFinding, misplacedElement, strippedComments } from "../src/hydration.js";
 import type { LighthouseResult } from "../src/lighthouse.js";
 
 const result = (...descriptions: string[]) =>
@@ -24,6 +26,34 @@ describe("HTML of the server that the app doesn't accept", () => {
     expect(hydrationFinding(react, { fcp: 900, lcp: 900 })!.impact).toBe(300);
     expect(hydrationFinding({ library: "Vue", message: "x" }, { fcp: 900, lcp: 3000 })).toMatchObject({ problem: expect.stringContaining("Vue"), impact: 100 });
     expect(hydrationFinding(undefined, {})).toBeUndefined();
+  });
+});
+
+describe("a page Svelte draws again", () => {
+  it("is known from the warning of a production build, which is not an error", () => {
+    const lhr = { audits: {}, consoleWarnings: ["something else", "https://svelte.dev/e/hydration_mismatch"] } as unknown as LighthouseResult;
+    const error = hydrationError(lhr);
+    expect(error).toEqual({ library: "Svelte", message: "https://svelte.dev/e/hydration_mismatch" });
+    expect(hydrationFinding(error, { fcp: 1467, lcp: 2211 })).toMatchObject({ problem: expect.stringMatching(/^Svelte throws away/), impact: 744 });
+    // an attribute that differs is left as the server wrote it
+    expect(hydrationError({ audits: {}, consoleWarnings: ["https://svelte.dev/e/hydration_attribute_changed"] } as unknown as LighthouseResult)).toBeUndefined();
+  });
+
+  it("is known from HTML without Svelte's comments, when the scripts are Svelte 5's", async () => {
+    const server = createServer((req, res) => res.end(req.url === "/five.js" ? 'console.warn("https://svelte.dev/e/hydration_mismatch")' : "export {}"));
+    await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    const page = (script: string, body: string, start = "node_ids: [0, 4],") =>
+      `<head><link href="./${script}" rel="modulepreload"></head><body>${body}<script>__sveltekit_3e7g39 = {}; start(element, {${start}})</script></body>`;
+    try {
+      expect(await strippedComments(page("five.js", "<h1>Title</h1>"), base)).toMatchObject({ library: "Svelte", message: expect.stringContaining("minifier") });
+      expect(await strippedComments(page("five.js", "<!--[--><h1>Title</h1><!--]-->"), base)).toBeUndefined();
+      // Svelte 4 writes no such comments, and with ssr = false there is no HTML to keep
+      expect(await strippedComments(page("four.js", "<h1>Title</h1>"), base)).toBeUndefined();
+      expect(await strippedComments(page("five.js", "", ""), base)).toBeUndefined();
+    } finally {
+      await new Promise((done) => server.close(done));
+    }
   });
 });
 

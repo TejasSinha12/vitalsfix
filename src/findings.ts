@@ -76,7 +76,7 @@ export const CHECKS: Record<string, Check> = {
   // vitalsfix's own check, from the font files and the page's text (fontchars.ts): Lighthouse only checks compression
   "font-characters": { recipe: "fonts", problem: "Fonts are sent with every language's characters, for a page that uses a few" },
   // vitalsfix's own check, from the errors in the console (hydration.ts): the page looks right and only its LCP is late
-  "hydration-mismatch": { recipe: "client-rendering", problem: "React throws away the HTML the server sent and draws the page again" },
+  "hydration-mismatch": { recipe: "client-rendering", problem: "The app throws away the HTML the server sent and draws the page again" },
   // vitalsfix's own check, from the page's HTML and the measured requests (siteicon.ts)
   "big-site-icon": { recipe: "images", problem: "The icon in the browser's tab is a big picture" },
   // vitalsfix's own check, from the page's HTML (heavyhtml.ts): Lighthouse sees one file, and no pictures in it

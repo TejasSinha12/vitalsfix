@@ -13,7 +13,7 @@ import { detectFramework, FRAMEWORK_IDS, frameworkById, productionServe, type Fr
 import { defaultTargets, init } from "./init.js";
 import { measureRuns, medianRun } from "./lighthouse.js";
 import { compareLooks, lookLines, looksDifferent, pageLookLines, takeLook, type Look } from "./look.js";
-import { findRecipe, recipeFor } from "./recipes.js";
+import { ABOUT, findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml, fetchHtml } from "./rendering.js";
 import { matchingPages, readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "./pagelist.js";
@@ -531,7 +531,7 @@ async function recipe(args: string[]) {
   });
   const names = (await readdir(RECIPES)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
   if (!positionals[0]) {
-    console.log("Recipes:\n" + names.map((n) => "  " + n).join("\n") + "\n\nShow one with: vitalsfix recipe <name>");
+    console.log("Recipes:\n" + names.map((n) => `  ${n.padEnd(Math.max(...names.map((name) => name.length)))}  ${dim(ABOUT[n] ?? "")}`.trimEnd()).join("\n") + "\n\nShow one with: vitalsfix recipe <name>");
     return;
   }
   const asked = positionals.join(" ");

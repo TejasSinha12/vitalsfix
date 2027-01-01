@@ -50,6 +50,26 @@ export function recipeFor(markdown: string, framework: Framework, recipeName: st
   return markdown.slice(0, match.index) + section + markdown.slice(end);
 }
 
+/** What each recipe is for, in a few words, for the list of them. A test checks that none is missing. */
+export const ABOUT: Record<string, string> = {
+  animations: "movement that makes the browser redraw the page on every frame",
+  caching: "files that returning visitors download again",
+  "client-rendering": "pages that stay empty until JavaScript has drawn them",
+  "dom-size": "pages with thousands of elements",
+  fonts: "text that is invisible, jumps, or waits for heavy font files",
+  images: "pictures that are too big, in an old format, or loaded before anyone sees them",
+  "layout-shift": "a page that jumps while it loads (CLS)",
+  "lcp-image": "the biggest picture or text that starts to load too late (LCP)",
+  "main-thread": "JavaScript that keeps the page from reacting (TBT, INP)",
+  "modern-javascript": "code for old browsers, sent twice, or not minified",
+  "page-weight": "everything else that is heavy: video, prefetched files, search indexes",
+  "render-blocking": "scripts and styles the first paint waits for (FCP)",
+  "request-chains": "files that wait for other files before they start",
+  server: "HTML that arrives late, without compression, or over an old protocol",
+  "third-parties": "analytics, chat, ads and other companies' scripts",
+  "unused-code": "JavaScript and CSS the page doesn't use",
+};
+
 /** Metric and plain-word names people (and agents) try before they know the recipe names. */
 const ALIASES: Record<string, string> = {
   lcp: "lcp-image",

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRAMEWORK_IDS, frameworkById } from "../src/framework.js";
 import { CHECKS } from "../src/findings.js";
-import { findRecipe, recipeFor } from "../src/recipes.js";
+import { ABOUT, findRecipe, recipeFor } from "../src/recipes.js";
 
 const read = (name: string) => readFileSync(new URL(`../recipes/${name}.md`, import.meta.url), "utf8");
 
@@ -149,6 +149,10 @@ describe("recipeFor", () => {
 
 describe("findRecipe", () => {
   const names = readdirSync(new URL("../recipes/", import.meta.url)).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+
+  it("says what every recipe is for", () => {
+    expect(Object.keys(ABOUT).sort()).toEqual([...names].sort());
+  });
 
   it("finds a recipe by its name, ignoring case", () => {
     expect(findRecipe("images", names, CHECKS)).toEqual({ name: "images", suggestions: [] });

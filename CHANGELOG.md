@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `vitalsfix recipe` with no name says what each recipe is for, not only what it is called.
 - The GitHub Action names the page and the limit it is over at the top of the job and next to the pull request's checks. Before, it only said
   "Process completed with exit code 1" there. An error message of several lines is shown in full too.
 - New options `--only /docs/` and `--skip "/tags/,*/print/"` for `--sitemap`, in `audit` and `look`: a site with 2,000 tag pages can be checked without

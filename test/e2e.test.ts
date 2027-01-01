@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -73,6 +73,9 @@ describe.skipIf(process.env.VITALSFIX_SKIP_E2E)("a page that can't be measured a
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
     const dir = await mkdtemp(join(tmpdir(), "vitalsfix-failed-"));
+    // from an audit of other pages, which compare would take for this one's
+    await mkdir(join(dir, ".vitalsfix", "last"), { recursive: true });
+    await writeFile(join(dir, ".vitalsfix", "last", "old.json"), "{}");
     try {
       const child = spawn("node", [new URL("../dist/cli.js", import.meta.url).pathname, "audit", `${origin}/broken`, `${origin}/fine`, "--json"], { cwd: dir });
       let out = "";

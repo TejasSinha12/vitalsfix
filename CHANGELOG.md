@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- Fixed: after an audit of several pages, `.vitalsfix/last/` still held pages of earlier audits, and `compare before/` compared those old reports
+  as if they were new. It now holds only the last audit. A folder named with `--out` is left alone, and the audit says which reports in it are older.
 - Fixed: a budget for something that doesn't exist could pass. `--budget constructor=5` said "Within budget" instead of naming the limits
   there are.
 - New: a GitHub Action, `uses: TejasSinha12/vitalsfix@main`. It serves the build, waits until it answers, measures it, writes the result

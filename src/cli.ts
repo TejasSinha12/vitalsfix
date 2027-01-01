@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -241,9 +241,14 @@ async function pagesToAudit(positionals: string[], values: { pages?: string; sit
 
 /** Several pages: one report per page, named after its path, in .vitalsfix/last/ and in the --out folder. */
 async function savePages(reports: Report[], slugs: string[], out?: string) {
-  const folders = [join(".vitalsfix", "last"), ...(out ? [out] : [])];
-  for (const folder of folders) {
+  const last = join(".vitalsfix", "last");
+  const names = slugs.map((s) => s + ".json");
+  for (const folder of [last, ...(out ? [out] : [])]) {
     await mkdir(folder, { recursive: true });
+    const old = (await readdir(folder)).filter((f) => f.endsWith(".json") && !names.includes(f));
+    // "the last audit" has only its own pages, or compare takes a page from another day for the new one. A folder the user named is theirs
+    if (folder === last) for (const file of old) await rm(join(last, file));
+    else if (old.length) console.error(`Also in ${folder}, from an earlier time: ${old.join(", ")}. Delete them if they are not part of this check.`);
     for (const [i, report] of reports.entries()) await writeFile(join(folder, slugs[i] + ".json"), JSON.stringify(report, null, 2) + "\n");
   }
 }

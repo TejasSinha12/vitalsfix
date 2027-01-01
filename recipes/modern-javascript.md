@@ -1,8 +1,8 @@
 # Recipe: modern-javascript
 
 **Fixes:** `legacy-javascript-insight` (polyfills and old-browser code sent to modern browsers),
-`duplicated-javascript-insight` (the same library in the bundle more than once), `unminified-javascript` and
-`unminified-css`.
+`duplicated-javascript-insight` (the same library in the bundle more than once), `loaded-twice` (vitalsfix's own check: the same library
+from two files, such as jQuery from the theme and from a CDN), `unminified-javascript` and `unminified-css`.
 
 These are build settings, not page code: one change in the build config usually fixes them for every page.
 
@@ -25,6 +25,14 @@ versions, or the same code is in two bundles.
    drop what isn't used.
 3. If two entry points each bundle the same library, let the bundler split it into a shared chunk (default in Vite,
    webpack's `splitChunks`).
+
+## The same library from two files
+The audit lists both addresses (`loaded-twice`). Find who adds each one: search the templates, the theme, plugins and the tag manager for the
+file names.
+1. **Keep one copy**, the newest version everything on the page works with. Where both are the same version, delete either tag.
+2. **jQuery needs care.** The second copy replaces the first: plugins that were added to the first one stop working, or work only because of
+   the order of the tags. Keep the one the plugins are loaded after, and try the menus, sliders and forms.
+3. **The same file with two `?ver=` numbers** is linked by two templates: build the address in one place.
 
 ## Unminified files
 Production builds minify by default. Unminified files usually mean the audit is running against a dev server (measure

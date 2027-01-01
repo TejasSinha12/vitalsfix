@@ -6,6 +6,7 @@ import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
 import type { LcpRedraw } from "./redraw.js";
 import { kindChanges, weightOf, type KindChange, type WeightByKind } from "./weight.js";
+import { twiceFinding } from "./twice.js";
 import { hydrationError, hydrationFinding } from "./hydration.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
@@ -74,6 +75,8 @@ export const CHECKS: Record<string, Check> = {
   "font-characters": { recipe: "fonts", problem: "Fonts are sent with every language's characters, for a page that uses a few" },
   // vitalsfix's own check, from the errors in the console (hydration.ts): the page looks right and only its LCP is late
   "hydration-mismatch": { recipe: "client-rendering", problem: "React throws away the HTML the server sent and draws the page again" },
+  // vitalsfix's own check, from the measured requests (twice.ts): Lighthouse only looks inside bundles with source maps
+  "loaded-twice": { recipe: "modern-javascript", problem: "The same library is loaded more than once, from different files" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },
 };
 
@@ -952,7 +955,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     });
   }
   const requests = requestsOf(lhr);
-  for (const own of [fontFormatFinding(requests), iconFontFinding(requests), iconScriptFinding(requests), hydrationFinding(hydrationError(lhr), metricsOf(lhr))]) if (own) findings.push(own);
+  for (const own of [fontFormatFinding(requests), iconFontFinding(requests), iconScriptFinding(requests), twiceFinding(requests, device), hydrationFinding(hydrationError(lhr), metricsOf(lhr))]) if (own) findings.push(own);
   findings.sort((a, b) => b.impact - a.impact || Number(b.recipe !== null) - Number(a.recipe !== null));
   return {
     url: lhr.finalDisplayedUrl || lhr.requestedUrl || "",

@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: a library loaded twice from different files (`loaded-twice`), such as jQuery from the theme and another version from a plugin. Lighthouse
+  only finds doubles inside bundles that have source maps.
 - `vitalsfix recipe` with no name says what each recipe is for, not only what it is called.
 - The GitHub Action names the page and the limit it is over at the top of the job and next to the pull request's checks. Before, it only said
   "Process completed with exit code 1" there. An error message of several lines is shown in full too.

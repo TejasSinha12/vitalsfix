@@ -5,6 +5,7 @@ import { iconFontFinding, iconScriptFinding, markIconScripts } from "./iconfont.
 import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
 import type { LcpRedraw } from "./redraw.js";
+import { weightOf, type WeightByKind } from "./weight.js";
 import { hydrationError, hydrationFinding } from "./hydration.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
@@ -208,6 +209,8 @@ export interface Report {
    */
   noScore?: true;
   metrics: Metrics;
+  /** What the page weight is made of: files and bytes per kind (left out by older versions). */
+  files?: WeightByKind;
   /** Lazy pictures in the page weight that a visitor on 4G only downloads after scrolling (see offscreen.ts). */
   lazyAhead?: LazyAhead;
   /** Set when the page came from a development server (e.g. "Vite dev server"): its numbers don't count. */
@@ -957,6 +960,7 @@ export function toReport(lhr: LighthouseResult, device: "mobile" | "desktop" = "
     score: Math.round((lhr.categories.performance.score ?? 0) * 100),
     ...(lhr.categories.performance.score === null ? { noScore: true as const } : {}),
     metrics: metricsOf(lhr),
+    ...(lhr.audits["network-requests"] ? { files: weightOf(lhr) } : {}),
     ...(lcpBreakdownOf(lhr) ? { lcp: { ...lcpBreakdownOf(lhr)!, ...(lhr.lcpRedraw ? { redrawn: lhr.lcpRedraw } : {}) } } : {}),
     findings,
   };

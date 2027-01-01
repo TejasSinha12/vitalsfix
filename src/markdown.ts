@@ -3,6 +3,7 @@ import { CHECKS, type Comparison, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts
 import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
+import { weightText } from "./weight.js";
 import { NO_SCORE_TEXT, NOW_IN_HTML_TEXT, scoreDiff, recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
@@ -68,6 +69,8 @@ export function reportMarkdown(report: Report, misses?: BudgetMiss[]): string {
   }
   lines.push(`| ${METRICS.map(([, l]) => l).join(" | ")} |`, `|${METRICS.map(() => "---").join("|")}|`);
   lines.push(`| ${METRICS.map(([k]) => value(k, report.metrics[k])).join(" | ")} |`, "");
+  const kinds = weightText(report.files, formatBytes);
+  if (kinds) lines.push(`Page weight: ${kinds}`, "");
   const ahead = lazyAheadText(report.lazyAhead);
   if (ahead) lines.push(ahead, "");
   if (mayLeaveOutScripts(report)) lines.push(`⚠️ JavaScript draws this page. ${LEFT_OUT_NOTE}.`, "");

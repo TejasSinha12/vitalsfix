@@ -3,7 +3,7 @@
 **Fixes:** `total-byte-weight` (the page downloads too much in total), `offscreen-videos` (vitalsfix's own check: a video
 further down the page downloads before anyone scrolls to it, see Videos below), `search-index` (a Docsify search box downloads
 every page of the site, see By framework), `early-prefetch` (files for later pages
-are prefetched while this page is still loading) and `unused-preload` when it lists stylesheets, scripts or images
+are prefetched while this page is still loading), `heavy-html` (pictures or data inside the HTML itself, see below) and `unused-preload` when it lists stylesheets, scripts or images
 (preloaded files the page doesn't use).
 Lighthouse adds up every file the page downloads. Over about 2.6 MB the check starts failing; the typical page is
 about 4 MB. A heavy page is slow on phones and costs visitors mobile data, even when each file looks fine by itself.
@@ -71,6 +71,17 @@ The audit lists the biggest files first, with their size. Sort them into groups 
   `-an` drops the sound: only for a video that is always muted. AV1 (`-c:v libsvtav1 -crf 40`) made it 458 KB, but older iPhones can't
   play it, so it needs the MP4 beside it as a second `<source>`.
 - Give the `<video>` a `width` and `height`, or the page jumps when it loads.
+
+## Pictures and data inside the HTML
+`heavy-html` lists what the HTML carries. The browser downloads all of it before whatever comes after in the page, on every visit, and
+`loading="lazy"` does nothing for it. On a test page, one 290 KB picture far below the first screen made the first paint 2.1 s instead of 0.6 s.
+- **Pictures as `data:` addresses:** save them as files and link them, with `loading="lazy"` below the first screen. They often come from an
+  editor that pastes pictures into the text, or from a build setting: Vite's `build.assetsInlineLimit` (4 KB by default), webpack's `url-loader`
+  limit. Small icons under 2 to 4 KB can stay.
+- **Data for scripts** (`__NEXT_DATA__`, `self.__next_f`, `__NUXT__`, JSON in a `<script>`): the page's loader returns more than the page shows.
+  Return only the fields it draws (`{ id, title }` of each post, not the whole post), and load long lists when someone opens them.
+- **SVG drawings:** link a big one as a file (`<img src="map.svg">`) unless CSS or JavaScript changes its parts. For an icon used many times, keep
+  one `<symbol>` and repeat `<use href="#icon">`. `npx svgo` takes out what editors leave in.
 
 ## By framework
 - **Next.js:** `next/image` resizes and serves AVIF/WebP; `next/font` subsets and self-hosts fonts. Check

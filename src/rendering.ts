@@ -4,6 +4,7 @@ import { fallbackNote, fontNameFinding, fontNameProblems, markImports, pageStyle
 import { hiddenUntilLoad, hiddenUntilLoadFinding, ownScripts } from "./hiddenload.js";
 import { iconItalicFinding, iconItalicProblem } from "./italic.js";
 import { addMisplaced } from "./hydration.js";
+import { heavyHtmlFinding } from "./heavyhtml.js";
 import { searchIndexFinding } from "./docsify.js";
 import { missingFiles } from "./missing.js";
 import { prefetchFinding, prefetchLinks, type PageRequest } from "./prefetch.js";
@@ -209,6 +210,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     fontNameFinding(fontNameProblems(css, html)),
     prefetchFinding(prefetchLinks(html, url), requests),
     searchIndexFinding(html, requests, url),
+    dev ? undefined : heavyHtmlFinding(html, url, report.device),
     iconItalicFinding(iconItalicProblem(html, css), requests),
     checkFontHinting(fonts),
     fontCharactersFinding(fonts, visibleText(html), report.device, hiding.map((f) => f.request.url)),

@@ -75,6 +75,8 @@ export const CHECKS: Record<string, Check> = {
   "font-characters": { recipe: "fonts", problem: "Fonts are sent with every language's characters, for a page that uses a few" },
   // vitalsfix's own check, from the errors in the console (hydration.ts): the page looks right and only its LCP is late
   "hydration-mismatch": { recipe: "client-rendering", problem: "React throws away the HTML the server sent and draws the page again" },
+  // vitalsfix's own check, from the page's HTML (heavyhtml.ts): Lighthouse sees one file, and no pictures in it
+  "heavy-html": { recipe: "page-weight", problem: "The HTML carries pictures or data that everything after them has to wait for" },
   // vitalsfix's own check, from the measured requests (twice.ts): Lighthouse only looks inside bundles with source maps
   "loaded-twice": { recipe: "modern-javascript", problem: "The same library is loaded more than once, from different files" },
   "font-hinting": { recipe: "fonts", problem: "Fonts on your site carry hinting that only Windows uses" },

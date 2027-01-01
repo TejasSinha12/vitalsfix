@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New check: pictures, fonts, drawings or script data inside the HTML itself (`heavy-html`). One 290 KB picture written into a page as a `data:`
+  address took its first paint from 0.6 to 2.1 s, and the audit said "Nothing slow found", because Lighthouse sees no picture there.
 - New check: a library loaded twice from different files (`loaded-twice`), such as jQuery from the theme and another version from a plugin. Lighthouse
   only finds doubles inside bundles that have source maps.
 - `vitalsfix recipe` with no name says what each recipe is for, not only what it is called.

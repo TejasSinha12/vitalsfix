@@ -108,6 +108,27 @@ describe("videos and form fields", () => {
 });
 
 describe("vitalsfix look", () => {
+  it("leaves out what --ignore names, also when comparing", async () => {
+    let n = 0;
+    const server = createServer((_req, res) => void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><h1>Hello there</h1><div class="ad" style="height:90px"><p>Offer number ${++n}</p></div><p>The end</p>`));
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const cwd = mkdtempSync(join(tmpdir(), "vitalsfix-ignore-"));
+    const look = (...args: string[]) => new Promise<{ code: unknown; out: string }>((done) => execFile("node", [new URL("../dist/cli.js", import.meta.url).pathname, "look", ...args], { cwd, encoding: "utf8" }, (error, stdout, stderr) => done({ code: error?.code ?? 0, out: stdout + stderr })));
+    try {
+      const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+      await Promise.all([look(url, "--out", "all.json"), look(url, "--ignore", ".ad", "--out", "some.json")]);
+      const saved = JSON.parse(readFileSync(join(cwd, "some.json"), "utf8")) as Look;
+      expect([saved.ignore, Object.keys(saved.screens[0].boxes)]).toEqual([[".ad"], ['"Hello there"', '"The end"']]);
+      const [all, some, mixed, bad] = await Promise.all([look("all.json", url), look("some.json", url), look("all.json", "some.json"), look(url, "--ignore", "..ad")]);
+      expect([all.code, some.code]).toEqual([1, 0]);
+      expect(mixed).toMatchObject({ code: 2, out: expect.stringContaining("other --ignore parts") });
+      expect(bad.code).toBe(2);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  }, 90_000);
+
   it("notes the dark version when asked, and compares it with the dark version", async () => {
     let color = "#eee";
     const server = createServer((_req, res) => void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><style>@media (prefers-color-scheme: dark) { h1 { color: ${color} } }</style><h1>Hello there</h1>`));

@@ -27,6 +27,8 @@ export interface Look {
   url: string;
   /** Set when the page's dark version was looked at (--dark). */
   dark?: true;
+  /** Parts of the page that were left out (--ignore), as CSS selectors. */
+  ignore?: string[];
   /** Set when gradients were noted: looks saved by an older version have none, which doesn't mean the page had none. */
   gradients?: true;
   screens: { screen: "phone" | "desktop"; height: number; boxes: Record<string, [number, number, number, number]>; broken: string[]; styles?: Record<string, Style> }[];
@@ -189,7 +191,7 @@ export function pageLookLines(pages: { page: string; diffs: ScreenDiff[] }[]): s
 }
 
 /** Runs in the page: the box of every text, picture and element with an id. */
-function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken" | "styles"> {
+function readBoxes(ignore: string): Pick<Look["screens"][number], "height" | "boxes" | "broken" | "styles"> {
   const boxes: Record<string, [number, number, number, number]> = {};
   const seen = new Map<string, number>();
   const broken: string[] = [];
@@ -228,6 +230,7 @@ function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken
     boxes[key] = [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round) as [number, number, number, number];
   };
   for (const e of Array.from(document.body.querySelectorAll("*"))) {
+    if (ignore && e.closest(ignore)) continue;
     if (e.closest("svg") || e.matches("script, style, noscript, template")) continue;
     if (e.id) add(`#${e.id}`, e);
     // a hero or a card often has neither an id nor text of its own
@@ -280,23 +283,28 @@ async function settle(page: Page): Promise<void> {
  * scrolled to, and one look caught "1.6K" on the way, so an unchanged page "looked different". A slideshow never
  * stops: after 4 seconds the last reading counts.
  */
-async function steadyBoxes(page: Page): Promise<ReturnType<typeof readBoxes>> {
-  let last = await page.evaluate(readBoxes);
+async function steadyBoxes(page: Page, ignore: string): Promise<ReturnType<typeof readBoxes>> {
+  let last = await page.evaluate(readBoxes, ignore);
   for (const end = Date.now() + 4000; Date.now() < end; ) {
     await new Promise((done) => setTimeout(done, 300));
-    const next = await page.evaluate(readBoxes);
+    const next = await page.evaluate(readBoxes, ignore);
     if (JSON.stringify(next) === JSON.stringify(last)) return next;
     last = next;
   }
   return last;
 }
 
+/** Two looks with the same parts left out can be compared; any other pair says "gone" for what only one of them has. */
+export function sameIgnored(a: Look, b: Look): boolean {
+  return [...(a.ignore ?? [])].sort().join() === [...(b.ignore ?? [])].sort().join();
+}
+
 /** Load a page at a phone's and a desktop's size, in its light or dark version, and note where everything is. */
-export async function takeLook(url: string, dark = false): Promise<Look> {
+export async function takeLook(url: string, dark = false, ignore: string[] = []): Promise<Look> {
   const at = (screen: "phone" | "desktop") => withPage({ desktop: screen === "desktop", dark }, async (page) => {
     await page.goto(url, { waitUntil: "load", timeout: 60_000 });
     await settle(page);
-    return { screen, ...(await steadyBoxes(page)) };
+    return { screen, ...(await steadyBoxes(page, ignore.join(", "))) };
   });
-  return { url, gradients: true, ...(dark ? { dark: true as const } : {}), screens: await Promise.all([at("phone"), at("desktop")]) };
+  return { url, gradients: true, ...(dark ? { dark: true as const } : {}), ...(ignore.length ? { ignore } : {}), screens: await Promise.all([at("phone"), at("desktop")]) };
 }

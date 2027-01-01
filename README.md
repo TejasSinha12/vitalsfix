@@ -200,6 +200,9 @@ gradient or text weight, what is gone and which pictures no longer load. It can'
 Add `--dark` for a page with a dark version: CSS that only dark mode uses is easily removed as "unused". It is compared in the mode it
 was saved in.
 
+A part that changes by itself, such as an ad or today's date, can be left out with `--ignore ".ad-slot"` (any CSS selector, as often as you
+like). Comparing leaves it out too.
+
 For several pages, choose them like in `audit`. They are saved as a folder, one file per page, and compared together:
 
 ```bash

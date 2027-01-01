@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `compare` says which files made a page lighter or heavier: "pictures -400 KB, JavaScript +12 KB". A fix for pictures that also brought in a
+  package no longer hides it in one number.
 - The audit says what the page weight is made of: "pictures 800 KB, JavaScript 300 KB". The JSON has the files and bytes of every kind (`files`).
 - `--sitemap` with only the site's address also finds a sitemap that `robots.txt` names, for sites that don't use one of the usual file names.
 - New framework: Pelican, found from its `pelicanconf.py`. Its projects had no framework, so the recipes showed the steps for every one and there was

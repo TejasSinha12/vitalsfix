@@ -52,3 +52,29 @@ export function weightText(weight: WeightByKind | undefined, size: (bytes: numbe
   const shown = kinds.filter(([, k]) => k.bytes >= total * 0.02 && k.bytes > 0);
   return shown.length ? shown.map(([kind, k]) => `${KIND_NAMES[kind]} ${size(k.bytes)}`).join(", ") : undefined;
 }
+
+/** A kind of file that changed between two reports, e.g. the JavaScript a new package added. */
+export interface KindChange {
+  kind: FileKind;
+  before: number;
+  after: number;
+}
+
+/** Less than this is the same build again: a header that got longer, a file that compressed a little better. */
+const SAME = 2048;
+
+/** Which kinds of files got heavier or lighter, biggest change first. Nothing when one report is of a version that didn't note them. */
+export function kindChanges(before: WeightByKind | undefined, after: WeightByKind | undefined): KindChange[] {
+  if (!before || !after) return [];
+  const kinds = [...new Set([...Object.keys(before), ...Object.keys(after)])] as FileKind[];
+  return kinds
+    .map((kind) => ({ kind, before: before[kind]?.bytes ?? 0, after: after[kind]?.bytes ?? 0 }))
+    .filter((c) => Math.abs(c.after - c.before) >= SAME)
+    .sort((a, b) => Math.abs(b.after - b.before) - Math.abs(a.after - a.before));
+}
+
+/** "pictures -400 KB, JavaScript +12 KB", or undefined when nothing changed. */
+export function kindChangesText(changes: KindChange[] | undefined, size: (bytes: number) => string): string | undefined {
+  if (!changes?.length) return undefined;
+  return changes.map((c) => `${KIND_NAMES[c.kind]} ${c.after > c.before ? "+" : "-"}${size(Math.abs(c.after - c.before))}`).join(", ");
+}

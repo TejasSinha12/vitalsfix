@@ -5,7 +5,7 @@ import { iconFontFinding, iconScriptFinding, markIconScripts } from "./iconfont.
 import type { MissingFile } from "./missing.js";
 import { requestsOf } from "./prefetch.js";
 import type { LcpRedraw } from "./redraw.js";
-import { weightOf, type WeightByKind } from "./weight.js";
+import { kindChanges, weightOf, type KindChange, type WeightByKind } from "./weight.js";
 import { hydrationError, hydrationFinding } from "./hydration.js";
 
 /** A Lighthouse check vitalsfix knows how to fix: which recipe fixes it, and how to say the problem plainly. */
@@ -980,6 +980,8 @@ export interface Comparison {
   /** Which reports have no score (see Report.noScore): then the scores say nothing about faster or slower. */
   noScore?: ("before" | "after")[];
   metrics: MetricChange[];
+  /** Which kinds of files the change in page weight came from, biggest first. Left out when none changed. */
+  files?: KindChange[];
   fixed: string[];
   added: string[];
   /** true when the score went down by more than the usual run-to-run noise */
@@ -1087,6 +1089,7 @@ export function compare(before: Report, after: Report): Comparison {
     const a = after.metrics[m];
     return { metric: m, before: b, after: a, change: a !== undefined && b !== undefined ? round(a - b, m === "cls" ? 3 : 0) : undefined };
   });
+  const files = kindChanges(before.files, after.files);
   const uncovered = uncoveredShift(before, after);
   const noScore = ([["before", before], ["after", after]] as const).flatMap(([when, r]) => (r.noScore ? [when] : []));
   const was = new Set(before.findings.map((f) => f.check));
@@ -1095,6 +1098,7 @@ export function compare(before: Report, after: Report): Comparison {
     scoreBefore: before.score,
     scoreAfter: after.score,
     metrics,
+    ...(files.length ? { files } : {}),
     fixed: [...was].filter((c) => !now.has(c)),
     added: [...now].filter((c) => !was.has(c)),
     ...(noScore.length ? { noScore } : {}),

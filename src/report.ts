@@ -3,7 +3,7 @@ import type { BudgetMiss } from "./budget.js";
 import { CHECKS, unsteadyCls, unsteadyMetrics, type Comparison, type Finding, type FindingItem, type LazyAhead, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts } from "./findings.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
-import { weightText } from "./weight.js";
+import { kindChangesText, weightText } from "./weight.js";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (text: string | number) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : String(text));
@@ -339,6 +339,8 @@ export function printComparison(c: Comparison) {
     const text = m.change === undefined || isNoise(m.metric, change, m.before) ? dim("same") : (better ? green : red)(changeText(m.metric, change));
     lines.push(`  ${(LABELS[m.metric] ?? m.metric).padEnd(20)} ${metricText(m.metric, m.before).padStart(8)} -> ${metricText(m.metric, m.after).padStart(8)}  ${text}`);
   }
+  const kinds = kindChangesText(c.files, formatBytes);
+  if (kinds) lines.push(dim(`  ${"".padEnd(20)} ${kinds}`));
   const ahead = lazyAheadText(c.lazyAhead);
   if (ahead) lines.push(dim(`  ${ahead}`));
   if (c.fixed.length) lines.push("", green("Fixed:"), ...c.fixed.map((id) => green(`  - ${problemName(id)}`)));

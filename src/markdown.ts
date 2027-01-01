@@ -3,7 +3,7 @@ import { CHECKS, type Comparison, type Report, LEFT_OUT_NOTE, mayLeaveOutScripts
 import { lookLines, looksDifferent, type ScreenDiff } from "./look.js";
 import { missingText } from "./missing.js";
 import type { SharedFinding } from "./pages.js";
-import { weightText } from "./weight.js";
+import { kindChangesText, weightText } from "./weight.js";
 import { NO_SCORE_TEXT, NOW_IN_HTML_TEXT, scoreDiff, recipeCommand, formatBytes, formatMs, isNoise, lazyAheadText, uncoveredText, unsteadyLines } from "./report.js";
 
 /**
@@ -132,6 +132,8 @@ export function comparisonMarkdown(c: Comparison, title = "vitalsfix: before and
     lines.push(`| ${label} | ${value(m.metric, m.before)} | ${value(m.metric, m.after)} | ${changeCell(m.metric, m.change, m.before)} |`);
   }
   lines.push("");
+  const kinds = kindChangesText(c.files, formatBytes);
+  if (kinds) lines.push(`Page weight: ${kinds}`, "");
   const ahead = lazyAheadText(c.lazyAhead);
   if (ahead) lines.push(ahead, "");
   if (c.fixed.length) lines.push("**Fixed:**", "", ...c.fixed.map((id) => `- ${problem(id)}`), "");

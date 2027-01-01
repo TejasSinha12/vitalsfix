@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New options `--only /docs/` and `--skip "/tags/,*/print/"` for `--sitemap`, in `audit` and `look`: a site with 2,000 tag pages can be checked without
+  them, or only the section that changed.
 - Fixed: a sitemap index whose entries are sitemap indexes themselves was "No pages found". One that lists itself is read once, and at most 50
   sitemaps are read, so a shop with hundreds of them doesn't take minutes before the audit starts.
 - New option `audit --block <address>`: measures the page without the files that have this in their address, such as a tag manager or a chat

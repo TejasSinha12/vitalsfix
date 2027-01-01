@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { parseSitemap, readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "../src/pagelist.js";
+import { matchingPages, parseSitemap, readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "../src/pagelist.js";
 
 describe("readPageList", () => {
   it("reads one page per line, skipping blanks and comments, and joins paths to the site's address", () => {
@@ -192,5 +192,22 @@ describe("a sitemap index of indexes", () => {
     const names = Array.from({ length: 300 }, (_, i) => `${i}.xml`);
     await sitemapPages("http://localhost:3000/map.xml", async (url) => (asked++, url.endsWith("/map.xml") ? index(...names) : "<urlset><url><loc>https://e.com/a/</loc></url></urlset>"));
     expect(asked).toBe(51);
+  });
+});
+
+describe("matchingPages", () => {
+  const site = ["/", "/docs/", "/docs/a/", "/docs-old/", "/blog/a/print/", "/search?q=a", "/v1.2/", "/v1x2/", "/%E0%A4%AC/"].map((p) => "http://x" + p);
+  const paths = (patterns: string) => matchingPages(site, patterns).map((u) => new URL(u).pathname + new URL(u).search);
+
+  it("takes what starts with a path, several with commas, and * for anything", () => {
+    expect(paths("/docs/")).toEqual(["/docs/", "/docs/a/"]);
+    expect(paths("docs/, */print/")).toEqual(["/docs/", "/docs/a/", "/blog/a/print/"]);
+    expect(paths("https://live.example/docs/a")).toEqual(["/docs/a/"]);
+  });
+
+  it("reads dots and question marks as themselves, and letters outside English", () => {
+    expect(paths("/v1.2/")).toEqual(["/v1.2/"]);
+    expect(paths("/search?q=")).toEqual(["/search?q=a"]);
+    expect(paths("/\u092c/")).toEqual(["/%E0%A4%AC/"]);
   });
 });

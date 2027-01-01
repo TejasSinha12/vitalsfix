@@ -114,6 +114,7 @@ describe("vitalsfix audit arguments", () => {
     expect(run(["audit", "--pages", "pages.txt"], dir).out).toContain('"/" in the pages file is a path');
     expect(run(["audit", "--pages", "missing.txt"], dir).out).toContain("Could not read the pages file missing.txt");
     expect(run(["audit", "http://127.0.0.1:9/", "--limit", "3"], dir).out).toContain("--limit is for --sitemap");
+    expect(run(["audit", "http://127.0.0.1:9/", "--only", "/docs/"], dir).out).toContain("--only and --skip are for --sitemap");
   });
 });
 

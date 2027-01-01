@@ -16,7 +16,7 @@ import { compareLooks, lookLines, looksDifferent, pageLookLines, takeLook, type 
 import { findRecipe, recipeFor } from "./recipes.js";
 import { requestsOf } from "./prefetch.js";
 import { checkPageHtml, fetchHtml } from "./rendering.js";
-import { readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "./pagelist.js";
+import { matchingPages, readPageList, samePageOnce, samplePages, sitemapPages, toOrigin } from "./pagelist.js";
 import { closest } from "./typo.js";
 import { sharedFindings, slowestPage, uniqueSlugs } from "./pages.js";
 import { comparisonMarkdown, foldersMarkdown, lookMarkdown, pagesMarkdown, reportMarkdown } from "./markdown.js";
@@ -40,6 +40,8 @@ Usage
                        sitemap's own host, e.g. your local build), spread over the site's sections.
                        The site's address is enough when the sitemap is in a usual place
       --limit <n>      at most n pages from --sitemap (default 10)
+      --only <paths> / --skip <paths>   only the sitemap's pages under these paths, or all but them: --only /docs/
+                       or --skip "/tags/,*/print/" (* stands for anything)
       --runs <n>       measure n times and keep the median (default 1; use 3 before and after a fix)
       --desktop        measure as a desktop instead of a phone
       --dark           measure the version for visitors whose device is in dark mode (default: light)
@@ -66,7 +68,7 @@ Usage
   vitalsfix look <before> <after>       Say what moved, changed size or color, or is gone (exit code 1 if anything). Each one is
                                         a saved look or an address
       --dark           note the version for visitors in dark mode. Comparing uses the version that was saved
-      --pages / --sitemap / --limit   note several pages, chosen as in audit, in the folder .vitalsfix/look (or
+      --pages / --sitemap / --limit / --only / --skip   note several pages, chosen as in audit, in the folder .vitalsfix/look (or
                        --out). Compare them all with: vitalsfix look .vitalsfix/look <url>
       --json / --markdown   print JSON instead of the summary, or Markdown when comparing
   vitalsfix recipe [name]               Show how to fix a problem (no name lists the recipes). Also takes a check
@@ -113,6 +115,8 @@ async function audit(args: string[]) {
       pages: { type: "string" },
       sitemap: { type: "string" },
       limit: { type: "string" },
+      only: { type: "string" },
+      skip: { type: "string" },
     },
   });
   if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
@@ -222,9 +226,10 @@ async function audit(args: string[]) {
 }
 
 /** The addresses on the command line, then those from --pages and --sitemap, each page once. */
-async function pagesToAudit(positionals: string[], values: { pages?: string; sitemap?: string; limit?: string }, doing = "auditing") {
+async function pagesToAudit(positionals: string[], values: { pages?: string; sitemap?: string; limit?: string; only?: string; skip?: string }, doing = "auditing") {
   const urls = [...positionals];
   if (values.limit !== undefined && !values.sitemap) throw new UsageError("--limit is for --sitemap");
+  if ((values.only !== undefined || values.skip !== undefined) && !values.sitemap) throw new UsageError("--only and --skip are for --sitemap");
   const limit = values.limit === undefined ? 10 : Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new UsageError("--limit takes a number of pages, e.g. --limit 5");
   if (values.pages) {
@@ -244,9 +249,13 @@ async function pagesToAudit(positionals: string[], values: { pages?: string; sit
     urls.push(...listed);
   }
   if (values.sitemap) {
-    const found = await sitemapPages(values.sitemap).catch((error: Error) => {
+    const all = await sitemapPages(values.sitemap).catch((error: Error) => {
       throw new UsageError(error.message);
     });
+    const kept = values.only === undefined ? all : matchingPages(all, values.only);
+    const skipped = new Set(values.skip === undefined ? [] : matchingPages(kept, values.skip));
+    const found = kept.filter((url) => !skipped.has(url));
+    if (!found.length) throw new UsageError(`None of the sitemap's ${all.length} page${all.length === 1 ? "" : "s"} is left with ${[values.only && `--only ${values.only}`, values.skip && `--skip ${values.skip}`].filter(Boolean).join(" ")}. The first one is ${new URL(all[0]).pathname}`);
     const picked = samplePages(found, limit);
     console.error(`Sitemap: ${found.length} page${found.length === 1 ? "" : "s"}, ${doing} ${picked.length}${picked.length < found.length ? " spread over the site's sections (change with --limit)" : ""}`);
     urls.push(...picked);
@@ -365,12 +374,12 @@ async function look(args: string[]) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { out: { type: "string" }, json: { type: "boolean" }, markdown: { type: "boolean" }, dark: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" } },
+    options: { out: { type: "string" }, json: { type: "boolean" }, markdown: { type: "boolean" }, dark: { type: "boolean" }, pages: { type: "string" }, sitemap: { type: "string" }, limit: { type: "string" }, only: { type: "string" }, skip: { type: "string" } },
   });
   if (values.json && values.markdown) throw new UsageError("Choose --json or --markdown, not both");
   const listed = values.pages !== undefined || values.sitemap !== undefined;
   if (values.markdown && (listed || positionals.length === 1)) throw new UsageError("--markdown is for comparing: vitalsfix look <before> <after> --markdown");
-  if (listed || values.limit !== undefined) {
+  if (listed || values.limit !== undefined || values.only !== undefined || values.skip !== undefined) {
     if (positionals.length > 1 || (positionals[0] && (await isFolder(positionals[0])))) {
       throw new UsageError("--pages and --sitemap are for noting pages. To compare, give the folder and the address: vitalsfix look .vitalsfix/look http://localhost:3000");
     }

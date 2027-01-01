@@ -130,6 +130,28 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
   return pages.map((p) => toOrigin(p, origin));
 }
 
+/**
+ * The pages whose path fits one of the patterns: "/blog/" is everything that starts with it, "*" stands for anything, and a
+ * comma separates several. Compared with the part after the host, so a pattern works for the local build and the live site.
+ */
+export function matchingPages(urls: string[], patterns: string): string[] {
+  const tests = patterns.split(",").map((p) => p.trim()).filter(Boolean).map((p) => {
+    const path = /^https?:/i.test(p) ? pathOf(p) : /^[/*]/.test(p) ? p : `/${p}`;
+    return new RegExp("^" + path.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*"));
+  });
+  return urls.filter((url) => tests.some((t) => t.test(pathOf(url))));
+}
+
+function pathOf(url: string): string {
+  const { pathname, search } = new URL(url);
+  // people write /ब्लॉग/, addresses have its code
+  try {
+    return decodeURIComponent(pathname) + search;
+  } catch {
+    return pathname + search;
+  }
+}
+
 /** Nothing answers at the sitemap's server at all. */
 class ServerDown extends Error {}
 

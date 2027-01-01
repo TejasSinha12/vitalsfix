@@ -4,6 +4,8 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- New framework: Pelican, found from its `pelicanconf.py`. Its projects had no framework, so the recipes showed the steps for every one and there was
+  no command to build and serve them. The command uses `publishconf.py` and the folders the settings name.
 - New framework: Zola. A Zola site with a theme was taken for a Hugo one, told to run `hugo --gc --minify` and shown Hugo's steps. It is now
   found from `zola.toml`, or a `config.toml` with `base_url`, with its own steps for pictures, sizes and caching. The audit warns when the
   page comes from `zola serve`.

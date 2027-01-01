@@ -70,6 +70,8 @@ there before changing links.)
   a dev server with live reload: measure `hugo --gc --minify` served from `public/` (for example `npx serve public`).
 - **Zola:** the site is static files in `public/`, so the host decides compression and caching. `zola serve` is a dev server
   with live reload: measure `zola build` served from `public/` (for example `npx serve public`).
+- **Pelican:** the site is static files in `output/`, so the host decides compression and caching. `pelican --listen` compresses
+  nothing: measure `pelican content -s publishconf.py` served with `npx serve output`.
 - **VuePress:** the site is static files in `.vuepress/dist` inside the docs folder, so the host decides compression and
   caching. Measure the output of `vuepress build docs` with `npx serve docs/.vuepress/dist`, not `vuepress dev`.
 - **Hexo:** the site is static files in `public/`, so the host decides compression and caching. Measure

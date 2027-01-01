@@ -127,6 +127,18 @@ function sphinxFolder(dir: string): string | undefined {
   return SPHINX_FOLDERS.find((f) => /^\s*(extensions|html_theme|master_doc|root_doc)\s*(:[^=\n]+)?=/m.test(readText(join(dir, f, "conf.py"))));
 }
 
+const PELICAN: Framework = { id: "pelican", name: "Pelican", labels: ["Pelican", "plain HTML"] };
+
+/**
+ * How to build and serve a Pelican site, which `pelican-quickstart` gives two settings files: pelicanconf.py for writing, and
+ * publishconf.py, which reads the first one and adds what only the published site has (its address, analytics).
+ */
+function pelicanServe(dir: string): { command: string; url: string } {
+  const texts = ["publishconf.py", "pelicanconf.py"].map((n) => readText(join(dir, n)));
+  const set = (name: string, or: string) => texts.map((t) => new RegExp(`^${name}\\s*=\\s*["']([^"']+)["']`, "m").exec(t)?.[1].replace(/\/$/, "")).find(Boolean) ?? or;
+  return { command: `pelican ${set("PATH", "content")}${texts[0] ? " -s publishconf.py" : ""} && npx serve ${set("OUTPUT_PATH", "output")}`, url: "http://localhost:3000" };
+}
+
 const MDBOOK: Framework = { id: "mdbook", name: "mdBook", labels: ["mdBook", "plain HTML"] };
 
 /** Where projects keep mdBook's book.toml: a book of its own, or the docs of a Rust project. */
@@ -220,6 +232,7 @@ export function frameworkById(given: string): Framework | null {
   if (id === "mkdocs") return MKDOCS;
   if (id === "zensical") return ZENSICAL;
   if (id === "sphinx") return SPHINX;
+  if (id === "pelican") return PELICAN;
   if (id === "mdbook") return MDBOOK;
   if (id === "quarto") return QUARTO;
   if (id === "docsify") return DOCSIFY;
@@ -228,7 +241,7 @@ export function frameworkById(given: string): Framework | null {
   return null;
 }
 
-export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "zola", "jekyll", "mkdocs", "zensical", "sphinx", "mdbook", "quarto", "docsify", "wordpress", "html"];
+export const FRAMEWORK_IDS = [...FRAMEWORKS.map((f) => f.id), "hugo", "zola", "jekyll", "mkdocs", "zensical", "sphinx", "pelican", "mdbook", "quarto", "docsify", "wordpress", "html"];
 
 /**
  * Work out which framework the project in `dir` uses, from a Hugo or Jekyll config, package.json dependencies, an
@@ -250,6 +263,7 @@ export function detectFramework(dir: string): Framework | null {
   // in the project folder itself it is the site; Quarto's output can put an index.html next to it (output-dir: .)
   if (quartoFolder(dir) === ".") return QUARTO;
   if (docsifyFolder(dir) === ".") return DOCSIFY;
+  if (existsSync(join(dir, "pelicanconf.py"))) return PELICAN;
   const docs = pythonDocs(dir);
   if (docs) return docs;
   if (existsSync(join(dir, "wp-config.php")) || existsSync(join(dir, "wp-content")) ||
@@ -309,6 +323,8 @@ const PRODUCTION: Record<string, { command: string; url: string }> = {
   zensical: { command: "zensical build && npx serve site", url: "http://localhost:3000" },
   // -b html writes page.html files, as Read the Docs and most hosts serve them
   sphinx: { command: "sphinx-build -b html docs docs/_build/html && npx serve docs/_build/html", url: "http://localhost:3000" },
+  // `pelican --listen` is Python's own web server, which compresses nothing
+  pelican: { command: "pelican content -s publishconf.py && npx serve output", url: "http://localhost:3000" },
   // `mdbook serve` adds a live-reload script
   mdbook: { command: "mdbook build && npx serve book", url: "http://localhost:3000" },
   // `quarto preview` adds a live-reload script and compresses nothing (checked on 1.11.10)
@@ -367,6 +383,7 @@ function productionCommand(framework: Framework, dir?: string): { command: strin
     const out = /(^|\/)source$/.test(source) ? join(source, "..", "build", "html") : join(source, "_build", "html");
     return { ...serve, command: `sphinx-build -b html ${source} ${out} && npx serve ${out}` };
   }
+  if (dir && framework.id === "pelican") return pelicanServe(dir);
   if (dir && framework.id === "mdbook") {
     const folder = mdbookFolder(dir) ?? ".";
     const out = join(folder, /^\s*build-dir\s*=\s*["']([^"']+)["']/m.exec(readText(join(dir, folder, "book.toml")))?.[1] ?? "book");

@@ -32,6 +32,16 @@ describe("Zola, whose older config.toml looks like Hugo's", () => {
   });
 });
 
+describe("Pelican", () => {
+  it("is built with the settings for the published site, from and to the folders they name", () => {
+    const quickstart = project({ "pelicanconf.py": 'SITENAME = "x"\nPATH = "content"\n', "publishconf.py": "from pelicanconf import *\n", "content/a.md": "" });
+    expect(detectFramework(quickstart)?.id).toBe("pelican");
+    expect(productionServe(frameworkById("pelican")!, quickstart)!.command).toBe("pelican content -s publishconf.py && npx serve output");
+    const own = project({ "pelicanconf.py": "PATH = 'posts'\nOUTPUT_PATH = 'docs/'\n" });
+    expect(productionServe(frameworkById("pelican")!, own)!.command).toBe("pelican posts && npx serve docs");
+  });
+});
+
 describe("detectFramework", () => {
   it("finds Next.js", () => {
     expect(detectFramework(project({ "package.json": pkg({ next: "15", react: "19" }) }))).toEqual({

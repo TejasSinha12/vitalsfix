@@ -90,6 +90,23 @@ describe("gradients", () => {
   }, 90_000);
 });
 
+describe("videos and form fields", () => {
+  it("are noted by what they show", async () => {
+    const html = `<!doctype html><meta name="viewport" content="width=device-width"><style>* { margin: 0 } input { width: 200px; height: 40px; color: #123456 }</style>
+      <video poster="/tour.jpg" width="320" height="180"></video><input placeholder="Your email"><input type="submit" value="Send"><input type="hidden" name="token"><select name="country"><option>India</option></select>`;
+    const server = createServer((req, res) => void (req.url === "/" ? res.writeHead(200, { "content-type": "text/html" }).end(html) : res.writeHead(404).end()));
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    try {
+      const [phone] = (await takeLook(`http://127.0.0.1:${(server.address() as { port: number }).port}/`)).screens;
+      expect(Object.keys(phone.boxes)).toEqual(["video tour", "field Your email", "field Send", "field country"]);
+      expect(phone.boxes["video tour"].slice(2)).toEqual([320, 180]);
+      expect(phone.styles!["field Your email"].color).toEqual([18, 52, 86, 255]);
+    } finally {
+      await new Promise<void>((done) => server.close(() => done()));
+    }
+  }, 60_000);
+});
+
 describe("vitalsfix look", () => {
   it("notes the dark version when asked, and compares it with the dark version", async () => {
     let color = "#eee";

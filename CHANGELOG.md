@@ -4,6 +4,7 @@ What changed in each version of vitalsfix. Newest first.
 
 ## Unreleased
 
+- `look` notes videos and form fields too. A form that lost its CSS changed size and color, and the answer was "looks the same".
 - Fixed: `look` said an unchanged page "looks different" when a script gives an element another id on every load (sliders, React's `:r1:`).
 - The audit says when a stylesheet that holds the first paint back is heavy because of pictures or fonts written into it as `data:` addresses. On a
   test page that was 2.3 s instead of 0.8 s to the first paint.

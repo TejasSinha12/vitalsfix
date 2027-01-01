@@ -22,7 +22,7 @@ export interface Style {
   gradients?: Gradient[];
 }
 
-/** A piece of text, a picture or an element with an id: [x, y, width, height] in CSS pixels, by a name for it. */
+/** A piece of text, a picture, a video, a form field or an element with an id: [x, y, width, height] in CSS pixels, by a name for it. */
 export interface Look {
   url: string;
   /** Set when the page's dark version was looked at (--dark). */
@@ -224,7 +224,7 @@ function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken
     const key = n > 1 ? `${name} (${n})` : name;
     // an element known only by its id may hold no text of its own, so only its background counts
     const gradients = gradientsOf(css.backgroundImage);
-    styles[key] = { background: rgba(css.backgroundColor), ...(name.startsWith('"') ? { color: rgba(css.color), weight: css.fontWeight } : {}), ...(gradients.length ? { gradients } : {}) };
+    styles[key] = { background: rgba(css.backgroundColor), ...(/^(?:"|field )/.test(name) ? { color: rgba(css.color), weight: css.fontWeight } : {}), ...(gradients.length ? { gradients } : {}) };
     boxes[key] = [r.x + scrollX, r.y + scrollY, r.width, r.height].map(Math.round) as [number, number, number, number];
   };
   for (const e of Array.from(document.body.querySelectorAll("*"))) {
@@ -238,6 +238,17 @@ function readBoxes(): Pick<Look["screens"][number], "height" | "boxes" | "broken
       const name = `image ${file.replace(/\.\w+$/, "").replace(/([-_.@](\d+(x\d+)?[wx]?|phone|mobile|small|[\w-]*\d[\w-]{7,}))+$/i, "") || "without a file"}`;
       add(name, e);
       if (e.currentSrc && e.complete && !e.naturalWidth) broken.push(name);
+      continue;
+    }
+    if (e instanceof HTMLVideoElement) {
+      const file = (e.currentSrc || e.dataset.src || e.poster).split(/[?#]/)[0].split("/").pop() ?? "";
+      add(`video ${file.replace(/\.\w+$/, "") || "without a file"}`, e);
+      continue;
+    }
+    // what a field shows is no text of the page: a form that lost its CSS changed size and nothing was said
+    if (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement || e instanceof HTMLSelectElement) {
+      const button = e instanceof HTMLInputElement && /^(?:submit|button|reset)$/.test(e.type) ? e.value : "";
+      if (e.type !== "hidden") add(`field ${button || e.getAttribute("placeholder") || e.getAttribute("aria-label") || e.name || e.type}`, e);
       continue;
     }
     const text = Array.from(e.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim();

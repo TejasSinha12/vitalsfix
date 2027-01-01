@@ -22,17 +22,22 @@ const WORTH_IT = 50 * 1024;
 
 const sent = (text: string) => (text ? gzipSync(text).length : 0);
 
-/** A finding for HTML with more than 50 KB (compressed, as servers send it) of pictures, fonts, drawings or data inside. */
-export function heavyHtmlFinding(html: string, url: string, device: "mobile" | "desktop"): Finding | undefined {
+/**
+ * A finding for HTML with more than 50 KB (compressed, as servers send it) of pictures, fonts, drawings or data inside. `transferred` is what the page
+ * took in the measured load: Brotli makes HTML a good deal smaller than gzip does, and a server that compresses nothing sends all of it.
+ */
+export function heavyHtmlFinding(html: string, url: string, device: "mobile" | "desktop", transferred?: number): Finding | undefined {
   // most pages end here, without compressing anything
   if (html.length < WORTH_IT) return undefined;
+  const whole = sent(html);
+  const scale = transferred ? transferred / whole : 1;
   let rest = html;
   const items: FindingItem[] = [];
   for (const [what, find] of PARTS) {
     const found = rest.match(find) ?? [];
     // a picture inside a drawing is counted once
     rest = rest.replace(find, "");
-    const bytes = sent(found.join("\n"));
+    const bytes = Math.round(sent(found.join("\n")) * scale);
     if (bytes >= PART) items.push({ note: `${what}: ${found.length}`, bytes });
   }
   const total = items.reduce((sum, i) => sum + i.bytes!, 0);
@@ -41,7 +46,7 @@ export function heavyHtmlFinding(html: string, url: string, device: "mobile" | "
     check: "heavy-html",
     recipe: "page-weight",
     problem: "The HTML carries pictures or data that everything after them has to wait for",
-    detail: `${Math.round(total / 1024)} KB of ${Math.round(sent(html) / 1024)} KB, compressed`,
+    detail: `${Math.round(total / 1024)} KB of the HTML's ${Math.round((whole * scale) / 1024)} KB`,
     savings: {},
     impact: Math.round((total * 8) / DOWNLOAD_SPEED[device]),
     items: [{ url }, ...items.sort((a, b) => b.bytes! - a.bytes!)],

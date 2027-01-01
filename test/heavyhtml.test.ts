@@ -24,6 +24,13 @@ describe("heavyHtmlFinding", () => {
     }
   });
 
+  it("counts what the page really took, compressed better or not at all", () => {
+    const html = page(`<img src="data:image/png;base64,${noise(160_000)}">`);
+    expect(heavyHtmlFinding(html, "http://x/", "mobile", 60 * 1024)?.detail).toBe("60 KB of the HTML's 60 KB");
+    expect(heavyHtmlFinding(html, "http://x/", "mobile", 160_200)?.detail).toBe("156 KB of the HTML's 156 KB");
+    expect(heavyHtmlFinding(html, "http://x/", "mobile", 40 * 1024)).toBeUndefined();
+  });
+
   it("is quiet about a long text, small pictures and what compresses to nothing", () => {
     expect(heavyHtmlFinding(page(noise(200_000)), "http://x/", "mobile")).toBeUndefined();
     expect(heavyHtmlFinding(page(`<img src="data:image/png;base64,${noise(9_000)}">` + "<p>text</p>".repeat(9000)), "http://x/", "mobile")).toBeUndefined();

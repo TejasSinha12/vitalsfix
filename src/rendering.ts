@@ -214,7 +214,7 @@ export async function checkPageHtml(report: Report, url: string, requests: PageR
     prefetchFinding(prefetchLinks(html, url), requests),
     searchIndexFinding(html, requests, url),
     bigIconFinding(html, url, requests, report.device),
-    dev ? undefined : heavyHtmlFinding(html, url, report.device),
+    dev ? undefined : heavyHtmlFinding(html, url, report.device, requests.find((r) => r.url === (report.url || url).replace(/#.*$/, ""))?.transferSize),
     iconItalicFinding(iconItalicProblem(html, css), requests),
     checkFontHinting(fonts),
     fontCharactersFinding(fonts, visibleText(html), report.device, hiding.map((f) => f.request.url)),

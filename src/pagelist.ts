@@ -30,6 +30,11 @@ export function parseSitemap(xml: string): { pages: string[]; sitemaps: string[]
   const live = xml.replace(/<!--[\s\S]*?-->/g, "");
   const locs = (tag: string) =>
     [...live.matchAll(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<loc>\\s*(?:<!\\[CDATA\\[)?([^<]+?)(?:\\]\\]>)?\\s*</loc>`, "gi"))].map((m) => decode(m[1]));
+  // the standard's other form: a text file with one address per line (sitemap.txt)
+  if (!/<(?:urlset|sitemapindex|url|sitemap)\b/i.test(xml)) {
+    const lines = xml.replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    return { pages: lines.every((l) => /^https?:\/\/\S+$/i.test(l)) ? lines : [], sitemaps: [] };
+  }
   return { pages: locs("url"), sitemaps: locs("sitemap") };
 }
 
@@ -91,7 +96,7 @@ export async function sitemapPages(sitemapUrl: string, fetchText: (url: string) 
   const origin = new URL(sitemapUrl).origin;
   // the site's own address: look where sitemaps usually are (Astro and WordPress don't use sitemap.xml)
   if (new URL(sitemapUrl).pathname === "/") {
-    for (const name of ["sitemap.xml", "sitemap-index.xml", "sitemap_index.xml", "wp-sitemap.xml"]) {
+    for (const name of ["sitemap.xml", "sitemap-index.xml", "sitemap_index.xml", "wp-sitemap.xml", "sitemap.txt"]) {
       try {
         return await sitemapPages(`${origin}/${name}`, fetchText);
       } catch (error) {

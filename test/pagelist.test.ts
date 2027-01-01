@@ -234,3 +234,16 @@ describe("sitemapPages, with files among the pages", () => {
     await expect(sitemapPages("http://x/sitemap.xml", map("http://y/menu.pdf"))).rejects.toThrow("lists only files (/menu.pdf)");
   });
 });
+
+describe("sitemap.txt", () => {
+  it("is read as one address per line", async () => {
+    const files: Record<string, string> = { "http://x/sitemap.txt": "\uFEFFhttps://y.com/\r\nhttps://y.com/blog/\n\n" };
+    const read = async (url: string) => files[url] ?? Promise.reject(new Error("404"));
+    expect(await sitemapPages("http://x/", read)).toEqual(["http://x/", "http://x/blog/"]);
+  });
+
+  it("is not any page that is no sitemap", () => {
+    expect(parseSitemap("<!doctype html><a href='http://x/'>Not found</a>").pages).toEqual([]);
+    expect(parseSitemap("Not found\nhttp://x/").pages).toEqual([]);
+  });
+});
